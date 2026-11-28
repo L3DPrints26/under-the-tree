@@ -8,6 +8,12 @@
 
   /* what changed, newest first. Only things that are really in the app. */
   const NEWS = [
+    { id: '2026-11-28', date: 'November 28', title: 'A new advent calendar', items: [
+      'Behind every door: one thing that belongs to that day, and an idea for helping someone.',
+      'More door colors, and a shining gold door 25.',
+      'New Christmas jokes, in Games.',
+      'The Santa tracker follows him to your city.',
+      'Apple Watch: change your wishes, drag them into order, and see the day of service.'] },
     { id: '2026-11-20', date: 'November 20', title: 'Invites, and wishes for the little ones', items: [
       'Invite people with a link. They tap it and the code is already filled in.',
       'Someone with no phone of their own? Mark them in People and anyone in the group can add their wishes.',

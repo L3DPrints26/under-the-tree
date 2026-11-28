@@ -4,7 +4,7 @@
    first place that reaches 11 pm (Kiritimati, in the Pacific) and follows the night west for 26 hours.
    Nothing here is sent anywhere. The device only remembers which pop-ups it already showed.
    On Christmas Eve it is hard to miss: a big banner on the home page, a pop-up the first time the app is opened that day,
-   and another when he gets close. What it says about "your neighborhood" is a game, worked out from your clock. */
+   and another when he gets close. What it says about "your city" is a game, worked out from your clock. */
 (function () {
   'use strict';
   const A = window.App, $ = A.$, esc = A.esc;
@@ -58,14 +58,14 @@
     const home = arrival(-now.getTimezoneOffset() / 60), out = { home: home, now: now, total: STOPS.length };
     /* how close he is to you, in words: worked out from the time until he reaches 11 pm where you are */
     const hrs = (home - now) / 36e5;
-    let lvl = 7, big = 'Santa has been to your house!', small = 'Go look under the tree in the morning.';
+    let lvl = 7, big = 'Santa has been through your city', small = 'Stay snug in bed until morning.';
     if (now < first) { lvl = 0; big = 'Santa is at the North Pole'; small = 'Loading the sleigh. He leaves soon.'; }
-    else if (hrs > 6) { lvl = 1; big = 'Santa is on his way'; small = 'He is still a long way from your neighborhood.'; }
-    else if (hrs > 3) { lvl = 2; big = 'Santa is getting closer to your neighborhood'; small = 'Keep an eye on the clock.'; }
-    else if (hrs > 1) { lvl = 3; big = 'Santa is almost at your neighborhood'; small = 'Time to get ready for bed.'; }
-    else if (hrs > .25) { lvl = 4; big = 'Santa is very close to your neighborhood!'; small = 'Just a few streets away. Get in bed!'; }
-    else if (hrs > 0) { lvl = 5; big = 'Santa is near your house!'; small = 'Lights out, right now!'; }
-    else if (hrs > -1) { lvl = 6; big = 'Santa is at your house right now'; small = 'Shh. Stay in bed.'; }
+    else if (hrs > 6) { lvl = 1; big = 'Santa is on his way'; small = 'He is still a long way from your city.'; }
+    else if (hrs > 3) { lvl = 2; big = 'Santa is getting closer to your city'; small = 'Keep an eye on the clock.'; }
+    else if (hrs > 1) { lvl = 3; big = 'Santa is almost to your city'; small = 'Time to get ready for bed.'; }
+    else if (hrs > .25) { lvl = 4; big = 'Santa is very close to your city!'; small = 'Get in bed!'; }
+    else if (hrs > 0) { lvl = 5; big = 'Santa is coming into your city!'; small = 'Lights out, right now!'; }
+    else if (hrs > -1) { lvl = 6; big = 'Santa is in your city right now'; small = 'Shh. Stay in bed.'; }
     out.lvl = lvl; out.homeText = big; out.homeSub = small;
     if (now < first) return Object.assign(out, { phase: 'before', title: 'At the North Pole', sub: 'Loading the sleigh. He leaves in ' + span(first - now) + '.', done: 0, at: 0 });
     if (now >= new Date(last.getTime() + 36e5)) return Object.assign(out, { phase: 'after', title: 'Back at the North Pole', sub: 'Every stop is done. See you next year.', done: STOPS.length, at: 1 });
@@ -87,7 +87,7 @@
   function chipHTML() {
     if (!live()) return '';
     const s = state();
-    return '<button class="tk-banner' + (s.lvl >= 4 && s.lvl < 7 ? ' hot' : '') + '" id="tkChip">' + A.icon('sleigh', 34) + '<span><b>' + (s.lvl >= 7 ? 'Santa has been!' : 'Track Santa live') + '</b><small>' + esc(s.homeText) + '</small></span><i>' + (s.lvl >= 7 ? 'Look' : 'Track') + '</i></button>';
+    return '<button class="tk-banner' + (s.lvl >= 4 && s.lvl < 7 ? ' hot' : '') + '" id="tkChip">' + A.icon('sleigh', 34) + '<span><b>' + (s.lvl >= 7 ? 'Santa tracker' : 'Track Santa live') + '</b><small>' + esc(s.homeText) + '</small></span><i>' + (s.lvl >= 7 ? 'Look' : 'Track') + '</i></button>';
   }
   function wire(root) { const b = $('#tkChip', root); if (b) b.onclick = sheet; }
 

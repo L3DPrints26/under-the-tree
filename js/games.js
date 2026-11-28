@@ -22,8 +22,9 @@
 /* ---------- games: hub ---------- */
 .gm-hub{flex:1;min-height:0;min-width:0;width:100%;max-width:1228px;margin:0 auto;display:flex;flex-direction:column;gap:10px;padding-bottom:6px}
 .gm-top{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}
-.gm-top .btn{flex:none;padding:0 14px;font-size:14px}
+.gm-top .btn{flex:none;padding:0 12px;font-size:14px}
 .gm-ttl{min-width:0}
+.gm-btns{flex:none;display:flex;gap:8px}
 .gm-ttl p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gm-tiles{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px}
 .gm-tile{flex:1 1 0;min-height:0;min-width:0;max-height:240px;display:flex;overflow:hidden;position:relative;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);transition:transform .12s,border-color .15s}
@@ -553,8 +554,8 @@
   }
   function mountHub(root) {
     root.innerHTML = '<div class="gm-hub">' +
-      '<div class="gm-top"><div class="gm-ttl"><h1 class="h1">Games</h1><p class="muted small">' + (A.privacy && A.privacy.hidesScores(A.me()) ? 'Your scores are hidden from everyone else.' : 'Scores save under ' + esc(A.me()) + '. Everyone can see them.') + '</p></div>' +
-      '<button class="btn" data-lb>' + A.icon('trophy', 18) + '<span>Leaderboards</span></button></div>' +
+      '<div class="gm-top"><div class="gm-ttl"><h1 class="h1">Games</h1><p class="muted small">' + (A.privacy && A.privacy.hidesScores(A.me()) ? 'Scores hidden' : 'Playing as ' + esc(A.me())) + '</p></div>' +
+      '<div class="gm-btns"><button class="btn" data-jokes>' + A.icon('laugh', 18) + '<span>Jokes</span></button><button class="btn" data-lb aria-label="Leaderboards">' + A.icon('trophy', 18) + '<span>Scores</span></button></div></div>' +
       '<div class="gm-tiles">' + GAMES.map(tileHTML).join('') + santaTile() + '</div></div>';
     const arts = $$('[data-art]', root).map(el => ({ el, cv: $('canvas', el), g: GAMES.find(x => x.id === el.dataset.art), w: 0, h: 0 })).filter(a => a.cv && a.g.art);
     const paint = () => {
@@ -569,6 +570,7 @@
     let ro = null;
     if (window.ResizeObserver) { ro = new ResizeObserver(paint); ro.observe($('.gm-tiles', root)); }
     $('[data-lb]', root).onclick = openBoards;
+    $('[data-jokes]', root).onclick = () => { if (A.jokes) A.jokes.open(); };
     const st = $('[data-santa]', root); if (st) st.onclick = () => { if (A.scene) A.scene.callSanta(); };
     if (DEMO === 'board') openBoards();
     return { hub: true, destroy() { if (ro) ro.disconnect(); }, resize: paint };

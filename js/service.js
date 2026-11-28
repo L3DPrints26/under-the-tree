@@ -125,7 +125,7 @@
   const groupName = () => { const c = A.cloud; const g = c && c.groups ? c.groups().find(x => x.id === A.space()) : null; return g && g.name ? g.name : 'your group'; };
 
   A.css(`
-    .k-r{--a1:#8a7be0;--a2:#40308f}.k-q{--a1:#f4c752;--a2:#b27410}.k-e{--a1:#46c593;--a2:#136045}.k-b{--a1:#ef6a72;--a2:#8f1329}
+    .k-r{--a1:#b9d8c6;--a2:#2f6650}.k-q{--a1:#f4c752;--a2:#b27410}.k-e{--a1:#46c593;--a2:#136045}.k-b{--a1:#ef6a72;--a2:#8f1329}
     .sv-ic{flex:none;display:grid;place-items:center;width:54px;height:54px;border-radius:16px;color:#fff;background:linear-gradient(160deg,var(--a1),var(--a2));box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 4px 10px rgba(0,0,0,.3)}
     .sv-ic svg{filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}
     .sv-ic svg :is(path,circle,rect,ellipse,polygon){fill:currentColor;fill-opacity:.22}
