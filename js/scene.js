@@ -12,7 +12,13 @@
     ['aurora', 'Northern lights', '1771944162983-41647a1298af', 'center 45%'],
     ['pine', 'Pine and lights', '1513297887119-d46091b24bfa', 'center'],
     ['lights', 'Christmas lights', '1544438369-a34666f8ff77', 'center'],
-    ['fire', 'Fireplace', '1543393470-b2c833b98dce', 'center 60%']
+    ['fire', 'Fireplace', '1543393470-b2c833b98dce', 'center 60%'],
+    /* saved inside the app only (no online copy), so the id is empty */
+    ['village', 'Snowy village', '', 'center 60%'],
+    ['candles', 'Red candles', '', 'center'],
+    ['baubles', 'Baubles', '', 'center'],
+    ['branch', 'Ornaments', '', 'center'],
+    ['gold-bokeh', 'Gold lights', '', 'center']
   ];
   const photoUrl = (id, q) => 'https://images.unsplash.com/photo-' + id + '?' + q + '&auto=format&fit=crop';
   let bgTok = 0;
@@ -21,7 +27,7 @@
     const px = Math.min(2400, Math.ceil(Math.max(innerWidth, innerHeight) * Math.min(2, devicePixelRatio || 1) / 400) * 400);
     /* the picture is saved inside the app; the same photo is fetched from the internet only if that copy is missing */
     const local = 'assets/bg/' + p[0] + '.jpg'; let url = local; const img = new Image();
-    img.onerror = () => { if (url === local) { url = photoUrl(p[2], 'w=' + px + '&q=72'); img.src = url; } };
+    img.onerror = () => { if (url === local && p[2]) { url = photoUrl(p[2], 'w=' + px + '&q=72'); img.src = url; } };
     ph.classList.remove('on');
     img.onload = () => { if (tok !== bgTok) return; setTimeout(() => { if (tok !== bgTok) return; ph.style.backgroundImage = 'url("' + url + '")'; ph.style.backgroundPosition = p[3]; ph.classList.add('on'); }, ph.style.backgroundImage ? 350 : 0); };
     img.src = url;
@@ -32,6 +38,8 @@
     #scene .photo.on{transition:opacity 1.1s ease}
     #scene .photo.on{opacity:1}
     #scene .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(4,9,22,.68) 0%,rgba(4,9,22,.36) 34%,rgba(4,9,22,.42) 66%,rgba(4,9,22,.8) 100%)}
+    #bzSnow{position:fixed;inset:0;width:100%;height:100%;z-index:30;pointer-events:none}
+    .hang{rotate:var(--bzlean,0deg)}
     #santaShield{position:fixed;inset:0;z-index:19;display:none;touch-action:none;background:rgba(4,9,22,.45)}
     #santaShield.on{display:block}
     #chase{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 60px);transform:translate(-50%,-14px);z-index:85;display:flex;align-items:center;gap:10px;height:44px;padding:0 6px 0 14px;border-radius:999px;
@@ -91,14 +99,88 @@
   /* ---------- canvases + particles ---------- */
   const bc = $('#back'), bx = bc.getContext('2d'), fc = $('#front'), fx = fc.getContext('2d');
   let flakes = [], parts = [], blizzardUntil = 0, frontDirty = false;
-  const CONF = ['#e9c46a', '#ff4d5e', '#59e0a0', '#6bbcff', '#ffffff', '#ff8fd0'];
-  const WRAPS = [['#d7263d', '#a3162a', '#f7e3a1'], ['#1f9d6b', '#147150', '#f7e3a1'], ['#2f7fe0', '#1c5bb0', '#ffffff'], ['#8a52dd', '#5f2fb0', '#ffd76a'], ['#f2b8cf', '#d98aa9', '#d7263d'], ['#f7e3a1', '#d9b65a', '#d7263d']];
+  const CONF = ['#e9c46a', '#ff4d5e', '#59e0a0', '#f7e3a1', '#ffffff', '#d7263d'];
+  const WRAPS = [['#d7263d', '#a3162a', '#f7e3a1'], ['#1f9d6b', '#147150', '#f7e3a1'], ['#24407a', '#16295a', '#f7e3a1'], ['#f2ead8', '#cdbf9e', '#d7263d'], ['#f7e3a1', '#d9b65a', '#d7263d']];
   const mkFlake = () => { const z = Math.random(); return { x: Math.random() * W, y: Math.random() * H, r: .5 + z * 2, s: .25 + z * .95, ph: Math.random() * 6.28, o: .35 + z * .55 }; };
   function resize() { W = innerWidth; H = innerHeight; bc.width = fc.width = W; bc.height = fc.height = H; flakes = Array.from({ length: Math.round(W / (LOW ? 26 : 11)) }, mkFlake); }
+  /* A blizzard you turn on and off. Snow is blown across the screen in gusting bands, near flakes are big and soft and far ones
+     small and sharp, thick fog drifts past in two layers (made from smooth noise, not gradients), the edges white out, and the
+     hanging ornaments lean with every gust. It builds up over a couple of seconds and fades when it is turned off.
+     blizzard() flips it and says whether it is now on. */
+  let bz = null, bzSprites = null, bzFog = null;
+  const bzSprite = (r, blur) => {
+    const s = Math.ceil((r + blur) * 2 + 2), c = document.createElement('canvas'); c.width = c.height = s;
+    const g = c.getContext('2d'), h = s / 2, gr = g.createRadialGradient(h, h, Math.max(0, r - blur), h, h, r + blur);
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.beginPath(); g.arc(h, h, r + blur, 0, 6.283); g.fill(); return c;
+  };
+  /* one tile of smooth, repeating cloud-like noise: three sizes of random blobs blended, then shaped into soft wisps */
+  function bzFogTile() {
+    const N = 256, cv = document.createElement('canvas'); cv.width = cv.height = N;
+    const g = cv.getContext('2d'), img = g.createImageData(N, N), d = img.data, sm = t => t * t * (3 - 2 * t);
+    const oct = [4, 8, 16].map((p, k) => ({ p, w: [.55, .3, .15][k], L: Float32Array.from({ length: p * p }, Math.random) }));
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      let v = 0;
+      for (const o of oct) {
+        const fx = x / N * o.p, fy = y / N * o.p, x0 = Math.floor(fx), y0 = Math.floor(fy), tx = sm(fx - x0), ty = sm(fy - y0), p = o.p, L = o.L;
+        const a = L[(y0 % p) * p + (x0 % p)], b = L[(y0 % p) * p + ((x0 + 1) % p)], c = L[((y0 + 1) % p) * p + (x0 % p)], e = L[((y0 + 1) % p) * p + ((x0 + 1) % p)];
+        v += o.w * (a + (b - a) * tx + (c - a) * ty + (a - b - c + e) * tx * ty);
+      }
+      const i = (y * N + x) * 4, al = Math.max(0, Math.min(1, (v - .32) * 2.1));
+      d[i] = 214; d[i + 1] = 226; d[i + 2] = 241; d[i + 3] = al * al * 255;
+    }
+    g.putImageData(img, 0, 0); return cv;
+  }
   function blizzard() {
-    blizzardUntil = performance.now() + 10000;
-    flakes = flakes.filter(q => !q.extra).concat(Array.from({ length: Math.round(W / (LOW ? 12 : 5)) }, () => Object.assign(mkFlake(), { extra: 1 })));
-    setTimeout(() => { flakes = flakes.filter(q => !q.extra); }, 10500);
+    if (bz && bz.on) { bz.on = false; return false; }
+    if (bz) { bz.on = true; return true; }
+    if (!bzSprites) bzSprites = [bzSprite(1.5, .8), bzSprite(2.3, 1.1), bzSprite(3.5, 1.7), bzSprite(6, 3.6)];
+    if (!bzFog) bzFog = bzFogTile();
+    const cv = document.createElement('canvas'); cv.id = 'bzSnow'; cv.width = W; cv.height = H; document.body.appendChild(cv);
+    const g = cv.getContext('2d'), n = Math.round(Math.min(720, W / (LOW ? 2.2 : .85)));
+    const layer = (s, sp, vy, a) => { const p = g.createPattern(bzFog, 'repeat'); return { p, s, sp, vy, a, ox: Math.random() * 256, oy: Math.random() * 256 }; };
+    bz = { cv, g, on: true, env: 0, last: 0, layers: [layer(2.7, 1, .12, .5), layer(1.5, 1.7, .2, .32)],
+      f: Array.from({ length: n }, () => ({ x: Math.random() * W, y: Math.random() * H, z: Math.pow(Math.random(), .8), ph: Math.random() * 6.28 })) };
+    requestAnimationFrame(bzFrame);
+    return true;
+  }
+  function bzStop() { if (bz) bz.on = false; }
+  function bzFrame(t) {
+    const b = bz; if (!b) return;
+    const dt = b.last ? Math.min(2.5, (t - b.last) / 16.7) : 1; b.last = t;
+    b.env = Math.max(0, Math.min(1, b.env + dt * (b.on ? 1 / 170 : -1 / 200)));
+    const e = b.env * b.env * (3 - 2 * b.env);
+    if (!b.on && b.env <= 0) { b.cv.remove(); document.documentElement.style.removeProperty('--bzlean'); bz = null; return; }
+    const g = b.g, sc = Math.max(.75, Math.min(1.6, W / 500)), calm = A.reduced ? .3 : 1;
+    if (b.cv.width !== W || b.cv.height !== H) { b.cv.width = W; b.cv.height = H; }
+    /* gusts: slow waves of stronger wind, with quicker flutter on top */
+    const gust = Math.max(.35, .74 + .26 * Math.sin(t / 2300) + .17 * Math.sin(t / 770 + 1.1));
+    const base = 21 * sc * e * gust * calm;
+    document.documentElement.style.setProperty('--bzlean', (-(2 + 10 * e * gust)).toFixed(2) + 'deg');
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H);
+    /* fog banks */
+    for (const L of b.layers) {
+      L.ox = (L.ox + base * L.sp * .45 * dt) % (256 * L.s); L.oy = (L.oy + L.vy * 3 * e * dt) % (256 * L.s);
+      if (L.p.setTransform) L.p.setTransform(new DOMMatrix().translate(L.ox, L.oy).scale(L.s));
+      g.globalAlpha = e * L.a * (.55 + .45 * gust); g.fillStyle = L.p; g.fillRect(0, 0, W, H);
+    }
+    /* whiteout: a cold grey-white wash, heavier toward the edges */
+    g.globalAlpha = 1;
+    const vg = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .25, W / 2, H / 2, Math.hypot(W, H) * .6);
+    vg.addColorStop(0, 'rgba(206,219,236,' + (e * .1).toFixed(3) + ')'); vg.addColorStop(1, 'rgba(222,232,245,' + (e * .55).toFixed(3) + ')');
+    g.fillStyle = vg; g.fillRect(0, 0, W, H);
+    /* snow */
+    for (const q of b.f) {
+      const band = .85 + .32 * Math.sin(q.y * .011 + t / 1500) + .18 * Math.sin(q.y * .027 - t / 900);
+      const vx = base * (.25 + q.z * .9) * band, vy = (1.3 + q.z * 3.2) * (.5 + e * .6) + Math.sin(t / 260 + q.ph) * 1.5 * e * q.z;
+      q.x += vx * dt; q.y += vy * dt;
+      if (q.x > W + 30) { q.x = -30; q.y = Math.random() * H; } else if (q.x < -30) q.x = W + 30;
+      if (q.y > H + 20) { q.y = -20; q.x = Math.random() * W; }
+      const si = q.z < .45 ? 0 : q.z < .75 ? 1 : q.z < .93 ? 2 : 3, sp = bzSprites[si], hw = sp.width / 2, a = (.45 + q.z * .5) * Math.min(1, .12 + e), trail = Math.min(6, 1 + (vx / 4 | 0));
+      for (let k = 0; k < trail; k++) { g.globalAlpha = a * (1 - k / trail); g.drawImage(sp, q.x - vx * k * .85 - hw, q.y - vy * k * .85 - hw); }
+    }
+    g.globalAlpha = 1;
+    requestAnimationFrame(bzFrame);
   }
   const fxApi = A.fx = {
     confetti(x, y, n) { n = LOW ? Math.ceil(n / 2) : n; for (let i = 0; i < n; i++) parts.push({ k: 'c', x, y, vx: rand(-5, 5), vy: rand(-8.5, -2), r: rand(0, 6.28), vr: rand(-.3, .3), s: rand(5, 10), c: pick(CONF), life: 1, dec: rand(.008, .016) }); },
@@ -196,7 +278,7 @@
     S.evadeUntil = now + 420; S.evadeDir = edge ? (dC >= 0 ? 1 : -1) : (Math.random() < .5 ? -1 : 1);
     throwGifts(S.x, S.y + S.h * .1, Math.min(6, 2 + S.combo));
     fxApi.text(e.clientX, e.clientY - 26, '+' + n, '#ffe28a');
-    if (S.combo > 1) fxApi.text(e.clientX, e.clientY - 58, 'x' + S.combo, '#8ff0e6');
+    if (S.combo > 1) fxApi.text(e.clientX, e.clientY - 58, 'x' + S.combo, '#ffffff');
     fxApi.confetti(e.clientX, e.clientY, 8);
     /* sometimes he has had enough of that spot and pops up somewhere else */
     if (S.move !== 'blink' && Math.random() < .3) { S.move = 'blink'; S.fade = -1; S.moveUntil = Infinity; }
@@ -312,10 +394,12 @@
       document.addEventListener('pointerdown', e => { const c = e.target.classList; if (e.target.id === 'page' || (c && (c.contains('tree-area') || c.contains('count') || c.contains('orns') || c.contains('g-row')))) fxApi.puff(e.clientX, e.clientY); });
     },
     callSanta() { return launch(); },
-    backgrounds: () => PHOTOS.map(p => ({ id: p[0], name: p[1], thumb: photoUrl(p[2], 'w=240&h=150&q=60') })),
+    backgrounds: () => PHOTOS.map(p => ({ id: p[0], name: p[1], thumb: p[2] ? photoUrl(p[2], 'w=240&h=150&q=60') : 'assets/bg/' + p[0] + '.jpg' })),
     background: () => { const k = A.store.raw.get('bg', 'trees'); return PHOTOS.some(p => p[0] === k) ? k : 'trees'; },
     setBackground(key) { A.store.raw.set('bg', key); paintBg(key); },
-    blizzard
+    blizzard,
+    blizzardOn: () => !!(bz && bz.on),
+    blizzardStop: bzStop
   };
   if (A.qs.has('debug')) window.__dbg = { launch, frame, hit: () => hit({ clientX: S ? S.x : 100, clientY: S ? S.y : 100 }), end: () => { if (S) S.until = 0; }, state: () => S && { mode: S.mode, move: S.move, x: S.x | 0, y: S.y | 0, count: S.count, combo: S.combo, alpha: +S.alpha.toFixed(2), v: S.v | 0, face: +S.face.toFixed(2) }, shield: () => !!(shield && shield.classList.contains('on')), cooling: () => performance.now() < coolUntil };
 })();

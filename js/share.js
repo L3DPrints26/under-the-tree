@@ -90,7 +90,7 @@
     });
   }
 
-  /* On its own: after a few visits, never over another pop-up or the tutorial, only on the home page. */
+  /* On its own: after two visits, then every other day. Never over another pop-up or the tutorial, only on the home page. */
   function visit() {
     const s = state(), now = Date.now();
     if (!s.last || now - s.last > 6 * 36e5) s.visits = (s.visits || 0) + 1;
@@ -98,8 +98,8 @@
   }
   function maybe(tries) {
     const s = state();
-    const wait = (s.tapped && s.tapped > (s.shownAt || 0) ? 30 : 7) * 864e5;
-    if ((s.visits || 0) < 3 || (s.shownAt && Date.now() - s.shownAt < wait) || tries > 25) return;
+    const wait = (s.tapped && s.tapped > (s.shownAt || 0) ? 5 : 2) * 864e5;      /* every other day; every fifth after someone taps a tile */
+    if ((s.visits || 0) < 2 || (s.shownAt && Date.now() - s.shownAt < wait) || tries > 25) return;
     if (!A.me || !A.me() || !A.space()) return;
     const idle = !A.ui.sheetOpen() && !(A.tour && A.tour.running && A.tour.running()) && A.parse().name === 'home';
     if (!idle) { setTimeout(() => maybe(tries + 1), 5000); return; }

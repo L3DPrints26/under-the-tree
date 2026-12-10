@@ -10,7 +10,11 @@
     ['Jingle Bells (calm)', 'Jingle Bells Calm'], ['Deck the Halls (big band)', 'Deck the Halls B'], ['Frost Waltz', 'Frost Waltz'],
     ['Winter Chimes', 'Winter Chimes'], ['What Child Is This', 'Greensleeves'],
     ['O Come, All Ye Faithful', 'Adeste Fideles Shorter'],
-    ['We Wish You a Merry Christmas', 'We Wish You'], ['Oh Little Town of Bethlehem', 'Bethlehem'], ['Oh Christmas Tree', 'Oh Xmas'], ['Angels We Have Heard (piano)', 'Angels We Have Heard (piano)']
+    ['We Wish You a Merry Christmas', 'We Wish You'], ['Oh Little Town of Bethlehem', 'Bethlehem'], ['Oh Christmas Tree', 'Oh Xmas'], ['Angels We Have Heard (piano)', 'Angels We Have Heard (piano)'],
+    /* band recordings by the United States Air Force bands (public domain); only saved inside the app, no copy online */
+    ['Joy to the World', 'USAF Joy to the World'], ['Hark! The Herald Angels Sing', 'USAF Hark Herald'], ['The First Noel', 'USAF First Noel'], ['Away in a Manger', 'USAF Away in a Manger'],
+    ['We Three Kings', 'USAF We Three Kings'], ['O Come, O Come Emmanuel', 'USAF O Come Emmanuel'], ['God Rest Ye Merry, Gentlemen', 'USAF God Rest Ye'],
+    ['Carol of the Bells', 'USAF Carol of the Bells'], ['Good King Wenceslas', 'USAF Good King Wenceslas']
   ];
   /* 'auto' lets the browser start fetching a song the moment it is chosen. A second, silent player fetches
      the next song ahead of time, so skipping does not start from zero. */
@@ -18,8 +22,9 @@
   const ahead = new Audio(); ahead.preload = 'auto'; ahead.muted = true;
   /* The songs are saved inside the app, so they play with no internet. If one is missing, the same song is
      fetched from incompetech.com instead. */
-  const LOCAL = { 'Jingle Bells': 'jingle-bells', 'Deck the Halls A': 'deck-the-halls-a', 'Silent Night': 'silent-night', 'Oh Holy Night': 'oh-holy-night', 'Angels We Have Heard': 'angels-we-have-heard', 'Up on a Housetop': 'up-on-a-housetop', 'Dance of the Sugar Plum Fairy': 'sugar-plum-fairy', 'It Came Upon a Midnight Clear': 'midnight-clear', 'Jingle Bells Calm': 'jingle-bells-calm', 'Deck the Halls B': 'deck-the-halls-b', 'Frost Waltz': 'frost-waltz', 'Winter Chimes': 'winter-chimes', 'Greensleeves': 'greensleeves', 'Adeste Fideles Shorter': 'adeste-fideles', 'We Wish You': 'we-wish-you', 'Bethlehem': 'bethlehem', 'Oh Xmas': 'oh-christmas-tree', 'Angels We Have Heard (piano)': 'angels-piano' };
-  const remote = i => BASE + encodeURIComponent(TRACKS[(i + TRACKS.length) % TRACKS.length][1]) + '.mp3';
+  const LOCAL = { 'Jingle Bells': 'jingle-bells', 'Deck the Halls A': 'deck-the-halls-a', 'Silent Night': 'silent-night', 'Oh Holy Night': 'oh-holy-night', 'Angels We Have Heard': 'angels-we-have-heard', 'Up on a Housetop': 'up-on-a-housetop', 'Dance of the Sugar Plum Fairy': 'sugar-plum-fairy', 'It Came Upon a Midnight Clear': 'midnight-clear', 'Jingle Bells Calm': 'jingle-bells-calm', 'Deck the Halls B': 'deck-the-halls-b', 'Frost Waltz': 'frost-waltz', 'Winter Chimes': 'winter-chimes', 'Greensleeves': 'greensleeves', 'Adeste Fideles Shorter': 'adeste-fideles', 'We Wish You': 'we-wish-you', 'Bethlehem': 'bethlehem', 'Oh Xmas': 'oh-christmas-tree', 'Angels We Have Heard (piano)': 'angels-piano',
+    'USAF Joy to the World': 'joy-to-the-world', 'USAF Hark Herald': 'hark-herald-angels', 'USAF First Noel': 'first-noel', 'USAF Away in a Manger': 'away-in-a-manger', 'USAF We Three Kings': 'we-three-kings', 'USAF O Come Emmanuel': 'o-come-emmanuel', 'USAF God Rest Ye': 'god-rest-ye', 'USAF Carol of the Bells': 'carol-of-the-bells', 'USAF Good King Wenceslas': 'good-king-wenceslas' };
+  const remote = i => { const f = TRACKS[(i + TRACKS.length) % TRACKS.length][1]; return f.indexOf('USAF ') === 0 ? '' : BASE + encodeURIComponent(f) + '.mp3'; };
   const url = i => { const f = TRACKS[(i + TRACKS.length) % TRACKS.length][1]; return LOCAL[f] ? 'assets/music/' + LOCAL[f] + '.mp3' : remote(i); };
   let usingRemote = -1;
   let loading = false;
@@ -57,7 +62,7 @@
   audio.addEventListener('error', () => {
     if (!audio.src || !started) return;
     /* the saved copy would not play: try the same song from the internet once */
-    if (audio.src.indexOf('/assets/music/') >= 0 && usingRemote !== ti) { usingRemote = ti; audio.src = remote(ti); try { audio.load(); audio.play(); } catch (e) {} return; }
+    if (audio.src.indexOf('/assets/music/') >= 0 && usingRemote !== ti && remote(ti)) { usingRemote = ti; audio.src = remote(ti); try { audio.load(); audio.play(); } catch (e) {} return; }
     if (++errs >= TRACKS.length) { started = false; paint(); A.ui.toast('Music needs an internet connection.'); return; }
     next(1);
   });
@@ -71,7 +76,7 @@
         '<div class="row gap" style="min-height:44px">' + A.icon('music', 20) + '<input type="range" id="mVol" min="0" max="1" step="0.01" value="' + prefs.vol + '" style="flex:1;accent-color:#e9c46a" aria-label="Volume"></div>' +
         '<p class="muted small" style="margin:2px 0 6px">Tap a song to play it. Tap its x to skip it on this ' + App.dev + '.</p>' +
         '<div class="tracks two">' + TRACKS.map((t, i) => '<div class="trk"><button class="track" data-i="' + i + '"><span class="n">' + (i + 1) + '</span><span class="t">' + A.esc(t[0]) + '</span></button><button class="trk-x" data-x="' + i + '" aria-label="Skip or bring back ' + A.esc(t[0]) + '">' + A.icon('x', 15) + '</button></div>').join('') + '</div>' +
-        '<p class="muted" style="margin-top:8px;font-size:12px">Music by Kevin MacLeod (incompetech.com), Creative Commons Attribution 4.0.</p>',
+        '<p class="muted" style="margin-top:8px;font-size:12px">Music by Kevin MacLeod (incompetech.com), Creative Commons Attribution 4.0. Band carols by the United States Air Force Bands, public domain.</p>',
       onMount(el) {
         $$('.track', el).forEach(b => b.onclick = () => { prefs.on = true; delete prefs.skip[TRACKS[+b.dataset.i][1]]; save(); setTrack(+b.dataset.i); play(); });
         $$('.trk-x', el).forEach(b => b.onclick = () => { const i = +b.dataset.x, k = TRACKS[i][1]; if (prefs.skip[k]) delete prefs.skip[k]; else { prefs.skip[k] = 1; if (i === ti && started && !audio.paused) next(1); } save(); paint(); });

@@ -49,6 +49,15 @@
     ['star', 'The Christmas star', 'Today we celebrate the birth of Jesus Christ. Merry Christmas.', '#ffd24a']
   ];
   App.advThings = THINGS;
+  /* one short line under each name in the pop-up (the real fact sits behind the Fun fact button) */
+  const LINES = [null,
+    'Little doors, one a day.', 'Warm hands on cold days.', 'Sweet and striped.', 'National Cookie Day.', 'International Volunteer Day.',
+    'Where Santa began.', 'Wrap something nice.', 'It used to be real silver.', 'On TV since 1965.', 'Boys and girls have them.',
+    'Send one to someone.', 'Today is Poinsettia Day.', 'A crown of candles.', 'Warm cups all around.', 'It is a Greek letter.',
+    'Jingle Bells, in orbit.', 'Born in a coloring book.', 'Ballet night, 1892.', 'Meet Scrooge.', 'Call a good friend.',
+    'The longest night.', 'Lit up since 1882.', 'Tracked since 1955.', 'A quiet song for tonight.', 'Merry Christmas.'
+  ];
+  App.advLines = LINES;
 
   /* ---------- the printed layout ----------
      Doors 1 to 24 go in order, left to right and top to bottom, and door 25 comes last (placed by CSS).
@@ -62,7 +71,7 @@
   /* ---------- styles ---------- */
   App.css(`
 .adv{flex:1;min-height:0;display:flex;flex-direction:column;
-  --cols:5;--rows:6;--head:56px;--foot:3px;--bp:9px;--gap:6px;--maxr:1.04;--minr:.6;
+  --cols:5;--rows:6;--head:88px;--foot:3px;--bp:9px;--gap:6px;--maxr:1.04;--minr:.6;
   --cw0:calc((100cqw - 2*var(--bp) - (var(--cols) - 1)*var(--gap))/var(--cols));
   --ch0:calc((100cqh - var(--head) - var(--foot) - 2*var(--bp) - (var(--rows) - 1)*var(--gap))/var(--rows));
   --cw:min(var(--cw0),calc(var(--ch0)*var(--maxr)));
@@ -71,15 +80,51 @@
   --bw:calc(var(--cols)*var(--cw) + (var(--cols) - 1)*var(--gap) + 2*var(--bp));
   --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .34 -.115'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
   --grain-soft:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .2 -.075'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E")}
-.adv-head{flex:none;display:flex;align-items:center;gap:10px;width:var(--bw);max-width:100%;height:calc(var(--head) - 10px);margin:0 auto 10px}
+.adv-head{flex:none;display:flex;flex-wrap:wrap;align-items:center;align-content:center;gap:4px 10px;width:var(--bw);max-width:100%;height:calc(var(--head) - 10px);margin:0 auto 10px}
 .adv-ttl{flex:1;min-width:0}
 .adv-title{font-family:var(--display);font-weight:600;font-size:clamp(20px,5.8cqw,27px);line-height:1.12;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .adv-status{display:flex;align-items:center;gap:6px;margin-top:1px;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .adv-status i{flex:none;width:6px;height:6px;border-radius:50%;background:var(--gold);display:none}
 .adv-status.on{color:var(--gold)}
 .adv-status.on i{display:block}
-.adv-pz{flex:none}
-.adv-pz svg{color:var(--gold)}
+/* My things: the latest pictures you kept, stacked, and how many */
+.adv-pz{flex:none;gap:8px;padding:0 10px 0 8px;border-color:rgba(233,196,106,.5);background:linear-gradient(#26406b,#172848)}
+.adv-pz svg.trophy{color:var(--gold)}
+.adv-pz-st{display:inline-flex;align-items:center}
+.adv-pz-st i{display:grid;place-items:center;width:27px;height:27px;border-radius:50%;background:radial-gradient(circle at 50% 35%,#fffdf0,#ffe6a0 70%,#f0bd55);box-shadow:0 0 0 2px #1d3358,0 2px 4px rgba(0,0,0,.5)}
+.adv-pz-st i:not(:last-child){display:none}
+.adv-pz-st i svg{width:20px;height:20px;filter:none}
+@container (min-width:520px){.adv-pz-st i:not(:last-child){display:grid}.adv-pz-st i+i{margin-left:-10px}}
+.adv-pz-n{min-width:22px;padding:1px 6px;border-radius:999px;font-size:12px;font-weight:800;line-height:1.35;text-align:center;color:var(--gold-ink);background:linear-gradient(#f3d27c,#dcae45)}
+.adv-pz.bump{animation:adv-bump .5s cubic-bezier(.2,1.6,.4,1)}
+@keyframes adv-bump{0%{transform:scale(1)}40%{transform:scale(1.12)}100%{transform:scale(1)}}
+
+/* the path across the top: a Santa hat moves one stop each day. Gold stops are doors you opened. */
+.adv-prog{order:3;flex:1 0 100%;display:flex;align-items:center;gap:10px;min-width:0;height:26px}
+.adv-streak{flex:none;display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 10px 0 5px;border-radius:999px;font-size:12.5px;font-weight:700;white-space:nowrap;color:var(--muted);background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+.adv-streak svg{width:19px;height:19px;filter:grayscale(1) opacity(.55)}
+.adv-streak b{font-size:14px;color:#fff}
+.adv-streak.on{color:#ffe9a8;background:linear-gradient(#5a1a26,#3b0f1a);box-shadow:inset 0 0 0 1px rgba(233,196,106,.55),0 0 10px rgba(255,190,60,.25)}
+.adv-streak.on svg{filter:drop-shadow(0 0 4px rgba(255,200,80,.8))}
+.adv-trk{--f:0;position:relative;flex:1;min-width:0;height:26px;margin:0 8px 0 2px}
+.adv-rail{position:absolute;left:2%;right:2%;top:50%;height:3px;margin-top:-1.5px;border-radius:3px;background:rgba(255,255,255,.16)}
+.adv-rail b{display:block;height:100%;width:calc(var(--f)*100%);border-radius:inherit;background:linear-gradient(90deg,#b9790f,#ffe27a);box-shadow:0 0 8px rgba(255,214,110,.75);transition:width 1.5s cubic-bezier(.45,0,.2,1)}
+.adv-stops{position:absolute;inset:0;display:grid;grid-template-columns:repeat(25,1fr);align-items:center;pointer-events:none}
+.adv-stops i{position:relative;justify-self:center;width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.3)}
+.adv-stops i.on{background:#ffd86b;box-shadow:0 0 5px 1px rgba(255,214,110,.85)}
+.adv-stops i.wait{background:#0c2a25;box-shadow:inset 0 0 0 1.5px #fff,0 0 4px rgba(255,255,255,.5)}
+.adv-stops i.today{width:8px;height:8px}
+.adv-stops i.today.wait{animation:adv-stop 1.8s ease-in-out infinite}
+@keyframes adv-stop{0%,100%{box-shadow:inset 0 0 0 1.5px #fff,0 0 3px rgba(255,255,255,.4)}50%{box-shadow:inset 0 0 0 1.5px #ffe9a8,0 0 11px 2px rgba(255,214,110,.95)}}
+.adv-stops i.end{width:auto;height:auto;background:none;box-shadow:none}
+.adv-stops i.end svg{display:block;width:19px;height:19px;filter:grayscale(1) opacity(.5)}
+.adv-stops i.end.on svg{filter:drop-shadow(0 0 6px rgba(255,214,110,.95))}
+.adv-hat{position:absolute;top:50%;left:calc(2% + var(--f)*96%);width:28px;height:28px;margin:-17px 0 0 -14px;transition:left 1.5s cubic-bezier(.45,0,.2,1),opacity .5s ease;pointer-events:none;
+  filter:drop-shadow(0 2px 2px rgba(0,0,0,.55)) drop-shadow(0 0 7px rgba(255,214,110,.55))}
+.adv-hat.fin{opacity:0}
+.adv-hat svg{display:block;width:100%;height:100%;animation:adv-hop 2.4s ease-in-out infinite}
+.adv-hat.go svg{animation:adv-hop .5s ease-in-out infinite}
+@keyframes adv-hop{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-2.5px) rotate(3deg)}}
 
 /* the board: one printed card, doors cut into it */
 .adv-stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
@@ -105,6 +150,25 @@
 .adv-open .adv-in{visibility:visible}
 .adv-in-art{position:relative;z-index:1;margin-left:26%;display:block}
 .adv-in-art svg{width:calc(var(--u)*.5);height:calc(var(--u)*.5);stroke-width:1.6}
+/* the picture glows inside, and pops up when the door swings */
+.adv-in-art svg.illus{filter:drop-shadow(0 2px 3px rgba(80,30,0,.4)) drop-shadow(0 0 calc(var(--u)*.14) rgba(255,246,196,.75))}
+.adv-opening{z-index:6}
+.adv-opening .adv-in{animation:adv-light 1.1s ease-out both}
+.adv-opening .adv-in-art svg{animation:adv-inpop .75s cubic-bezier(.2,1.5,.4,1) .22s both}
+@keyframes adv-light{0%{filter:brightness(2.6) saturate(.7)}45%{filter:brightness(1.7)}100%{filter:none}}
+@keyframes adv-inpop{0%{transform:scale(.25) rotate(-14deg);opacity:0}100%{transform:none;opacity:1}}
+/* a soft gold flash and a burst of light and snow when you open a door by tapping it */
+.adv-flash{position:absolute;z-index:5;inset:-70%;border-radius:50%;pointer-events:none;opacity:0;
+  background:radial-gradient(circle,rgba(255,250,222,.96) 0,rgba(255,222,120,.55) 24%,rgba(255,190,60,.18) 46%,rgba(255,190,60,0) 66%);animation:adv-flash 1s ease-out .1s both}
+@keyframes adv-flash{0%{opacity:0;transform:scale(.35)}22%{opacity:1;transform:scale(.8)}100%{opacity:0;transform:scale(1.35)}}
+.adv-fx{position:absolute;z-index:7;inset:0;pointer-events:none}
+.adv-fx i{position:absolute;left:50%;top:50%;width:var(--s);height:var(--s);margin:calc(var(--s)/-2) 0 0 calc(var(--s)/-2);border-radius:50%;opacity:0;
+  background:radial-gradient(circle,#fff 0,var(--c) 42%,rgba(255,255,255,0) 72%);animation:adv-fly var(--t) linear var(--d) both}
+@keyframes adv-fly{
+  0%{opacity:0;transform:translate(0,0) scale(.3);animation-timing-function:cubic-bezier(.1,.8,.3,1)}
+  10%{opacity:1}
+  50%{opacity:1;transform:translate(calc(var(--x)*.9),var(--y)) scale(1);animation-timing-function:cubic-bezier(.5,0,.9,.6)}
+  100%{opacity:0;transform:translate(var(--x),calc(var(--y) + var(--fall))) scale(.45)}}
 .adv-in-n{position:absolute;z-index:1;right:calc(var(--u)*.09);bottom:calc(var(--u)*.05);font-family:var(--display);font-weight:600;font-size:max(10px,calc(var(--u)*.17));line-height:1;opacity:.72;font-variant-numeric:lining-nums}
 
 /* the door */
@@ -162,6 +226,17 @@
 .adv-today.adv-ready::after{animation:adv-pulse 2.2s ease-out infinite}
 @keyframes adv-pulse{0%{transform:scale(1);opacity:.85}75%,100%{transform:scale(1.16);opacity:0}}
 .adv-today.adv-ready .adv-face{box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 -1px 0 rgba(0,0,0,.3),0 2px 8px rgba(0,0,0,.5)}
+/* today's door waits for a tap: a warm glow, and a little hop now and then */
+.adv-today.adv-ready{animation:adv-glow 2.2s ease-in-out infinite}
+@keyframes adv-glow{0%,100%{box-shadow:0 0 0 1px rgba(3,14,12,.55),0 0 6px rgba(255,214,110,.35)}50%{box-shadow:0 0 0 1px rgba(3,14,12,.55),0 0 calc(var(--u)*.3) calc(var(--u)*.03) rgba(255,214,110,.85)}}
+.adv-today.adv-ready .adv-3d{animation:adv-hopdoor 3.4s ease-in-out infinite}
+@keyframes adv-hopdoor{
+  0%,56%,100%{transform:none;animation-timing-function:ease-out}
+  66%{transform:translateY(-7%) scale(1.04);animation-timing-function:ease-in}
+  76%{transform:none;animation-timing-function:ease-out}
+  84%{transform:translateY(-3.500%) scale(1.02);animation-timing-function:ease-in}
+  92%{transform:none}}
+.adv-today.adv-ready:active .adv-3d,.adv-today.adv-ready:hover .adv-3d{animation:none}
 
 /* wider than tall: 7 across, door 25 double size */
 @container (min-aspect-ratio:5/4){
@@ -169,6 +244,9 @@
   .adv-cell{--pz:8}
   .adv-d25{grid-column:6/span 2;grid-row:3/span 2;--u:calc(var(--ub)*1.9);--pz:16}
   .adv-title{font-size:27px}
+  .adv-head{flex-wrap:nowrap}
+  .adv-ttl{flex:0 1 auto}
+  .adv-prog{order:2;flex:1 1 0}
 }
 /* short and wide (a phone on its side): 10 across, 3 down */
 @container (min-aspect-ratio:3/2) and (max-height:430px){
@@ -177,6 +255,11 @@
   .adv-ttl{display:flex;align-items:baseline;gap:12px}
   .adv-title{font-size:19px;flex:none}
   .adv-status{margin:0}
+  .adv-prog{height:24px;gap:8px}
+  .adv-streak{height:24px;padding:0 8px 0 4px}
+  .adv-trk{height:24px}
+  .adv-hat{width:24px;height:24px;margin:-14px 0 0 -12px}
+  .adv-pz{min-height:32px}
   .adv-d25{grid-column:9/span 2;grid-row:1/span 3;--u:calc(var(--ub)*2);--pz:14}
 }
 @container (min-aspect-ratio:27/10) and (min-height:431px){
@@ -186,31 +269,53 @@
 
 @container (max-width:335px){
   .adv-title{font-size:18px}
-  .adv-pz{padding:0 10px;gap:6px}
+  .adv-pz{padding:0 8px 0 6px;gap:6px}
+  .adv-pz-t,.adv-streak small{display:none}
 }
 
-/* what was behind the door */
-.adv-day{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;padding-top:4px}
-.adv-thing{flex:none;position:relative;display:grid;place-items:center;width:150px;height:150px;border-radius:50%;
-  background:radial-gradient(circle at 50% 40%,#fffbea 0,#ffe6a4 44%,rgba(255,214,120,.25) 66%,transparent 72%)}
-.adv-thing::before{content:"";position:absolute;inset:6px;border-radius:50%;border:1.5px dashed rgba(233,196,106,.7);animation:adv-spin 26s linear infinite}
-.adv-thing svg{position:relative;width:96px;height:96px;filter:drop-shadow(0 5px 7px rgba(70,30,0,.4));animation:adv-pop .55s cubic-bezier(.2,1.6,.4,1) both}
+/* what was behind the door: mostly the picture */
+.adv-day{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:0 0 2px}
+.adv-day-stage{--st:min(236px,36dvh);position:relative;flex:none;width:var(--st);height:var(--st);margin:-4px 0 -2px;transition:width .4s ease,height .4s ease}
+.adv-day.more .adv-day-stage{--st:min(128px,20dvh)}
+.adv-rays{position:absolute;inset:0;border-radius:50%;background:repeating-conic-gradient(from 0deg,rgba(255,236,170,.36) 0 6deg,rgba(255,236,170,0) 6deg 20deg);
+  -webkit-mask:radial-gradient(circle,#000 30%,transparent 70%);mask:radial-gradient(circle,#000 30%,transparent 70%);animation:adv-spin 60s linear infinite}
+.adv-thing{position:absolute;inset:15%;display:grid;place-items:center;border-radius:50%;
+  background:radial-gradient(circle at 50% 36%,#fffdf0 0,#ffeab0 44%,#f6cd6e 76%,#d49a30 100%);
+  box-shadow:0 0 0 3px rgba(255,236,170,.6),0 0 34px 6px rgba(255,200,80,.5),0 12px 26px rgba(0,0,0,.4);animation:adv-breathe 3.6s ease-in-out infinite}
+.adv-thing svg{width:76%;height:76%;filter:drop-shadow(0 6px 8px rgba(70,30,0,.4));animation:adv-pop .65s cubic-bezier(.2,1.6,.4,1) .08s both}
 .adv-thing svg:not(.illus){color:#7c2a12;stroke-width:1.5}
+.adv-kept{position:absolute;z-index:1;right:12%;bottom:12%;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;color:#fff;
+  background:linear-gradient(#38bb80,#16794f);box-shadow:0 0 0 2.5px #fff,0 3px 8px rgba(0,0,0,.4);animation:adv-pop .5s cubic-bezier(.2,1.8,.4,1) .55s both}
 @keyframes adv-spin{to{transform:rotate(360deg)}}
-@keyframes adv-pop{from{transform:scale(.3) rotate(-12deg);opacity:0}to{transform:none;opacity:1}}
-.adv-name{margin:0;font-family:var(--display);font-weight:600;font-size:clamp(24px,7vw,30px);line-height:1.1;color:var(--gold);text-wrap:balance}
-.adv-kept{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:#9fe3b5}
-.adv-day-main{display:flex;flex-direction:column;align-items:center;gap:12px;min-width:0}
-.adv-day-text{font-size:18px;line-height:1.45;color:#fff;max-width:32ch;text-wrap:balance}
-.adv-day-punch{font-family:var(--display);font-weight:600;font-size:22px;line-height:1.25;color:var(--gold);max-width:26ch;text-wrap:balance;margin-top:-4px}
-.adv-day .btn{margin-top:6px}
+@keyframes adv-pop{from{transform:scale(.25) rotate(-14deg);opacity:0}to{transform:none;opacity:1}}
+@keyframes adv-breathe{0%,100%{box-shadow:0 0 0 3px rgba(255,236,170,.6),0 0 30px 4px rgba(255,200,80,.42),0 12px 26px rgba(0,0,0,.4)}50%{box-shadow:0 0 0 3px rgba(255,236,170,.8),0 0 46px 10px rgba(255,200,80,.68),0 12px 26px rgba(0,0,0,.4)}}
+.adv-day-main{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;min-width:0}
+.adv-name{margin:0;font-family:var(--display);font-weight:600;font-size:clamp(26px,7.6vw,32px);line-height:1.1;color:var(--gold);text-wrap:balance}
+.adv-line{margin:0;font-size:17px;line-height:1.35;color:#e8eefa;max-width:28ch;text-wrap:balance}
+.adv-acts{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:6px}
+.adv-act{display:inline-flex;align-items:center;gap:7px;min-height:42px;padding:0 16px 0 12px;border-radius:999px;font-weight:700;font-size:14.5px;color:#fff;
+  background:linear-gradient(#26406b,#172848);border:1.5px solid var(--line2);transition:transform .12s,background .2s,border-color .2s,color .2s}
+.adv-act svg{color:var(--gold)}
+.adv-act[data-a="kind"]{border-color:rgba(70,197,147,.55)}
+.adv-act[data-a="kind"] svg{color:#6fe3a5}
+.adv-act:active{transform:scale(.96)}
+.adv-act.on{background:linear-gradient(#f3d27c,#dcae45);border-color:transparent;color:var(--gold-ink)}
+.adv-act.on svg{color:var(--gold-ink)}
+.adv-more{display:grid;grid-template-rows:0fr;width:100%;transition:grid-template-rows .38s ease}
+.adv-more.open{grid-template-rows:1fr}
+.adv-more>div{min-height:0;overflow:hidden}
+.adv-more .sv-host{margin-top:0}
+.adv-more .sv{margin-top:8px}
+.adv-fact{margin:8px 0 0;padding:14px 16px;border-radius:18px;text-align:left;font-size:16.5px;line-height:1.45;color:#fff;background:linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,.03));border:1.5px solid rgba(233,196,106,.5);box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.adv-fact small{display:block;margin-bottom:4px;font-size:12.5px;font-weight:700;color:var(--gold)}
+.adv-shut{margin-top:2px;min-height:36px;padding:0 14px;border-radius:999px;font-size:13px;font-weight:600;color:var(--muted);background:none}
+.adv-shut:active{color:#fff}
 @media (orientation:landscape) and (max-height:480px){
-  .adv-day{flex-direction:row;flex-wrap:wrap;justify-content:center;text-align:left;gap:8px 16px;padding-top:0}
-  .adv-thing{width:104px;height:104px}
-  .adv-thing svg{width:66px;height:66px}
+  .adv-day{flex-direction:row;flex-wrap:nowrap;align-items:center;justify-content:center;text-align:left;gap:6px 18px;padding:0}
+  .adv-day-stage,.adv-day.more .adv-day-stage{--st:min(160px,42dvh);margin:0}
   .adv-day-main{align-items:flex-start;flex:1;gap:6px}
-  .adv-day-text{font-size:16px;max-width:none}
-  .adv-day .btn{flex-basis:100%;margin-top:0}
+  .adv-line{font-size:16px;max-width:none}
+  .adv-acts{justify-content:flex-start;margin-top:2px}
 }
 
 /* door 25: solid shining gold, nothing like the others */
@@ -226,7 +331,20 @@
 .adv-shine i:nth-child(3){left:26%;bottom:13%;animation-delay:1.6s}
 @keyframes adv-twinkle{0%,100%{transform:scale(.15);opacity:0}45%{transform:scale(1);opacity:1}}
 .adv-d25.adv-locked .adv-face::after{background:rgba(60,35,0,.1)}
-@media (prefers-reduced-motion:reduce){.adv-shine::before,.adv-shine i,.adv-thing::before,.adv-thing svg{animation:none}}
+/* reduced motion: no swinging, hopping or flying; doors and pop-ups just fade */
+@media (prefers-reduced-motion:reduce){
+  .adv-shine::before,.adv-shine i,.adv-rays,.adv-thing,.adv-thing svg,.adv-kept,.adv-hat svg,.adv-stops i.today.wait,.adv-pz.bump{animation:none}
+  .adv-today.adv-ready,.adv-today.adv-ready::after,.adv-today.adv-ready .adv-3d{animation:none}
+  .adv-door{transition:opacity .3s ease}
+  .adv-open .adv-door{transform:none;opacity:0}
+  .adv-opening .adv-door{animation:none}
+  .adv-opening .adv-in{animation:adv-fade .35s ease-out both}
+  .adv-opening .adv-in-art svg{animation:none}
+  .adv-flash,.adv-fx{display:none}
+  .adv-hat,.adv-rail b,.adv-day-stage,.adv-more{transition:none}
+  .adv-shake .adv-door{animation:none}
+}
+@keyframes adv-fade{from{opacity:0}to{opacity:1}}
 `);
 
   /* ---------- season + saved doors ---------- */
@@ -272,6 +390,39 @@
     return { t: 'Door ' + (s.unlocked + 1) + ' opens tomorrow', on: false };
   }
 
+  /* ---------- streak and path ----------
+     "On the day" means you opened a door on its own date. That is kept only on this device, per person and group
+     (key advMeta: { "group|year|Name": { on: [days], seen: last day the path showed } }), so nobody else can see it.
+     The streak counts days in a row ending today, or yesterday while today's door is still shut. */
+  const META = 'advMeta';
+  const NOWRITE = () => DEMO === 'open' || DEMO === 'openall';
+  const metaKey = s => (App.space() || '') + '|' + s.year + '|' + (App.me() || '');
+  function getMeta(s) {
+    const all = App.store.raw.get(META, null), m = all && typeof all === 'object' && !Array.isArray(all) ? all[metaKey(s)] : null;
+    return { on: m && Array.isArray(m.on) ? m.on.filter(d => d >= 1 && d <= 25) : [], seen: m && +m.seen > 0 ? +m.seen : 0 };
+  }
+  function putMeta(s, m) {
+    if (NOWRITE()) return;
+    let all = App.store.raw.get(META, null);
+    if (!all || typeof all !== 'object' || Array.isArray(all)) all = {};
+    all[metaKey(s)] = m;
+    App.store.raw.set(META, all);
+  }
+  function markOnDay(s, day) {
+    if (!day || day !== s.today) return;
+    const m = getMeta(s);
+    if (m.on.indexOf(day) < 0) { m.on.push(day); m.on.sort((a, b) => a - b); putMeta(s, m); }
+  }
+  function streak(s) {
+    const on = new Set(getMeta(s).on);
+    let d = s.today ? (on.has(s.today) ? s.today : s.today - 1) : s.unlocked >= 25 ? 25 : 0, n = 0;
+    while (d >= 1 && on.has(d)) { n++; d--; }
+    return n;
+  }
+  /* where the hat sits on the path, 0 to 1 */
+  const pathPos = s => s.today ? s.today : s.unlocked >= 25 ? 25 : 1;
+  const frac = d => (Math.max(1, Math.min(25, d)) - 1) / 24;
+
   /* ---------- page ---------- */
   let timers = [], cur = null, lastNudge = 0, lastNudgeDay = 0, demoDone = false, dragEnd = 0;
   const later = (fn, ms) => { const t = setTimeout(fn, ms); timers.push(t); return t; };
@@ -293,13 +444,25 @@
   function render(root) {
     const s = season(), mine = openedSet(s);
     cur = { s: s, mine: mine, root: root };
+    if (s.today && mine.has(s.today)) markOnDay(s, s.today);          /* today's door can only have been opened today */
+    const pos = pathPos(s), m0 = getMeta(s), fromPos = DEMO || !m0.seen || m0.seen >= pos ? pos : m0.seen;
     root.innerHTML = '<div class="adv">' +
       '<header class="adv-head"><div class="adv-ttl"><h1 class="adv-title">Advent calendar</h1><p class="adv-status" aria-live="polite"></p></div>' +
-      '<button type="button" class="btn sm adv-pz">' + App.icon('trophy', 18) + '<span>My things</span></button></header>' +
+      '<button type="button" class="btn sm adv-pz" aria-label="My things"></button>' +
+      '<div class="adv-prog"><span class="adv-streak"></span><div class="adv-trk" style="--f:' + frac(fromPos).toFixed(4) + '" role="img" aria-label="">' +
+      '<i class="adv-rail"><b></b></i><span class="adv-stops">' + Array.from({ length: 25 }, () => '<i></i>').join('') + '</span>' +
+      '<span class="adv-hat">' + (App.illus ? App.illus('hat', 28) : App.icon('hat', 24)) + '</span></div></div></header>' +
       '<div class="adv-stage"><div class="adv-board"><div class="adv-grid">' +
       ORDER.map((d, i) => doorHTML(d, i, s, mine)).join('') + doorHTML(25, 24, s, mine) +
       '</div></div></div></div>';
-    paintStatus();
+    paintStatus(); paintStops(); paintPill();
+    /* the hat rides to today's stop (one notch a day) */
+    if (fromPos !== pos) {
+      const trk = $('.adv-trk', root), hat = $('.adv-hat', root);
+      later(() => { if (!trk.isConnected) return; hat.classList.add('go'); trk.style.setProperty('--f', frac(pos).toFixed(4)); }, App.reduced ? 0 : 650);
+      later(() => hat.classList.remove('go'), App.reduced ? 10 : 2300);
+    }
+    if (pos !== m0.seen) { m0.seen = pos; putMeta(s, m0); }
     if (!App.store.raw.get('advHint', false)) { App.store.raw.set('advHint', true); later(() => App.ui.toast('Tip: drag across doors to open or close them.'), 900); }
     $('.adv-pz', root).addEventListener('click', () => { if (App.prizes) App.prizes.shelf(); });
     /* press and drag across the doors: the closed ones open, or the open ones close, depending on the door you started on */
@@ -345,6 +508,48 @@
     demoDone = true;
     if (/^day\d+$/.test(DEMO)) later(() => showDay(Math.max(1, Math.min(25, +DEMO.slice(3)))), 50);
   }
+  /* the gold dots (doors you opened), the white rings (doors waiting), the streak, and the My things button */
+  function paintStops() {
+    if (!cur) return;
+    const s = cur.s, root = cur.root, dots = root.querySelectorAll('.adv-stops i');
+    dots.forEach((el, i) => {
+      const d = i + 1;
+      el.className = (d === 25 ? 'end ' : '') + (cur.mine.has(d) ? 'on' : d <= s.unlocked ? 'wait' : 'lock') + (d === s.today ? ' today' : '');
+      if (d === 25 && !el.firstChild) el.innerHTML = App.illus ? App.illus('star', 22) : App.icon('star', 20);
+    });
+    $('.adv-hat', root).classList.toggle('fin', cur.mine.has(25));       /* the hat has reached the star */
+    const n = streak(s), chip = $('.adv-streak', root);
+    chip.className = 'adv-streak' + (n > 0 ? ' on' : '');
+    chip.innerHTML = (App.illus ? App.illus('candle', 20) : App.icon('candle', 18)) + (n > 0 ? '<b>' + n + '</b><small>day streak</small>' : '<small>Start a streak</small>');
+    chip.setAttribute('aria-label', n > 0 ? n + (n === 1 ? ' day' : ' days') + ' in a row' : 'No streak yet. Open today\u2019s door to start one.');
+    const pos = pathPos(s), open = cur.mine.size;
+    $('.adv-trk', root).setAttribute('aria-label', s.today ? 'Day ' + s.today + ' of 25. ' + open + ' doors open.' : open + ' doors open.');
+  }
+  function paintPill(bump) {
+    if (!cur) return;
+    const b = $('.adv-pz', cur.root); if (!b) return;
+    const days = App.prizes && App.prizes.days ? App.prizes.days(cur.s.year) : [];
+    b.innerHTML = '<span class="adv-pz-st">' + (days.length ? days.slice(-3).map(d => '<i>' + (App.illus ? App.illus(THINGS[d][0], 20) : '') + '</i>').join('') : App.icon('trophy', 18, 'trophy')) + '</span>' +
+      '<span class="adv-pz-t">My things</span><b class="adv-pz-n">' + days.length + '</b>';
+    if (bump && !App.reduced) { b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); }
+  }
+  /* sparks of light and snow. big = door 25. Returns the markup. */
+  function sparks(u, n, big) {
+    const cols = big ? ['#ffd24a', '#ffe9a8', '#fff', '#ff6070', '#3ee6a0', '#fff'] : ['#ffd24a', '#ffe9a8', '#fff', '#fff', '#ffc63c'];
+    let h = '<span class="adv-fx">';
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2, dist = u * (.4 + Math.random() * .8), x = Math.cos(a) * dist, y = Math.sin(a) * dist * .9 - u * .25;
+      h += '<i style="--x:' + x.toFixed(1) + 'px;--y:' + y.toFixed(1) + 'px;--fall:' + (u * (.3 + Math.random() * .5)).toFixed(1) + 'px;--s:' + Math.max(5, u * (.06 + Math.random() * .09)).toFixed(1) +
+        'px;--c:' + cols[i % cols.length] + ';--t:' + (.85 + Math.random() * .5).toFixed(2) + 's;--d:' + (.12 + Math.random() * .22).toFixed(2) + 's"></i>';
+    }
+    return h + '</span>';
+  }
+  function burst(cell) {
+    if (App.reduced) return;
+    const r = cell.getBoundingClientRect(), big = cell.classList.contains('adv-d25');
+    cell.insertAdjacentHTML('beforeend', '<i class="adv-flash"></i>' + sparks(Math.min(r.width, r.height) * (big ? .9 : 1.15), big ? 34 : 20, big));
+    later(() => cell.querySelectorAll('.adv-flash,.adv-fx').forEach(e => e.remove()), 1800);
+  }
   function paintStatus() {
     if (!cur) return;
     const el = $('.adv-status', cur.root), st = status(cur.s, cur.mine);
@@ -388,7 +593,7 @@
     const isOpen = cell.classList.contains('adv-open');
     if (open === isOpen) return;
     if (open) {
-      cur.mine.add(day); saveOpened(day); if (App.prizes) App.prizes.collect(cur.s.year, day);
+      cur.mine.add(day); saveOpened(day); markOnDay(cur.s, day); if (App.prizes) App.prizes.collect(cur.s.year, day);
       cell.classList.remove('adv-ready'); cell.classList.add('adv-open', 'adv-opening');
       later(() => cell.classList.remove('adv-opening'), App.reduced ? 80 : 1000);
     } else {
@@ -396,34 +601,54 @@
       cell.classList.remove('adv-open', 'adv-opening'); cell.classList.add('adv-ready');
     }
     cell.setAttribute('aria-label', label(day, open ? 'open' : 'ready'));
-    paintStatus();
+    paintStatus(); paintStops(); paintPill(open);
   }
+  /* a tap: the door swings open, light pours out, then the picture comes up */
   function openDoor(cell, day) {
     cur.mine.add(day);
-    saveOpened(day);
+    saveOpened(day); markOnDay(cur.s, day);
     if (App.prizes) App.prizes.collect(cur.s.year, day);
     cell.classList.remove('adv-ready');
     cell.classList.add('adv-open', 'adv-opening');
     cell.setAttribute('aria-label', label(day, 'open'));
-    paintStatus();
-    later(() => { cell.classList.remove('adv-opening'); if (!App.ui.sheetOpen()) showDay(day); }, App.reduced ? 80 : 1000);
+    burst(cell);
+    paintStatus(); paintStops(); paintPill(true);
+    later(() => cell.classList.remove('adv-opening'), App.reduced ? 80 : 1800);
+    later(() => { if (!App.ui.sheetOpen()) showDay(day); }, App.reduced ? 80 : 1150);
   }
 
   function showDay(day) {
-    const t = THINGS[day];
-    if (App.prizes) App.prizes.collect(season().year, day);
+    const t = THINGS[day], s = season(), esc = App.esc;
+    if (App.prizes) App.prizes.collect(s.year, day);
+    const art = App.illus ? App.illus(t[0], 150) : App.icon(t[0], 110);
     App.ui.sheet({
       title: 'December ' + day, cls: 'adv-day-sheet',
-      html: '<div class="adv-day"><div class="adv-thing">' + (App.illus ? App.illus(t[0], 96) : App.icon(t[0], 80)) + '</div>' +
-        '<div class="adv-day-main"><h3 class="adv-name">' + App.esc(t[1]) + '</h3><p class="adv-day-text">' + App.esc(t[2]) + '</p>' +
-        '<span class="adv-kept">' + App.icon('check', 15) + 'Now hanging on your tree</span></div>' +
-        '<div class="sv-host"></div><button type="button" class="btn block" id="advShut" style="margin-top:14px">Close this door</button><button type="button" class="btn primary block" data-close>Close</button></div>',
+      html: '<div class="adv-day"><div class="adv-day-stage"><i class="adv-rays"></i><div class="adv-thing">' + art + '</div>' +
+        '<span class="adv-kept" title="Saved in My things">' + App.icon('check', 17) + '</span></div>' +
+        '<div class="adv-day-main"><h3 class="adv-name">' + esc(t[1]) + '</h3><p class="adv-line">' + esc(LINES[day] || '') + '</p>' +
+        '<div class="adv-acts"><button type="button" class="adv-act" data-a="fact">' + App.icon('bulb', 18) + 'Fun fact</button>' +
+        (App.service ? '<button type="button" class="adv-act" data-a="kind">' + App.icon('heart', 18) + 'Do something kind</button>' : '') + '</div>' +
+        '<div class="adv-more"><div></div></div>' +
+        '<button type="button" class="adv-shut" id="advShut">Close this door</button></div></div>',
       onMount(el, close) {
         const sh = el.querySelector('#advShut');
         if (sh) sh.onclick = () => { close(); const c = document.querySelector('.adv-cell[data-day="' + day + '"]'); if (c) setDoor(c, day, false); };
-        if (App.service) App.service.panel(el.querySelector('.sv-host'), season().year, day);
-        if (day !== 25 || !App.fx || !App.fx.confetti) return;
-        later(() => { const r = el.getBoundingClientRect(); App.fx.confetti(r.left + r.width / 2, r.top + 40, 140); }, 260);
+        /* the real fact and the day of service sit behind two small buttons, one open at a time */
+        const root = el.querySelector('.adv-day'), more = el.querySelector('.adv-more'), box = more.firstElementChild, acts = Array.from(el.querySelectorAll('.adv-act'));
+        let shown = '';
+        acts.forEach(b => b.onclick = () => {
+          const a = b.dataset.a;
+          if (shown === a) { shown = ''; more.classList.remove('open'); root.classList.remove('more'); }
+          else {
+            shown = a;
+            if (a === 'fact') box.innerHTML = '<p class="adv-fact"><small>Fun fact</small>' + esc(t[2]) + '</p>';
+            else { box.innerHTML = '<div class="sv-host"></div>'; App.service.panel(box.firstChild, s.year, day); }
+            more.classList.add('open'); root.classList.add('more');
+            later(() => { if (more.isConnected && more.scrollIntoView) more.scrollIntoView({ block: 'nearest', behavior: App.reduced ? 'auto' : 'smooth' }); }, 420);
+          }
+          acts.forEach(x => x.classList.toggle('on', x.dataset.a === shown));
+        });
+        if (day === 25 && !App.reduced) later(() => { const st = el.querySelector('.adv-day-stage'); if (st) { st.insertAdjacentHTML('beforeend', sparks(st.offsetWidth * .9, 36, true)); later(() => st.querySelectorAll('.adv-fx').forEach(e => e.remove()), 1800); } }, 260);
       }
     });
   }

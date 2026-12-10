@@ -158,6 +158,21 @@ button.ss-tile:active{transform:scale(.97)}
 .ss-rt b{font-size:15.5px;font-weight:600}
 .ss-rt small{font-size:13px;color:var(--muted)}
 .ss-row>svg{color:var(--dim)}
+/* organizer: show a person who has no phone who they got (the giver is always named, the receiver only while held) */
+.ss-npnote{margin:0 0 4px;font-size:13.5px;color:var(--muted)}
+.ss-np{display:flex;align-items:center;gap:10px;width:100%;min-height:76px;margin-top:10px;padding:8px 12px;border-radius:16px;background:var(--surface);border:1.5px solid var(--line);color:#fff;text-align:left;
+  touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:border-color .12s,background-color .12s,transform .1s}
+.ss-np.arm{transform:scale(.985);border-color:var(--line2)}
+.ss-np.on{border-color:var(--gold);background:var(--surface2)}
+.ss-np-p{flex:none;width:34%;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;font-weight:600;font-size:14.5px;text-align:center}
+.ss-np-p b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.ss-np-m{flex:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;font-weight:600;color:var(--gold)}
+.ss-np-got{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;min-height:62px;color:var(--muted);font-size:13.5px;font-weight:600;text-align:center}
+.ss-np-got .ss-np-p{width:100%;color:#fff}
+.ss-np-got .ss-np-show{display:none;width:100%}
+.ss-np.on .ss-np-show{display:flex}
+.ss-np.on .ss-np-hide{display:none}
+.ss-np-hide{display:flex;align-items:center;gap:7px}
 .ss-row.dz .ss-ri{background:rgba(215,38,61,.16);color:#ff8a98}
 .ss-row.dz .ss-rt b{color:#ff8a98}
 .ss-money{position:relative}
@@ -690,6 +705,46 @@ button.ss-tile:active{transform:scale(.97)}
         '<div><dt>Note</dt><dd>' + (c.note ? esc(c.note) : 'None') + '</dd></div></dl>'
     });
   }
+  /* organizer: people with no phone cannot look for themselves, so whoever runs it shows them who they got.
+     Only names marked "no phone" that no device has picked are listed; people with phones are never shown here. */
+  const noPhoneNames = () => S.config.players.filter(n => n !== S.leader && App.noPhone && App.noPhone(n) && !(App.lock && App.lock.has(n)));
+  function openNoPhone() {
+    const tok = token, names = noPhoneNames();
+    if (!names.length) { App.ui.toast('Everyone playing has a phone.'); return; }
+    App.ui.sheet({
+      title: 'People without phones',
+      html: '<p class="ss-npnote">Hand them the phone. Hold their row to show who they got. Let go and it hides.</p>' +
+        names.map(n => '<button type="button" class="ss-np" data-n="' + esc(n) + '" aria-label="Hold to show who ' + esc(n) + ' got">' +
+          '<span class="ss-np-p">' + App.ui.avatar(n, 44) + '<b>' + esc(n) + '</b></span>' +
+          '<span class="ss-np-m">' + icon('next', 22) + 'got</span>' +
+          '<span class="ss-np-got"><span class="ss-np-hide">' + icon('lock', 16) + 'Hold to show</span><span class="ss-np-p ss-np-show"></span></span></button>').join(''),
+      onMount(el) {
+        let seenAny = false;
+        $$('.ss-np', el).forEach(row => {
+          const n = row.dataset.n, slot = $('.ss-np-show', row);
+          let timer = 0, held = false;
+          const show = () => {
+            timer = 0;
+            const got = matchOf(n);
+            if (!got) { App.ui.toast('That did not work. Redraw the names from the menu.'); return; }
+            slot.innerHTML = App.ui.avatar(got, 44) + '<b>' + esc(got) + '</b>';
+            row.classList.add('on'); held = true;
+            try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {}
+            if (tok === token && !S.peeked[n]) { S.peeked[n] = true; save(); seenAny = true; }
+          };
+          const start = e => { if (e && e.pointerType === 'mouse' && e.button !== 0) return; if (timer || held) return; row.classList.add('arm'); timer = setTimeout(show, 450); };
+          const stop = () => { clearTimeout(timer); timer = 0; held = false; row.classList.remove('arm', 'on'); slot.innerHTML = ''; };
+          row.addEventListener('pointerdown', start);
+          ['pointerup', 'pointercancel', 'pointerleave', 'blur'].forEach(t => row.addEventListener(t, stop));
+          ['contextmenu', 'selectstart', 'dragstart'].forEach(t => row.addEventListener(t, e => e.preventDefault()));
+          row.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) start(); } });
+          row.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') stop(); });
+        });
+        /* the screen behind should count the people just shown as having looked */
+        el.addEventListener('pointerup', () => { if (seenAny && wrap && tok === token) { seenAny = false; later(() => paint(false), 250); } });
+      }
+    });
+  }
   /* leader tools */
   function openTools() {
     const tok = token, drawn = S.phase === 'drawn';
@@ -697,7 +752,8 @@ button.ss-tile:active{transform:scale(.97)}
       '<span class="ss-rt"><b>' + title + '</b><small>' + sub + '</small></span>' + icon('next', 18) + '</button>';
     App.ui.sheet({
       title: 'Organizer tools',
-      html: row('edit', 'pencil', 'Change the details', 'Price limit, gift day and note') +
+      html: (drawn && noPhoneNames().length ? row('nophone', 'hand', 'People without phones', 'Show them who they got') : '') +
+        row('edit', 'pencil', 'Change the details', 'Price limit, gift day and note') +
         (drawn ? row('redraw', 'swap', 'Redraw names', 'Everyone gets a new person', true) : '') +
         row('reset', 'trash', 'Start over', 'Clear everything and vote again', true),
       onMount(el, close) {
@@ -708,6 +764,7 @@ button.ss-tile:active{transform:scale(.97)}
           later(() => {
             if (tok !== token) return;
             if (act === 'edit') openDetails();
+            else if (act === 'nophone') openNoPhone();
             else if (act === 'redraw') App.ui.confirm('Redraw names? Everyone gets a new person and has to look again.', 'Redraw names', true).then(ok => {
               if (!ok || tok !== token || S.phase !== 'drawn') return;
               S.pairs = enc(derange(S.config.players)); S.peeked = {};

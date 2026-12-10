@@ -41,13 +41,18 @@
 
   /* ---------- the tutorial ---------- */
   const inApp = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
+  /* one button of the bottom bar, by position (Lists, Santa, Advent, Games) */
+  const tab = n => () => document.querySelectorAll('#tabs .tab')[n] || null;
   const STEPS = () => [
-    { at: () => $('#wordmark'), h: 'Your group', p: 'Tap the name for the menu. That is where you invite people, see who is here and change the background.' },
-    { at: () => $('.orn:not(.me) .ball'), round: true, h: 'Everyone has an ornament', p: 'Tap one to see what that person is hoping for. ' + (A.features && A.features.picks ? 'On a wish, tap Add to my picks. They never see it.' : 'Tap I am getting this. Everyone but them will see that someone is.') },
-    { at: () => $('.orn.me .ball'), round: true, h: 'This one is you', p: 'Tap your own ornament to add wishes and to take the favorites quiz.' + (inApp ? ' Paste a shop link and the app fills in the rest.' : '') },
-    { at: () => $('#tabs'), h: 'More to do', p: 'Secret Santa, the advent calendar and the games live here.' },
+    { at: () => $('.tree-area'), h: 'Here is the group', p: 'Everyone in your group hangs an ornament on this one tree. Tap any ornament to see what that person is hoping for. Tap the group name at the top to invite more people.' },
+    { at: () => $('.orn.me .ball'), round: true, h: 'Here is you', p: 'Tap your own ornament to add wishes and take the favorites quiz.' + (inApp ? ' Paste a shop link and the app fills in the rest.' : '') },
+    { at: tab(0), h: 'Lists', p: 'This tree, with every wishlist on it. It is where you come back to.' },
+    { at: tab(1), h: 'Secret Santa', p: 'Vote on who runs it, then everyone draws a name. Only you see who you got.' },
+    { at: tab(2), h: 'Advent', p: 'A new door every day until Christmas, with a picture and something kind to do.' },
+    { at: tab(3), h: 'Games', p: 'Quick Christmas games. Try to beat the family record.' },
+    { at: () => $('.home-tools'), h: 'Make it yours', p: 'Change the background, open settings, or turn on a blizzard.' },
     { at: () => $('#player'), h: 'Christmas music', p: 'Tap to pick a song. It keeps playing while you look around.' },
-    { at: () => $('#meBtn'), h: 'You', p: 'Your picture and your ornament. Tap it to change them.' },
+    { at: () => $('#meBtn'), h: 'Your profile', p: 'Your picture and your ornament. Tap it to change them.' },
     { free: true, at: () => null, h: 'That is everything', p: 'Start by adding one thing you are hoping for. You can watch this again from the menu, under About and what is new.' }
   ];
   let live = null;
