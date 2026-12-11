@@ -38,7 +38,7 @@
     ['mug', 'Hot chocolate', 'People in Central America were drinking chocolate more than 2,000 years ago.', '#c98f52'],
     ['advChi', 'The X in Xmas', 'It is the Greek letter chi, the first letter of Christ in Greek.', '#7fe6e0'],
     ['bell', 'Bells in space', 'On this day in 1965, two astronauts played Jingle Bells from orbit.', '#ffd166'],
-    ['deer', 'Rudolph', 'He was made up in 1939 for a free coloring book from a department store.', '#d9884a'],
+    ['deer', 'Rudolph', 'His story was first told in 1939, in a little Christmas book from a department store.', '#d9884a'],
     ['advDrum', 'The Nutcracker', 'The ballet was danced for the first time on this day in 1892, in Russia.', '#ff6c7c'],
     ['book', 'A Christmas Carol', 'Charles Dickens’s story about Scrooge came out on this day in 1843.', '#66d8a0'],
     ['advChat', 'Good friends', 'It’s a Wonderful Life premiered on this day in 1946. Its point: nobody with friends is a failure.', '#86bfff'],
