@@ -1,8 +1,10 @@
 /* Under the Tree: mini games: hub, leaderboards, Present Catch, Memory Match, Gift Tower.
+   Present Catch is drawn only with the CC0 pixel pack in assets/games/pixel/ (Holiday Expansion Set by ZomBCool,
+   https://opengameart.org/content/holiday-expansion-set).
    Scores live in App.store under 'games':
      { catch: { Name: 42 }, memory: { Name: { moves: 18, time: 41 } }, stack: { Name: 17 } }
    Test hooks (still frames, sample scores, nothing is saved):
-     ?gmdemo=play | over | pause | count | board | sprites | sim      ?gmdebug=1 exposes live game state */
+     ?gmdemo=play | over | pause | count | board | sim      ?gmdebug=1 exposes live game state */
 (function () {
   'use strict';
   const A = window.App;
@@ -12,7 +14,6 @@
   const TAU = Math.PI * 2;
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
   const clock = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); };
-  const prng = seed => () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 
   A.icons.gmstack = '<rect x="5.5" y="14.5" width="13" height="6" rx="1.3"/><rect x="4" y="9" width="12" height="5.5" rx="1.3"/><rect x="8" y="3.5" width="11.5" height="5.5" rx="1.3"/>';
   A.icons.gmcards = '<rect x="3.5" y="7" width="10.5" height="13.5" rx="2"/><path d="M8.5 7V5.5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2V15a2 2 0 0 1-2 2H14"/>';
@@ -20,131 +21,132 @@
   /* ================= styles ================= */
   A.css(`
 /* ---------- games: hub ---------- */
-.gm-hub{flex:1;min-height:0;min-width:0;width:100%;max-width:1228px;margin:0 auto;display:flex;flex-direction:column;gap:10px;padding-bottom:6px}
+.gm-hub{position:relative;flex:1;min-height:0;min-width:0;width:100%;max-width:1228px;margin:0 auto;display:flex;flex-direction:column;gap:10px;padding-bottom:6px}
 .gm-top{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}
 .gm-top .btn{flex:none;padding:0 12px;font-size:14px}
 .gm-ttl{min-width:0}
 .gm-btns{flex:none;display:flex;gap:8px}
 .gm-ttl p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.gm-tiles{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px}
-.gm-tile{flex:1 1 0;min-height:0;min-width:0;max-height:240px;display:flex;overflow:hidden;position:relative;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);transition:transform .12s,border-color .15s}
+/* four cards: flat navy, the name, one plain line, and the two scores that matter. Present Catch has a strip of its own pixel art on top. */
+.gm-tiles{flex:1;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(268px,1fr));grid-auto-rows:minmax(268px,1fr);gap:10px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+.gm-tiles::-webkit-scrollbar{display:none}
+.gm-tile{min-width:0;min-height:0;position:relative;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;text-align:left;
+  background:#0b1630;border:1px solid var(--line2);border-radius:16px;transition:transform .12s}
 .gm-tile:active{transform:scale(.985)}
-.gm-tile:focus-visible{border-radius:var(--r)}
-@media(hover:hover){.gm-tile:hover{border-color:rgba(233,196,106,.6)}}
-.gm-art{flex:0 0 38%;min-width:0;min-height:0;position:relative;overflow:hidden;container-type:size;background:#0b1c3d}
-.gm-art canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
-.gm-art-memory{background:radial-gradient(120% 95% at 50% 100%,#1a6f51,#0b3a2b 72%)}
-.gm-info{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:3px;padding:8px 14px}
-.gm-name{display:flex;align-items:center;justify-content:space-between;gap:8px;font-family:var(--display);font-weight:600;font-size:20px;line-height:1.15;color:#fff}
-.gm-name svg{color:var(--gold)}
-.gm-how{font-size:12.5px;line-height:1.3;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.gm-rows{display:flex;flex-direction:column;gap:2px;margin-top:4px}
-.gm-row{display:flex;align-items:center;gap:7px;min-height:22px;font-size:13.5px}
-.gm-who{flex:1;min-width:0;display:flex;align-items:center;gap:5px;font-weight:500;color:#e6ecf6;white-space:nowrap;overflow:hidden}
-.gm-who svg{color:var(--gold);flex:none}
-.gm-row b{font-weight:600;color:#fff;font-variant-numeric:tabular-nums;white-space:nowrap}
-.gm-row em{font-style:normal;color:var(--dim);white-space:nowrap}
-.gm-blank{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--surface2);color:var(--dim)}
-.gm-dim{color:var(--dim)}
-@container (max-aspect-ratio:1/1) and (max-height:469px){
+.gm-tile:focus-visible{outline-offset:-4px;border-radius:16px}
+.gm-art{position:relative;flex:1 1 0;min-height:60px;overflow:hidden;background:#3a4466;border-bottom:1px solid var(--line2)}
+.gm-pix{position:absolute;left:0;top:0;width:100%;height:100%;display:block;image-rendering:crisp-edges;image-rendering:pixelated}
+.gm-credit{flex:none;display:flex;align-items:center;justify-content:center;min-height:44px;font-size:12.5px;line-height:1.3;color:var(--dim);text-align:center}
+.gm-credit a{display:inline-flex;align-items:center;min-height:44px;padding:0 4px;color:var(--muted);text-decoration:underline;text-underline-offset:3px}
+.gm-go{position:absolute;top:10px;right:10px;display:inline-flex;align-items:center;height:30px;padding:0 14px;border-radius:999px;background:var(--gold);color:var(--gold-ink);font-size:13px;font-weight:600}
+.gm-info{position:relative;display:flex;flex-direction:column;gap:3px;padding:10px 12px 12px}
+.gm-name{font-family:var(--display);font-weight:600;font-size:20px;line-height:1.1;color:#fff}
+.gm-how{font-size:13px;line-height:1.35;color:#d4deec;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.gm-rows{display:flex;flex-direction:column;margin-top:6px;border-top:1px solid rgba(255,255,255,.2)}
+.gm-cell{display:flex;flex-direction:column;gap:1px;min-width:0;padding-top:6px}
+.gm-cell+.gm-cell{margin-top:6px;border-top:1px solid rgba(255,255,255,.12)}
+.gm-lab{font-size:12px;line-height:16px;font-weight:500;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gm-val{font-family:var(--display);font-weight:600;font-size:20px;line-height:24px;color:#fff;font-variant-numeric:tabular-nums lining-nums;white-space:nowrap}
+.gm-val i{font-style:normal;font-family:var(--font);font-weight:500;font-size:12.5px;color:var(--muted);margin:0 6px 0 3px}
+.gm-val.none{font-family:var(--font);font-weight:500;font-size:14px;color:var(--dim)}
+@container (max-aspect-ratio:1/1) and (max-height:640px){
   .gm-ttl p{display:none}
-  .gm-how{-webkit-line-clamp:1}
-  .gm-rows{gap:0}
-}
-@container (max-aspect-ratio:1/1) and (max-height:409px){
-  .gm-hub{gap:8px}
-  .gm-tiles{gap:8px}
-  .gm-info{padding:5px 12px;gap:1px}
-  .gm-name{font-size:18px}
-  .gm-rows{margin-top:2px}
+  .gm-how{display:none}
+  .gm-tiles{grid-template-rows:repeat(2,minmax(232px,1fr));grid-auto-rows:minmax(232px,1fr)}
 }
 @container (min-aspect-ratio:1/1){
-  .gm-tiles{flex-direction:row;justify-content:center;align-items:center;gap:14px}
-  .gm-tile{flex-direction:column;height:100%;max-height:500px;max-width:400px}
-  .gm-art{flex:1 1 0}
-  .gm-info{flex:none;justify-content:flex-start;padding:14px 16px 16px;gap:5px}
-  .gm-name{font-size:22px}
-  .gm-row{min-height:28px;font-size:14.5px}
+  .gm-tiles{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:none;grid-auto-rows:minmax(0,1fr);align-content:center;gap:14px;overflow:visible}
+  .gm-tile{height:100%;max-height:520px}
+  .gm-credit{position:absolute;top:0;left:50%;transform:translateX(-50%);white-space:nowrap}
+  .gm-name{font-size:21px}
+}
+@container (min-width:700px) and (max-aspect-ratio:1/1){
+  .gm-info{padding:14px 18px 18px}
+  .gm-name{font-size:28px}
+  .gm-how{font-size:14.5px}
+  .gm-val{font-size:24px;line-height:28px}
+  .gm-lab{font-size:13px;line-height:18px}
 }
 @container (min-aspect-ratio:1/1) and (max-height:330px){
   .gm-hub{gap:6px;padding-bottom:0}
   .gm-top{min-height:38px}
   .gm-ttl p{display:none}
   .gm-tiles{gap:10px}
-  .gm-info{padding:7px 12px 9px;gap:2px}
-  .gm-name{font-size:16.5px}
-  .gm-how{font-size:12px;line-height:1.3}
-  .gm-rows{margin-top:2px;gap:0}
-  .gm-row{min-height:23px;font-size:12.5px}
+  .gm-info{padding:6px 10px 8px;gap:1px}
+  .gm-name{font-size:17px}
+  .gm-how{font-size:12px;line-height:1.3;-webkit-line-clamp:2}
+  .gm-go{top:8px;right:8px;height:26px;padding:0 11px;font-size:12px}
+  .gm-rows{margin-top:4px}
+  .gm-cell{padding-top:3px}
+  .gm-cell+.gm-cell{margin-top:3px}
+  .gm-lab{font-size:11.5px;line-height:14px}
+  .gm-val{font-size:17px;line-height:20px}
 }
 
-/* tile art for Memory Match: three real cards, fanned */
-.gm-fan{position:absolute;inset:0}
-.gm-mini{--ch:min(60cqh,45cqw);--cw:calc(var(--ch)*.74);position:absolute;left:50%;top:47%;width:var(--cw);height:var(--ch);margin:calc(var(--ch)*-.5) 0 0 calc(var(--cw)*-.5);
-  border-radius:calc(var(--cw)*.12);transform-origin:50% 180%;box-shadow:0 calc(var(--ch)*.03) calc(var(--ch)*.09) rgba(0,0,0,.42)}
-.gm-mini .gm-face{transform:none}
-.gm-mini.a{transform:rotate(-23deg)}
-.gm-mini.b{transform:rotate(23deg)}
-
 /* ---------- leaderboards ---------- */
-.gm-lb{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px 24px}
-.gm-lb h3{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--gold);margin-bottom:6px}
-.gm-lb ol{list-style:none;display:flex;flex-direction:column;gap:2px}
-.gm-lb li{display:flex;align-items:center;gap:10px;min-height:40px;padding:4px 10px 4px 6px;border-radius:12px}
+.gm-lb{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px 28px}
+.gm-lb h3{font-family:var(--display);font-size:18px;font-weight:600;color:#fff;margin-bottom:6px;padding-bottom:6px;border-bottom:1px solid var(--line2)}
+.gm-lb ol{list-style:none;display:flex;flex-direction:column;gap:1px}
+.gm-lb li{display:flex;align-items:center;gap:10px;min-height:40px;padding:4px 10px 4px 8px;border-radius:10px}
 .gm-lb li.me{background:var(--surface2)}
-.gm-rank{width:20px;flex:none;display:grid;place-items:center;font-weight:600;font-size:13px;color:var(--dim);font-variant-numeric:tabular-nums}
+.gm-rank{width:22px;flex:none;font-weight:600;font-size:14px;color:var(--dim);font-variant-numeric:tabular-nums}
 .gm-lb li.top .gm-rank{color:var(--gold)}
 .gm-n{flex:1;min-width:0;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.gm-lb li b{display:flex;flex-direction:column;align-items:flex-end;line-height:1.2;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
-.gm-lb li b i{font-style:normal;font-weight:500;font-size:12px;color:var(--muted)}
+.gm-lb li b{display:flex;align-items:baseline;gap:5px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.gm-lb li b i{font-style:normal;font-weight:500;font-size:12.5px;color:var(--muted)}
 .gm-lb li em{font-style:normal;font-size:13px;color:var(--dim)}
-.gm-lb li.none .avatar,.gm-lb li.none .gm-n{opacity:.55}
+.gm-lb li.none .gm-n{opacity:.55}
 
 /* ---------- game frame + HUD ---------- */
 .gm-frame{flex:1;min-height:0;min-width:0;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:8px;padding-bottom:6px}
-.gm-hud{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:46px}
+.gm-hud{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:50px}
 .gm-hud-a,.gm-hud-b,.gm-hud-g{display:flex;align-items:center;gap:12px;min-width:0}
-.gm-meter{display:flex;flex-direction:column;gap:1px;line-height:1.05;min-width:0}
-.gm-meter>span{font-size:11.5px;font-weight:600;color:var(--muted)}
-.gm-meter>b{font-family:var(--display);font-weight:600;font-size:24px;color:#fff;font-variant-numeric:tabular-nums lining-nums;white-space:nowrap;transform-origin:0 60%}
+.gm-meter{display:flex;flex-direction:column;gap:3px;line-height:1;min-width:0}
+.gm-meter>span{font-size:12px;font-weight:500;line-height:1;color:var(--muted)}
+.gm-meter>b{font-family:var(--display);font-weight:600;font-size:34px;line-height:1;color:#fff;font-variant-numeric:tabular-nums lining-nums;white-space:nowrap;transform-origin:0 60%}
 .gm-meter>b i{font-family:var(--font);font-style:normal;font-weight:500;font-size:12.5px;color:var(--muted);margin-left:5px}
 .gm-meter>b em{font-family:var(--font);font-style:normal;font-weight:500;font-size:14px;color:var(--dim)}
 .gm-meter>b.gm-gold{color:var(--gold)}
 .gm-meter.gm-right{align-items:flex-end;text-align:right}
-.gm-meter.gm-right>b{transform-origin:100% 60%}
-.gm-lives{display:flex;gap:3px}
+.gm-meter.gm-right>b{font-size:22px;color:#d9e1ee;transform-origin:100% 60%}
+.gm-meter.gm-right>b.gm-gold{color:var(--gold)}
+.gm-lives{display:flex;gap:4px}
 .gm-lives span{display:grid;place-items:center;color:var(--red)}
 .gm-lives svg{fill:currentColor}
 .gm-lives span.off{color:#3b4b6a}
 .gm-lives span.off svg{fill:none}
 .gm-lives span.gm-lost{animation:gm-lost .45s ease-out}
 .gm-lives span.gm-gain{animation:gm-gain .55s cubic-bezier(.2,.8,.3,1.2)}
-.gm-stage{flex:1;min-height:0;min-width:0;position:relative;overflow:hidden;border-radius:var(--r);border:1px solid var(--line2);background:#0b1c3d}
+.gm-stage{flex:1;min-height:0;min-width:0;position:relative;overflow:hidden;border-radius:16px;border:1px solid var(--line2);background:#0b1630 center/cover no-repeat}
 .gm-stage canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
-.gm-stage.gm-hit::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 5px rgba(215,38,61,.9);animation:gm-flash .4s ease-out both;pointer-events:none}
+.gm-stage.gm-hit::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 4px rgba(215,38,61,.9);animation:gm-flash .4s ease-out both;pointer-events:none}
 
-/* overlays inside a stage or board */
+/* overlays inside a stage or board: no cards, the text sits straight on the dimmed game */
 .gm-layer{position:absolute;inset:0;z-index:3;display:flex;align-items:center;justify-content:center;padding:10px;pointer-events:none;border-radius:inherit}
-.gm-layer.dim{background:rgba(4,10,24,.66);pointer-events:auto;animation:gm-fade .2s ease both}
-.gm-count{display:flex;flex-direction:column;align-items:center;gap:clamp(6px,2.4cqh,14px);text-align:center;margin-bottom:clamp(44px,24cqh,130px)}
-.gm-count b{font-family:var(--display);font-weight:600;font-size:clamp(56px,26cqh,120px);line-height:1;color:#fff;font-variant-numeric:lining-nums;text-shadow:0 3px 0 rgba(4,10,24,.45);animation:gm-tick .55s cubic-bezier(.2,.8,.2,1) both}
-.gm-count span,.gm-tip{max-width:100%;padding:7px 14px;border-radius:14px;background:rgba(6,14,30,.82);border:1px solid var(--line);font-size:13px;font-weight:500;line-height:1.35;color:#e6ecf6}
-.gm-layer.gm-up{align-items:flex-start;padding-top:clamp(12px,5cqh,34px)}
-.gm-tip{text-align:center}
-.gm-panel{width:min(100%,330px);max-height:100%;display:flex;flex-direction:column;align-items:center;gap:clamp(4px,1.6cqh,8px);text-align:center;padding:clamp(12px,4cqh,22px) 18px clamp(12px,3.6cqh,18px);
-  background:var(--surface);border:1px solid var(--line2);border-radius:20px;box-shadow:0 18px 40px rgba(0,0,0,.5);animation:gm-pop .3s cubic-bezier(.2,.9,.3,1.15) both}
-.gm-ptitle{font-family:var(--display);font-weight:600;font-size:20px;line-height:1.15;color:#fff}
-.gm-big{font-family:var(--display);font-weight:600;font-size:clamp(36px,15cqh,58px);line-height:1;color:#fff;font-variant-numeric:tabular-nums lining-nums}
-.gm-unit{font-size:13px;font-weight:500;color:var(--muted);margin-top:-2px}
-.gm-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:2px}
-.gm-chips .chip.gold svg{fill:currentColor}
-.gm-acts{display:flex;gap:8px;width:100%;margin-top:clamp(4px,2cqh,10px)}
+.gm-layer.dim{background:rgba(5,11,26,.86);pointer-events:auto;animation:gm-fade .2s ease both}
+.gm-layer.gm-soft{background:rgba(5,11,26,.5)}
+.gm-count{display:flex;flex-direction:column;align-items:center;gap:clamp(8px,2.4cqh,16px);text-align:center;margin-bottom:clamp(30px,16cqh,90px)}
+.gm-count b{font-family:var(--display);font-weight:600;font-size:clamp(72px,28cqh,132px);line-height:1;color:#fff;font-variant-numeric:lining-nums;animation:gm-tick .55s cubic-bezier(.2,.8,.2,1) both}
+.gm-count span,.gm-tip{max-width:21em;font-size:14px;font-weight:500;line-height:1.45;color:#e6ecf6;text-align:center}
+.gm-layer.gm-up{align-items:flex-start;padding-top:clamp(14px,5cqh,34px);background:linear-gradient(180deg,rgba(5,11,26,.78),rgba(5,11,26,0) 46%)}
+.gm-panel{width:min(100%,320px);max-height:100%;display:flex;flex-direction:column;align-items:center;gap:clamp(4px,1.4cqh,8px);text-align:center;animation:gm-pop .3s cubic-bezier(.2,.9,.3,1) both}
+.gm-ptitle{font-family:var(--display);font-weight:600;font-size:22px;line-height:1.15;color:#fff}
+.gm-big{font-family:var(--display);font-weight:600;font-size:clamp(64px,24cqh,112px);line-height:.95;color:#fff;font-variant-numeric:tabular-nums lining-nums}
+.gm-unit{font-size:14px;font-weight:500;color:var(--muted)}
+.gm-notes{display:flex;flex-direction:column;gap:2px;margin-top:2px}
+.gm-note{font-size:14px;font-weight:600;line-height:1.35;color:var(--gold)}
+.gm-note.dim{font-weight:500;color:var(--muted)}
+.gm-acts{display:flex;gap:8px;width:100%;margin-top:clamp(6px,2cqh,12px)}
 .gm-acts .btn{flex:1 1 0;min-width:0;padding:0 8px}
 .gm-acts.gm-stack{flex-wrap:wrap}
 .gm-acts.gm-stack .btn.primary{flex:1 1 100%}
+.gm-layer .gm-ptitle+.gm-acts{margin-top:10px}
 
 /* ---------- Present Catch ---------- */
 .gm-arc{max-width:calc((100cqh - 68px)*1.2);touch-action:none}
+.gm-catch .gm-stage{background:#3a4466}
+.gm-catch .gm-stage canvas{image-rendering:crisp-edges;image-rendering:pixelated}
+.gm-catch .btn.primary{background:var(--gold);box-shadow:none}
 @container (max-height:460px) and (min-aspect-ratio:3/2){
   .gm-arc{flex-direction:row;gap:12px;padding-bottom:0;max-width:calc(100cqh*1.5 + 224px)}
   .gm-arc .gm-hud{display:contents}
@@ -153,36 +155,35 @@
   .gm-arc .gm-stage{order:1}
   .gm-arc .gm-hud-b{order:2;align-items:flex-end;flex-direction:column-reverse}
   .gm-arc .gm-hud-g{flex-direction:column;align-items:flex-end;gap:8px}
-  .gm-arc .gm-meter>b{font-size:30px}
+  .gm-arc .gm-meter>b{font-size:34px}
+  .gm-arc .gm-meter.gm-right>b{font-size:22px}
 }
+
+/* ---------- Gift Tower ---------- */
+.gm-stack .gm-stage{background-image:linear-gradient(180deg,#0b1730,#12244a 60%,#0b1730)}
 
 /* ---------- Memory Match ---------- */
 .gm-mem{max-width:1290px;position:relative}
-.gm-board{flex:1;min-height:0;min-width:0;position:relative;display:flex;align-items:center;justify-content:center;border-radius:var(--r)}
+.gm-mem .gm-layer.dim{background:rgba(5,11,26,.96)}
+.gm-mem .gm-meter>b{font-size:28px}
+.gm-mem .gm-meter.gm-right>b{font-size:19px}
+.gm-board{flex:1;min-height:0;min-width:0;position:relative;display:flex;align-items:center;justify-content:center;padding:12px;border-radius:16px;border:1px solid var(--line2);
+  background:linear-gradient(180deg,#0b1730,#12244a),#0b1630}
 .gm-grid{display:grid;grid-template-columns:repeat(var(--cols,4),var(--cw,60px));grid-auto-rows:var(--ch,80px);gap:var(--gap,8px)}
-.gm-card{display:block;position:relative;width:100%;height:100%;padding:0;border-radius:calc(var(--cw,60px)*.12);perspective:700px}
+.gm-card{display:block;position:relative;width:100%;height:100%;padding:0;border-radius:calc(var(--cw,60px)*.1);perspective:700px}
 .gm-grid.gm-dealing .gm-card{animation:gm-deal .34s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*22ms)}
-.gm-card:focus-visible{border-radius:calc(var(--cw,60px)*.12)}
+.gm-card:focus-visible{border-radius:calc(var(--cw,60px)*.1)}
 .gm-card-in{position:absolute;inset:0;display:block;border-radius:inherit;transform-style:preserve-3d;transition:transform .44s cubic-bezier(.3,.7,.25,1)}
 .gm-card.up .gm-card-in{transform:rotateY(180deg)}
 .gm-card:not(.up):active .gm-card-in{transform:scale(.95)}
-.gm-face,.gm-backf{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden;border-radius:inherit;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 2px 5px rgba(0,0,0,.35)}
-.gm-backf{color:#ffe9a8;background:
-  radial-gradient(circle at 50% 50%,rgba(255,233,168,.2) 0 27%,rgba(255,233,168,0) 28%),
-  repeating-linear-gradient(45deg,rgba(255,255,255,.09) 0 2px,rgba(255,255,255,0) 2px 10px),
-  repeating-linear-gradient(-45deg,rgba(0,0,0,.12) 0 2px,rgba(0,0,0,0) 2px 10px),
-  linear-gradient(160deg,#d42a45,#7a0f22)}
-.gm-backf::after{content:"";position:absolute;inset:calc(var(--cw,60px)*.13);border:1px solid rgba(255,233,168,.45);border-radius:calc(var(--cw,60px)*.05);pointer-events:none}
-.gm-face,.gm-backf{box-shadow:0 3px 8px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.3)}
-.gm-backf::before{content:"";position:absolute;inset:calc(var(--cw,60px)*.075);border:1.5px solid rgba(233,196,106,.8);border-radius:calc(var(--cw,60px)*.07)}
-.gm-backf svg{position:relative;width:42%;height:auto}
-.gm-face{transform:rotateY(180deg);background:linear-gradient(165deg,#fffaf0,#efe4cd);color:var(--k,#147150);border:2px solid currentColor}
-.gm-face::after{content:"";position:absolute;inset:calc(var(--cw,60px)*.06);border:1px dashed currentColor;border-radius:calc(var(--cw,60px)*.06);opacity:.35;pointer-events:none}
-.gm-face svg{stroke-width:2.2;filter:drop-shadow(0 1px 0 rgba(255,255,255,.8))}
-.gm-face::before{content:"";position:absolute;left:50%;top:50%;width:70%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,currentColor 160%);opacity:.2;transform:translate(-50%,-50%)}
-.gm-face svg{position:relative;width:50%;height:auto}
-.gm-card.done .gm-face{box-shadow:inset 0 0 0 3px var(--gold2),0 2px 5px rgba(0,0,0,.35)}
-.gm-card.done .gm-face::before{opacity:.17}
+.gm-face,.gm-backf{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden;border-radius:inherit;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 2px 5px rgba(0,0,0,.4)}
+/* flat matte red back with one thin gold frame */
+.gm-backf{color:var(--gold);background:#a3162a}
+.gm-backf::before{content:"";position:absolute;inset:calc(var(--cw,60px)*.075);border:1px solid rgba(233,196,106,.7);border-radius:calc(var(--cw,60px)*.05)}
+.gm-backf svg{position:relative;width:36%;height:auto;opacity:.85}
+.gm-face{transform:rotateY(180deg);background:#f4eddc;color:var(--k,#147150)}
+.gm-face svg{position:relative;width:56%;height:auto;stroke-width:2.2}
+.gm-card.done .gm-face{box-shadow:inset 0 0 0 3px var(--gold2),0 2px 5px rgba(0,0,0,.4)}
 .gm-card.pop{animation:gm-match .42s cubic-bezier(.2,.8,.3,1.2)}
 .gm-card.no{animation:gm-no .34s ease-in-out}
 .gm-grid.win .gm-card{animation:gm-wave .62s cubic-bezier(.3,.7,.3,1) both;animation-delay:calc(var(--i,0)*42ms)}
@@ -191,9 +192,24 @@
   .gm-mem .gm-hud{min-height:44px}
 }
 
+/* ---------- Tap Santa: the score pill and the result card live in scene.js; this is only their paint ---------- */
+body #chase{height:46px;gap:12px;padding:0 6px 0 16px;background:var(--surface);color:#fff;border:1px solid var(--line2);box-shadow:none}
+body #chase svg{color:var(--gold)}
+body #chase b{font-family:var(--display);font-weight:600;font-size:26px;min-width:1.5em;color:#fff}
+body #chase small{font-weight:500;font-size:13px;color:var(--muted)}
+body #chase i{background:rgba(255,255,255,.7)}
+body #chase.gold i{background:var(--gold)}
+body #chase.gold small{font-weight:600;color:var(--gold)}
+body #chaseDone{height:36px;padding:0 16px;background:rgba(255,255,255,.12);color:#fff;border:1px solid var(--line2);font-weight:600;font-size:14px}
+.sb-list li{min-height:44px;border-radius:10px}
+.sb-list .avatar{display:none}
+.sb-list li b{font-size:17px;font-variant-numeric:tabular-nums}
+.sb-rank{width:22px;flex:none;font-weight:600;font-size:14px;color:var(--dim);font-variant-numeric:tabular-nums}
+.sb-list li:first-child .sb-rank{color:var(--gold)}
+
 .gm-demo *,.gm-demo *::after{animation:none!important}
-@keyframes gm-tick{from{opacity:0;transform:scale(1.5)}to{opacity:1;transform:none}}
-@keyframes gm-pop{from{opacity:0;transform:translateY(10px) scale(.94)}to{opacity:1;transform:none}}
+@keyframes gm-tick{from{opacity:0;transform:scale(1.4)}to{opacity:1;transform:none}}
+@keyframes gm-pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes gm-fade{from{opacity:0}to{opacity:1}}
 @keyframes gm-flash{from{opacity:1}to{opacity:0}}
 @keyframes gm-lost{0%{transform:scale(1.7)}100%{transform:none}}
@@ -250,11 +266,6 @@
     g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
     g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
   }
-  function poly(g, pts, s) {
-    g.beginPath();
-    for (let i = 0; i < pts.length; i++) { if (i) g.lineTo(pts[i][0] * s, pts[i][1] * s); else g.moveTo(pts[i][0] * s, pts[i][1] * s); }
-    g.closePath();
-  }
   /* an offscreen picture drawn once, stamped every frame */
   function sprite(w, h, dpr, draw, ox, oy) {
     const c = document.createElement('canvas');
@@ -271,280 +282,189 @@
     g.globalAlpha = alpha; g.drawImage(sp.c, -sp.ox, -sp.oy, sp.w, sp.h); g.restore();
   }
 
+  /* Matte, flat color only: red, green, gold, cream and navy paper with a cream, gold or red ribbon.
+     lid = the lid's flat color, rib = ribbon, ribD = the ribbon's shaded side. */
   const GIFTS = [
-    { box: '#d7263d', lid: '#e64c60', rib: '#f1d27c', ribD: '#c99a2e', pat: 'dots', w: 1, h: 1 },
-    { box: '#1f9d6b', lid: '#33b885', rib: '#f5f0e4', ribD: '#cbc3ae', pat: 'stripes', w: .86, h: 1.14 },
-    { box: '#3b82f6', lid: '#66a2ff', rib: '#f5f0e4', ribD: '#cbc3ae', pat: 'plain', w: 1.12, h: .84, cross: 1 },
-    { box: '#e9c46a', lid: '#f5de98', rib: '#d7263d', ribD: '#a3162a', pat: 'plain', w: 1, h: 1, cross: 1 },
-    { box: '#a3162a', lid: '#c2203a', rib: '#43c693', ribD: '#147150', pat: 'stripes', w: 1.1, h: .88 },
-    { box: '#147150', lid: '#1f9d6b', rib: '#e9c46a', ribD: '#c99a2e', pat: 'dots', w: .9, h: 1.08 }
+    { box: '#c4122f', lid: '#d93550', rib: '#f3ead2', ribD: '#d8c99f', w: 1, h: 1 },
+    { box: '#1c7a52', lid: '#2c9468', rib: '#f3ead2', ribD: '#d8c99f', w: .86, h: 1.14 },
+    { box: '#f1e8d2', lid: '#fbf5e6', rib: '#c4122f', ribD: '#96101f', w: 1.12, h: .84, cross: 1 },
+    { box: '#d9a93c', lid: '#e8c36a', rib: '#b3122b', ribD: '#8a0e21', w: 1, h: 1, cross: 1 },
+    { box: '#27437c', lid: '#3a5a9c', rib: '#e9c46a', ribD: '#c99a2e', w: 1.1, h: .88 },
+    { box: '#136140', lid: '#1d7d55', rib: '#e9c46a', ribD: '#c99a2e', w: .9, h: 1.08, cross: 1 }
   ];
-  /* color helper: k below 0 darkens, above 0 lightens */
-  function tone(hex, k) {
-    const n = parseInt(hex.slice(1), 16), t = k < 0 ? 0 : 255, a = Math.abs(k);
-    const ch = v => Math.round(v + (t - v) * a);
-    return 'rgb(' + ch(n >> 16 & 255) + ',' + ch(n >> 8 & 255) + ',' + ch(n & 255) + ')';
-  }
-  /* satin ribbon: darker edges, a bright streak off center */
-  function satin(g, x0, x1, y0, y1, v, across) {
-    const gr = across ? g.createLinearGradient(0, y0, 0, y1) : g.createLinearGradient(x0, 0, x1, 0);
-    gr.addColorStop(0, v.ribD); gr.addColorStop(.22, v.rib); gr.addColorStop(.4, tone(v.rib, .55)); gr.addColorStop(.6, v.rib); gr.addColorStop(1, v.ribD);
-    g.fillStyle = gr; g.fillRect(x0, y0, x1 - x0, y1 - y0);
-  }
   /* a wrapped present centered on 0,0 inside a box of side s */
   function drawGift(g, s, v) {
     const hw = s * .39 * v.w, bh = s * .56 * v.h, lh = s * .16, lw = hw + s * .045, bow = s * .2, rw = s * .15;
     const lidTop = -(bh + lh + bow) / 2 + bow, top = lidTop + lh - s * .015;
-    /* the box: lit from the upper left, darker toward the lower right */
-    let gr = g.createLinearGradient(-hw, top, hw, top + bh); gr.addColorStop(0, tone(v.box, .22)); gr.addColorStop(.5, v.box); gr.addColorStop(1, tone(v.box, -.3));
-    rr(g, -hw, top, hw * 2, bh, s * .05); g.fillStyle = gr; g.fill();
+    rr(g, -hw, top, hw * 2, bh, s * .05); g.fillStyle = v.box; g.fill();
     g.save(); g.clip();
-    if (v.pat === 'dots') {
-      g.fillStyle = 'rgba(255,255,255,.42)';
-      const st = s * .17;
-      for (let r = 0, y = top + st * .75; y < top + bh; y += st, r++) for (let x = -hw + (r % 2 ? st : st * .5); x < hw; x += st) { g.beginPath(); g.arc(x, y, s * .03, 0, TAU); g.fill(); }
-    } else if (v.pat === 'stripes') {
-      g.strokeStyle = 'rgba(255,255,255,.26)'; g.lineWidth = s * .055; g.beginPath();
-      for (let x = -hw - bh; x < hw; x += s * .17) { g.moveTo(x, top + bh); g.lineTo(x + bh, top); }
-      g.stroke();
-    } else {
-      /* plain paper gets a few small stars so it still looks wrapped */
-      g.fillStyle = 'rgba(255,255,255,.38)';
-      [[-.6, .28], [.55, .2], [-.25, .7], [.62, .74], [.1, .45]].forEach(p => { const x = p[0] * hw, y = top + p[1] * bh, r = s * .035; g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r * .3, y - r * .3); g.lineTo(x + r, y); g.lineTo(x + r * .3, y + r * .3); g.lineTo(x, y + r); g.lineTo(x - r * .3, y + r * .3); g.lineTo(x - r, y); g.lineTo(x - r * .3, y - r * .3); g.fill(); });
-    }
-    g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(-hw, top, hw * .16, bh);
+    g.fillStyle = 'rgba(0,0,0,.15)'; g.fillRect(hw * .56, top, hw, bh);
     g.restore();
-    satin(g, -rw / 2, rw / 2, top, top + bh, v);
-    if (v.cross) satin(g, -hw, hw, top + bh * .52 - rw * .4, top + bh * .52 + rw * .4, v, true);
-    /* shadow the lid casts on the box */
-    gr = g.createLinearGradient(0, top, 0, top + s * .09); gr.addColorStop(0, 'rgba(0,0,0,.34)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(-hw, top, hw * 2, s * .09);
-    /* the lid */
-    gr = g.createLinearGradient(0, lidTop, 0, lidTop + lh); gr.addColorStop(0, tone(v.lid, .28)); gr.addColorStop(1, tone(v.lid, -.16));
-    rr(g, -lw, lidTop, lw * 2, lh, s * .045); g.fillStyle = gr; g.fill();
-    satin(g, -rw / 2, rw / 2, lidTop, lidTop + lh, v);
-    g.fillStyle = 'rgba(255,255,255,.34)'; rr(g, -lw + s * .035, lidTop + s * .022, lw * 2 - s * .07, s * .028, s * .014); g.fill();
-    /* the bow: two full loops with a darker inside, two tails and a knot */
+    g.fillStyle = v.rib; g.fillRect(-rw / 2, top, rw, bh);
+    if (v.cross) g.fillRect(-hw, top + bh * .52 - rw * .4, hw * 2, rw * .8);
+    g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(-hw, top, hw * 2, s * .05);
+    rr(g, -lw, lidTop, lw * 2, lh, s * .045); g.fillStyle = v.lid; g.fill();
+    g.fillStyle = v.rib; g.fillRect(-rw / 2, lidTop, rw, lh);
+    /* the bow: two loops, two tails and a knot, all flat */
     for (let k = -1; k <= 1; k += 2) {
       g.beginPath(); g.moveTo(k * s * .02, lidTop + s * .01); g.lineTo(k * s * .2, lidTop + s * .13); g.lineTo(k * s * .11, lidTop + s * .14); g.lineTo(k * s * .0, lidTop + s * .04); g.closePath(); g.fillStyle = v.ribD; g.fill();
       g.beginPath(); g.moveTo(0, lidTop);
       g.bezierCurveTo(k * s * .06, lidTop - s * .28, k * s * .4, lidTop - s * .27, k * s * .33, lidTop - s * .06);
       g.bezierCurveTo(k * s * .28, lidTop + s * .02, k * s * .1, lidTop - s * .005, 0, lidTop);
-      gr = g.createLinearGradient(0, lidTop - s * .26, 0, lidTop); gr.addColorStop(0, tone(v.rib, .45)); gr.addColorStop(.55, v.rib); gr.addColorStop(1, v.ribD); g.fillStyle = gr; g.fill();
+      g.fillStyle = v.rib; g.fill();
       g.beginPath(); g.moveTo(k * s * .07, lidTop - s * .05);
       g.bezierCurveTo(k * s * .1, lidTop - s * .17, k * s * .27, lidTop - s * .165, k * s * .24, lidTop - s * .075);
       g.bezierCurveTo(k * s * .21, lidTop - s * .035, k * s * .12, lidTop - s * .035, k * s * .07, lidTop - s * .05);
-      g.fillStyle = tone(v.ribD, -.2); g.fill();
+      g.fillStyle = v.ribD; g.fill();
     }
-    rr(g, -s * .06, lidTop - s * .1, s * .12, s * .12, s * .04); gr = g.createLinearGradient(0, lidTop - s * .1, 0, lidTop + s * .02); gr.addColorStop(0, tone(v.rib, .5)); gr.addColorStop(1, v.ribD); g.fillStyle = gr; g.fill();
-    g.strokeStyle = tone(v.ribD, -.25); g.lineWidth = Math.max(1, s * .016); g.stroke();
+    rr(g, -s * .06, lidTop - s * .1, s * .12, s * .12, s * .04); g.fillStyle = v.rib; g.fill();
+    g.strokeStyle = v.ribD; g.lineWidth = Math.max(1, s * .016); g.stroke();
   }
-  function drawCoal(g, s) {
-    const O = [[-.43, -.1], [-.25, -.4], [.08, -.46], [.38, -.28], [.47, .05], [.3, .36], [-.06, .45], [-.37, .29]];
-    const C = [-.04, -.12], D = [.14, -.02];
-    poly(g, O, s); g.fillStyle = '#171a21'; g.fill();
-    poly(g, [O[0], O[1], O[2], C], s); g.fillStyle = '#4b5468'; g.fill();
-    poly(g, [O[2], O[3], D, C], s); g.fillStyle = '#343a49'; g.fill();
-    poly(g, [O[3], O[4], O[5], D], s); g.fillStyle = '#252a35'; g.fill();
-    poly(g, [O[0], C, O[7]], s); g.fillStyle = '#2d323f'; g.fill();
-    poly(g, [[-.3, -.2], [-.2, -.34], [-.02, -.38], [-.14, -.22]], s); g.fillStyle = '#8c98b0'; g.fill();
-    poly(g, [[.2, -.2], [.3, -.14], [.24, -.06]], s); g.fillStyle = '#4a5365'; g.fill();
-    poly(g, [[-.2, .14], [-.08, .2], [-.18, .3]], s); g.fillStyle = '#2b303b'; g.fill();
-    poly(g, O, s); g.lineJoin = 'round'; g.lineWidth = Math.max(1.2, s * .04); g.strokeStyle = '#8693ad'; g.stroke();
+
+  /* ================= pixel art (Holiday Expansion Set by ZomBCool, CC0) ================= */
+  /* Present Catch and its card on the Games list use only these four pictures: assets/games/pixel/.
+     SPR: where each sprite sits on the sheet, as [x, y, width, height] in the sheet's own pixels. */
+  const SKY = '#3a4466';
+  const PIX = { path: 'assets/games/pixel/', im: null, wait: [], busy: false };
+  function pixLoad(cb) {
+    if (PIX.im) { cb(PIX.im.bad ? null : PIX.im); return; }
+    PIX.wait.push(cb);
+    if (PIX.busy) return;
+    PIX.busy = true;
+    const files = { sheet: 'sprite_sheet', sky: 'sky_background', city: 'city_midground', houses: 'houses_foreground' }, im = {}; let left = 0;
+    Object.keys(files).forEach(key => {
+      const i = new Image(); left++;
+      i.onload = i.onerror = () => {
+        if (!i.naturalWidth) im.bad = true;
+        if (--left === 0) { PIX.im = im; PIX.wait.splice(0).forEach(f => f(im.bad ? null : im)); }
+      };
+      im[key] = i; i.src = PIX.path + files[key] + '.png';
+    });
   }
-  function drawStar(g, s) {
-    const R = s * .45, r = R * .47, P = [];
-    for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, d = i % 2 ? r : R; P.push([Math.cos(a) * d, Math.sin(a) * d]); }
-    const path = () => { g.beginPath(); for (let i = 0; i < 10; i++) { if (i) g.lineTo(P[i][0], P[i][1]); else g.moveTo(P[i][0], P[i][1]); } g.closePath(); };
-    g.lineJoin = 'round';
-    path(); g.fillStyle = g.strokeStyle = '#b38418'; g.lineWidth = s * .13; g.fill(); g.stroke();
-    path(); g.fillStyle = g.strokeStyle = '#f1cd66'; g.lineWidth = s * .055; g.fill(); g.stroke();
-    for (let i = 0; i < 10; i += 2) {
-      const o = P[i], a = P[(i + 9) % 10], b = P[(i + 1) % 10];
-      g.beginPath(); g.moveTo(0, 0); g.lineTo(o[0], o[1]); g.lineTo(a[0], a[1]); g.closePath(); g.fillStyle = 'rgba(255,255,255,.36)'; g.fill();
-      g.beginPath(); g.moveTo(0, 0); g.lineTo(o[0], o[1]); g.lineTo(b[0], b[1]); g.closePath(); g.fillStyle = 'rgba(160,100,0,.2)'; g.fill();
+  const R = (x, y, w, h) => [x, y, w, h];
+  const SPR = {
+    gift: [0, 1, 2, 3, 4, 5, 6].map(i => R(67 + 16 * i, 4, 10, 12)),                 /* seven wrapped presents */
+    dud: R(3, 100, 10, 12), flash: R(19, 100, 10, 12),                                   /* the brown present, and its white flash */
+    boom: [32, 48, 64, 80, 96].map(x => R(x, 96, 16, 16)),                               /* the fireball and its sparks */
+    smoke: [0, 16, 32, 48, 64].map(x => R(x, 80, 16, 16)),
+    santa: [0, 16, 32, 48].map(x => R(x, 64, 16, 16)),                                   /* Santa with his sack */
+    tree: [112, 128, 144, 160].map(x => R(x, 96, 16, 16)),
+    sleigh: [28, 60].reduce((a, y) => a.concat([0, 1, 2, 3].map(g => R(64 + 48 * g, y, 48, 20))), []),    /* Santa's sleigh with Rudolph, 8 frames */
+    spark: [R(264, 64, 8, 8), R(256, 72, 8, 8), R(264, 72, 8, 8), R(264, 88, 8, 8), R(264, 80, 8, 8), R(264, 96, 8, 8)],
+    twinkle: [R(264, 72, 8, 8), R(264, 88, 8, 8)],
+    brick: [R(176, 0, 16, 16), R(192, 0, 16, 16)]
+  };
+  const CITY_TOP = 72, HOUSE_TOP = 95;     /* the first row of the skyline and of the roofs in their 320 x 180 pictures */
+  /* stamp one sprite at whole art pixels; flip mirrors it */
+  function pix(g, im, r, x, y, flip) {
+    x = Math.round(x); y = Math.round(y);
+    if (flip) { g.save(); g.translate(x + r[2], y); g.scale(-1, 1); g.drawImage(im, r[0], r[1], r[2], r[3], 0, 0, r[2], r[3]); g.restore(); }
+    else g.drawImage(im, r[0], r[1], r[2], r[3], x, y, r[2], r[3]);
+  }
+  /* one 320 wide background picture, repeated sideways and slid by whole pixels */
+  function pixLayer(g, img, w, scroll, y) {
+    const s = ((Math.floor(scroll) % 320) + 320) % 320;
+    for (let x = -s; x < w; x += 320) g.drawImage(img, x, Math.round(y));
+  }
+  /* the Present Catch card on the Games list: a still crop of the same night scene, drawn to fit its box */
+  function cardArt(cv, im, scene) {
+    const box = cv.parentNode, d = Math.min(4, window.devicePixelRatio || 1), Wd = Math.round(box.clientWidth * d), Hd = Math.round(box.clientHeight * d);
+    if (!Wd || !Hd) return;
+    cv.width = Wd; cv.height = Hd;
+    const k = Math.max(1, Math.floor(Wd / 84)), LW = Math.ceil(Wd / k), LH = Math.ceil(Hd / k);
+    const w = document.createElement('canvas'); w.width = LW; w.height = LH;
+    const g = w.getContext('2d'); g.imageSmoothingEnabled = false;
+    g.fillStyle = SKY; g.fillRect(0, 0, LW, LH);
+    const finish = () => { const c = cv.getContext('2d'); c.imageSmoothingEnabled = false; c.drawImage(w, 0, 0, LW, LH, 0, Hd - LH * k, LW * k, LH * k); };
+    if (scene === 'memory') { memoryScene(g, im, LW, LH); finish(); return; }
+    const tall = LH >= 72, up = tall ? 22 : 0;
+    pixLayer(g, im.sky, LW, 104, 0);
+    pixLayer(g, im.city, LW, 40, LH - 24 - up - CITY_TOP); pixLayer(g, im.houses, LW, 70, LH - 12 - up - HOUSE_TOP);
+    if (tall) for (let x = 0, i = 0; x < LW; x += 16, i++) pix(g, im.sheet, SPR.brick[i % 2], x, LH - 16);
+    const gx = Math.round(LW * .08), cx = Math.round(LW / 2);
+    if (scene === 'stack') {
+      /* a tower of presents on the rooftops, with a twinkle on top */
+      const n = Math.max(1, Math.min(3, Math.floor((LH - 4) / 12)));
+      [[1, -5], [4, -4], [2, -6]].slice(0, n).forEach((t, i) => pix(g, im.sheet, SPR.gift[t[0]], cx + t[1], LH - 13 - i * 12));
+      pix(g, im.sheet, SPR.twinkle[0], cx - 4, Math.max(0, LH - 13 - (n - 1) * 12 - 9));
+      pix(g, im.sheet, SPR.gift[5], Math.round(LW * .78), LH - 13); pix(g, im.sheet, SPR.gift[3], Math.round(LW * .14), LH - 13);
+    } else if (scene === 'santa') {
+      /* the sleigh in mid-flight over the city, with a few sparkles in its wake */
+      pix(g, im.sheet, SPR.sleigh[1], cx - 34, 6);
+      pix(g, im.sheet, SPR.spark[0], cx - 38, 20); pix(g, im.sheet, SPR.spark[3], cx - 40, 8); pix(g, im.sheet, SPR.spark[1], cx + 18, 12);
+    } else {
+      pix(g, im.sheet, SPR.gift[0], gx + 14, 26); pix(g, im.sheet, SPR.gift[3], Math.round(LW * .5), 22, true);
+      pix(g, im.sheet, SPR.sleigh[2], gx, 3);
+      if (tall) pix(g, im.sheet, SPR.santa[1], Math.round(LW * .5), LH - 31);
     }
+    finish();
   }
-  /* a heart to catch: wins one back */
-  function drawHeart(g, s) {
-    const k = s * .4;
-    const path = () => {
-      g.beginPath(); g.moveTo(0, k * 1.02);
-      g.bezierCurveTo(-k * 1.5, k * .05, -k * 1.2, -k * 1.05, -k * .52, -k * .95);
-      g.bezierCurveTo(-k * .22, -k * .9, 0, -k * .68, 0, -k * .42);
-      g.bezierCurveTo(0, -k * .68, k * .22, -k * .9, k * .52, -k * .95);
-      g.bezierCurveTo(k * 1.2, -k * 1.05, k * 1.5, k * .05, 0, k * 1.02); g.closePath();
+  /* Memory Match: two cards on a plain navy table, one face up with a pixel picture and one face down */
+  function memoryScene(g, im, LW, LH) {
+    g.fillStyle = '#12244a'; g.fillRect(0, 0, LW, LH);
+    const ch = Math.min(30, LH - 4), cw = Math.round(ch * .73), gap = 5, x0 = Math.round(LW * .08), y0 = Math.round((LH - ch) / 2);
+    const card = (i, face, spr) => {
+      const x = x0 + i * (cw + gap);
+      g.fillStyle = face ? '#f2ead8' : '#a3162a'; g.fillRect(x, y0, cw, ch);
+      g.fillStyle = face ? '#cdbf9e' : '#e9c46a'; g.fillRect(x, y0, cw, 1); g.fillRect(x, y0 + ch - 1, cw, 1); g.fillRect(x, y0, 1, ch); g.fillRect(x + cw - 1, y0, 1, ch);
+      if (spr) pix(g, im.sheet, spr, x + Math.round((cw - spr[2]) / 2), y0 + Math.round((ch - spr[3]) / 2));
     };
-    g.lineJoin = 'round';
-    path(); g.fillStyle = g.strokeStyle = '#fff1f3'; g.lineWidth = s * .15; g.fill(); g.stroke();
-    path(); g.fillStyle = g.strokeStyle = '#e8304b'; g.lineWidth = s * .03; g.fill(); g.stroke();
-    g.save(); path(); g.clip();
-    g.fillStyle = 'rgba(120,0,30,.3)'; g.beginPath(); g.ellipse(k * .75, k * .55, k * .95, k * 1.25, .55, 0, TAU); g.fill();
-    g.restore();
-    g.beginPath(); g.ellipse(-k * .5, -k * .5, k * .22, k * .13, -.65, 0, TAU); g.fillStyle = 'rgba(255,255,255,.8)'; g.fill();
-  }
-  /* Santa's sack. 0,0 is the middle of its base. Back = inside of the mouth, front = everything else,
-     so a present drawn between the two drops into it. */
-  const sackGeo = u => { const w = u * 2.3, h = u * 1.95; return { w, h, my: -h * .86, rx: w * .4, ry: h * .11 }; };
-  function fluff(g, q, a0, a1, n, rad, dy, col) {
-    g.fillStyle = col; g.beginPath();
-    for (let i = 0; i <= n; i++) { const t = a0 + (a1 - a0) * i / n, r = rad * (i % 2 ? 1 : .9), x = Math.cos(t) * q.rx, y = q.my + Math.sin(t) * q.ry + dy; g.moveTo(x + r, y); g.arc(x, y, r, 0, TAU); }
-    g.fill();
-  }
-  function drawSackBack(g, u) {
-    const q = sackGeo(u);
-    g.beginPath(); g.ellipse(0, q.my, q.rx, q.ry, 0, 0, TAU); g.fillStyle = '#33060f'; g.fill();
-    fluff(g, q, Math.PI, TAU, 22, q.h * .06, 0, '#cbc2ac');
-  }
-  function drawSackFront(g, u) {
-    const q = sackGeo(u), w = q.w, h = q.h, my = q.my, rx = q.rx, ny = my + h * .2;
-    g.beginPath(); g.moveTo(-rx, my);
-    g.bezierCurveTo(-rx, my + h * .09, -w * .33, my + h * .11, -w * .345, ny);
-    g.bezierCurveTo(-w * .37, ny + h * .14, -w * .57, -h * .46, -w * .5, -h * .2);
-    g.bezierCurveTo(-w * .46, -h * .03, -w * .38, 0, -w * .26, 0);
-    g.lineTo(w * .26, 0);
-    g.bezierCurveTo(w * .38, 0, w * .46, -h * .03, w * .5, -h * .2);
-    g.bezierCurveTo(w * .57, -h * .46, w * .37, ny + h * .14, w * .345, ny);
-    g.bezierCurveTo(w * .33, my + h * .11, rx, my + h * .09, rx, my);
-    g.ellipse(0, my, rx, q.ry, 0, 0, Math.PI); g.closePath();
-    g.fillStyle = '#c2203a'; g.fill();
-    g.save(); g.clip();
-    g.fillStyle = 'rgba(70,0,14,.26)';
-    g.beginPath(); g.moveTo(w * .14, my - h * .1); g.bezierCurveTo(w * .1, ny + h * .1, w * .36, -h * .34, w * .12, h * .05); g.lineTo(w, h * .05); g.lineTo(w, my - h * .1); g.closePath(); g.fill();
-    g.fillRect(-w, -h * .1, w * 2, h * .2);
-    g.lineCap = 'round';
-    g.strokeStyle = 'rgba(255,255,255,.17)'; g.lineWidth = w * .07;
-    g.beginPath(); g.moveTo(-w * .36, -h * .43); g.quadraticCurveTo(-w * .43, -h * .32, -w * .4, -h * .2); g.stroke();
-    g.strokeStyle = 'rgba(70,0,14,.4)'; g.lineWidth = Math.max(1, w * .016);
-    g.beginPath();
-    g.moveTo(-w * .2, ny + h * .1); g.quadraticCurveTo(-w * .25, ny + h * .2, -w * .23, ny + h * .32);
-    g.moveTo(-w * .02, ny + h * .12); g.quadraticCurveTo(-w * .03, ny + h * .2, -w * .01, ny + h * .27);
-    g.moveTo(w * .24, ny + h * .09); g.quadraticCurveTo(w * .3, ny + h * .2, w * .29, ny + h * .34);
-    g.stroke();
-    g.beginPath(); g.ellipse(0, my + h * .05, rx, q.ry, 0, 0, Math.PI); g.strokeStyle = 'rgba(70,0,14,.3)'; g.lineWidth = h * .15; g.stroke();
-    g.restore();
-    /* gold cord around the neck, knotted at the front */
-    g.lineCap = 'round';
-    const cord = (col, lw, dy) => { g.beginPath(); g.ellipse(0, ny + dy, w * .352, h * .075, 0, .02, Math.PI - .02); g.strokeStyle = col; g.lineWidth = lw; g.stroke(); };
-    cord('#9c7012', h * .062, h * .014); cord('#e9c46a', h * .05, 0);
-    const kx = w * .15, ky = ny + h * .068;
-    g.strokeStyle = '#9c7012'; g.lineWidth = h * .056;
-    g.beginPath(); g.moveTo(kx, ky); g.quadraticCurveTo(kx - w * .03, ky + h * .1, kx - w * .065, ky + h * .17); g.moveTo(kx, ky); g.quadraticCurveTo(kx + w * .045, ky + h * .09, kx + w * .035, ky + h * .2); g.stroke();
-    g.strokeStyle = '#e9c46a'; g.lineWidth = h * .038; g.stroke();
-    g.beginPath(); g.arc(kx, ky, h * .043, 0, TAU); g.fillStyle = '#f1d27c'; g.fill(); g.strokeStyle = '#9c7012'; g.lineWidth = Math.max(1, h * .014); g.stroke();
-    /* fur trim */
-    fluff(g, q, 0, Math.PI, 24, h * .078, h * .026, '#cbc2ac');
-    fluff(g, q, 0, Math.PI, 24, h * .078, 0, '#f5f0e4');
-    g.beginPath(); g.ellipse(0, my - h * .028, rx, q.ry, 0, .3, Math.PI - .3); g.strokeStyle = '#ffffff'; g.lineWidth = h * .04; g.stroke();
-  }
-  function pine(g, x, y, h) {
-    g.beginPath();
-    for (let i = 0; i < 3; i++) { const t = y - h + i * h * .24, b = y - h * .52 + i * h * .26, hw = h * (.16 + i * .07); g.moveTo(x, t); g.lineTo(x + hw, b); g.lineTo(x - hw, b); g.closePath(); }
-    g.fill();
-  }
-  /* night sky, two ridges with pines, snowy ground of height gh. part: 'sky' or 'ground' paints just that */
-  function paintBg(g, W, H, gh, u, seed, part) {
-    const rnd = prng(seed), hy = H - gh;
-    if (part !== 'ground') {
-      const sky = g.createLinearGradient(0, 0, 0, hy);
-      sky.addColorStop(0, '#061229'); sky.addColorStop(.6, '#0d2850'); sky.addColorStop(1, '#1c4c79');
-      g.fillStyle = sky; g.fillRect(0, 0, W, H);
-      const n = Math.round(clamp(W * H / 4600, 12, 80)), span = part === 'sky' ? H * .96 : hy * .74;
-      g.fillStyle = '#fff';
-      for (let i = 0; i < n; i++) { const x = rnd() * W, y = rnd() * span, r = .55 + rnd() * .9; g.globalAlpha = .22 + rnd() * .6; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); }
-      g.globalAlpha = 1;
-      if (part === 'sky') return;
-    }
-    const ridge = (base, amp, k, ph) => x => base - amp * (.5 + .5 * Math.sin(x / W * k + ph));
-    const fill = (f, col) => { g.beginPath(); g.moveTo(0, H); for (let i = 0; i <= 32; i++) { const x = W * i / 32; g.lineTo(x, f(x)); } g.lineTo(W, H); g.closePath(); g.fillStyle = col; g.fill(); };
-    const far = ridge(hy - u * .15, u * 1.1, 5.2, seed), near = ridge(hy + u * .1, u * .75, 3.4, seed + 2);
-    fill(far, '#12335a');
-    g.fillStyle = '#0d2748';
-    for (let i = 0, c = Math.max(4, Math.round(W / (u * 1.5))); i < c; i++) { const x = (i + .15 + rnd() * .7) * W / c; pine(g, x, far(x) + u * .1, u * (.7 + rnd() * .75)); }
-    fill(near, '#1a4470');
-    g.fillStyle = '#123459';
-    for (let i = 0, c = Math.max(3, Math.round(W / (u * 2.6))); i < c; i++) { const x = (i + .1 + rnd() * .8) * W / c; pine(g, x, near(x) + u * .12, u * (1 + rnd() * .8)); }
-    const top = x => hy + Math.sin(x / W * 7 + seed) * gh * .09;
-    const snow = g.createLinearGradient(0, hy, 0, H);
-    snow.addColorStop(0, '#eef4fb'); snow.addColorStop(1, '#b9cce4');
-    fill(top, snow);
-    g.beginPath(); for (let i = 0; i <= 32; i++) { const x = W * i / 32; if (i) g.lineTo(x, top(x) + 1); else g.moveTo(x, top(x) + 1); }
-    g.strokeStyle = '#ffffff'; g.lineWidth = 2; g.stroke();
-  }
-  /* the Present Catch tile picture */
-  function artCatch(g, W, H) {
-    const u = Math.min(W / 4.7, H / 3.7), gh = Math.max(u * .5, H * .1), base = H - gh * .5, cx = W / 2;
-    paintBg(g, W, H, gh, u, 9);
-    const sx = Math.min(W / 2 - u * .62, u * 3.3), sy = clamp((H - gh) / (u * 3.5), 1, 1.8);
-    const put = (fn, fx, fy, rot, k) => { g.save(); g.translate(cx + fx * sx, base - fy * u * (fy > 2 ? sy : 1)); g.rotate(rot); fn(g, u * k); g.restore(); };
-    g.fillStyle = 'rgba(30,60,105,.22)'; g.beginPath(); g.ellipse(cx, base + u * .04, u * 1.2, u * .14, 0, 0, TAU); g.fill();
-    g.save(); g.translate(cx, base); drawSackBack(g, u); g.restore();
-    put((c, s) => drawGift(c, s, GIFTS[3]), .04, 1.78, .16, .95);
-    g.save(); g.translate(cx, base); drawSackFront(g, u); g.restore();
-    put((c, s) => drawGift(c, s, GIFTS[0]), -.7, 2.25, -.26, 1);
-    put((c, s) => drawGift(c, s, GIFTS[1]), .74, 2.05, .22, 1);
-    put(drawStar, .3, 2.85, .2, .9);
-    put(drawCoal, -.86, .95, .5, .8);
-    put((c, s) => drawGift(c, s, GIFTS[2]), .9, .78, -.14, .9);
+    card(0, true, SPR.santa[1]); card(1, false);
   }
 
   /* ================= panels shared by the games ================= */
   function endPanel(title, big, unit, res, note) {
-    const chips = (res.isBest ? '<span class="chip gold">' + A.icon('star') + (res.label || 'New best') + '</span>' : '') + (res.leads ? '<span class="chip green">' + A.icon('crown') + 'Family champion</span>' : '');
+    const lines = (res.isBest ? '<div class="gm-note">' + (res.label || 'New best') + '</div>' : '') + (res.leads ? '<div class="gm-note">Family champion</div>' : '');
     return '<div class="gm-panel" role="dialog" aria-label="' + title + '"><div class="gm-ptitle">' + title + '</div>' +
       '<div class="gm-big">' + big + '</div><div class="gm-unit">' + unit + '</div>' +
-      (chips ? '<div class="gm-chips">' + chips + '</div>' : '<p class="muted small">' + note + '</p>') +
+      (lines ? '<div class="gm-notes">' + lines + '</div>' : '<p class="gm-note dim">' + note + '</p>') +
       '<div class="gm-acts"><a class="btn ghost" href="#/games">Back to games</a><button class="btn primary" data-act="again">Play again</button></div></div>';
   }
   const PAUSED = '<div class="gm-panel" role="dialog" aria-label="Paused"><div class="gm-ptitle">Paused</div>' +
     '<div class="gm-acts gm-stack"><button class="btn primary" data-act="resume">Resume</button>' +
     '<button class="btn ghost" data-act="again">Restart</button><a class="btn ghost" href="#/games">Back to games</a></div></div>';
   function focusAgain(lay) { const b = lay && $('[data-act="again"]', lay); if (b && A.canHover) try { b.focus({ preventScroll: true }); } catch (e) {} }
-  function party(el, n) { if (!DEMO && el && A.fx && A.fx.confetti) { const r = el.getBoundingClientRect(); A.fx.confetti(r.left + r.width / 2, r.top + r.height * .38, n); } }
 
   /* ================= hub ================= */
+  const cell = (label, val) => '<div class="gm-cell"><span class="gm-lab">' + label + '</span>' + val + '</div>';
+  const SANTA_HOW = 'Tap Santa as he flies past. You get 16 seconds.';
+  const NONE = '<b class="gm-val none">None yet</b>';
+  /* one card: the name, one plain sentence, and your best next to the family record. Present Catch also gets its pixel art strip. */
+  function tileMarkup(open, close, id, name, how, mine, champ, me) {
+    return open + '<div class="gm-art"><canvas class="gm-pix" data-scene="' + id + '" aria-hidden="true"></canvas></div><span class="gm-go">Play</span>' +
+      '<div class="gm-info"><div class="gm-name">' + name + '</div><p class="gm-how">' + how + '</p><div class="gm-rows">' +
+      cell('Your best', mine != null ? '<b class="gm-val">' + mine + '</b>' : NONE) +
+      (champ ? cell(champ.name === me ? 'You hold the record' : 'Record: ' + esc(champ.name), '<b class="gm-val">' + champ.v + '</b>') : cell('Record', NONE)) +
+      '</div></div>' + close;
+  }
   function tileHTML(g) {
     const me = A.me(), mine = bestOf(g, me), champ = ranked(g)[0];
-    return '<a class="gm-tile" href="#/games/' + g.id + '" aria-label="Play ' + g.name + '">' +
-      '<div class="gm-art gm-art-' + g.id + '" data-art="' + g.id + '">' + (g.artHTML || '<canvas></canvas>') + '</div>' +
-      '<div class="gm-info">' +
-        '<div class="gm-name"><span>' + g.name + '</span>' + A.icon('next', 20) + '</div>' +
-        '<p class="gm-how">' + g.how + '</p>' +
-        '<div class="gm-rows">' +
-          '<div class="gm-row">' + A.ui.avatar(me, 22) + '<span class="gm-who">Your best</span>' + (mine != null ? '<b>' + g.short(mine) + '</b>' : '<em>None yet</em>') + '</div>' +
-          (champ
-            ? '<div class="gm-row" title="Family champion">' + A.ui.avatar(champ.name, 22) + '<span class="gm-who">' + (champ.name === me ? 'You lead' : esc(champ.name)) + A.icon('crown', 15) + '</span><b>' + g.short(champ.v) + '</b></div>'
-            : '<div class="gm-row"><span class="gm-blank">' + A.icon('crown', 13) + '</span><span class="gm-who gm-dim">No champion yet</span></div>') +
-        '</div>' +
-      '</div></a>';
+    return tileMarkup('<a class="gm-tile" href="#/games/' + g.id + '" aria-label="Play ' + g.name + '">', '</a>', g.id, g.name, g.how,
+      mine != null ? g.tile(mine) : null, champ && { name: champ.name, v: g.tile(champ.v) }, me);
   }
   /* Santa flies across the screen and you tap him. It runs on top of any page, and its scores are saved as santaBest. */
   function santaTile() {
     const best = A.store.get('santaBest', {}) || {}, me = A.me(), mine = +best[me] || 0;
     const top = A.names.filter(n => (n === me || !(A.privacy && A.privacy.hidesScores(n))) && +best[n] > 0).sort((p, q) => best[q] - best[p])[0];
-    return '<button type="button" class="gm-tile" data-santa aria-label="Play Tap Santa">' +
-      '<div class="gm-art" style="background:#1a1048">' + (A.santaArt ? A.santaArt() : A.icon('sleigh', 72)) + '</div>' +
-      '<div class="gm-info"><div class="gm-name"><span>Tap Santa</span>' + A.icon('next', 20) + '</div>' +
-      '<p class="gm-how">Santa zooms across the screen. Tap him as many times as you can in 16 seconds.</p>' +
-      '<div class="gm-rows"><div class="gm-row">' + A.ui.avatar(me, 22) + '<span class="gm-who">Your best</span>' + (mine ? '<b>' + mine + '</b>' : '<em>None yet</em>') + '</div>' +
-      (top ? '<div class="gm-row">' + A.ui.avatar(top, 22) + '<span class="gm-who">' + (top === me ? 'You lead' : esc(top)) + A.icon('crown', 15) + '</span><b>' + best[top] + '</b></div>' : '<div class="gm-row"><span class="gm-blank">' + A.icon('crown', 13) + '</span><span class="gm-who gm-dim">No champion yet</span></div>') +
-      '</div></div></button>';
+    return tileMarkup('<button type="button" class="gm-tile" data-santa aria-label="Play Tap Santa">', '</button>', 'santa', 'Tap Santa', SANTA_HOW,
+      mine ? String(mine) : null, top && { name: top, v: String(best[top]) }, me);
   }
   function boardsHTML() {
     const me = A.me();
     return '<div class="gm-lb">' + GAMES.map(g => (g.boards || [null]).map(bd => {
       const rows = bd ? ranked(g).slice().sort((p, q) => bd.val(p.v) - bd.val(q.v)) : ranked(g), rest = A.names.filter(n => !rows.some(r => r.name === n));
-      return '<section><h3>' + A.icon(g.icon, 18) + '<span>' + g.name + (bd ? ', ' + bd.label : '') + '</span></h3><ol>' +
-        rows.map((r, i) => '<li class="' + (i ? '' : 'top') + (r.name === me ? ' me' : '') + '"><span class="gm-rank">' + (i ? i + 1 : A.icon('crown', 17)) + '</span>' + A.ui.avatar(r.name, 28) + '<span class="gm-n">' + esc(r.name) + '</span><b>' + (bd ? bd.fmt(r.v) : g.long(r.v)) + '</b></li>').join('') +
-        rest.map(n => '<li class="none' + (n === me ? ' me' : '') + '"><span class="gm-rank"></span>' + A.ui.avatar(n, 28) + '<span class="gm-n">' + esc(n) + '</span><em>No score</em></li>').join('') +
+      return '<section><h3>' + g.name + (bd ? ', ' + bd.label : '') + '</h3><ol>' +
+        rows.map((r, i) => '<li class="' + (i ? '' : 'top') + (r.name === me ? ' me' : '') + '"><span class="gm-rank">' + (i + 1) + '</span><span class="gm-n">' + esc(r.name) + '</span><b>' + (bd ? bd.fmt(r.v) : g.long(r.v)) + '</b></li>').join('') +
+        rest.map(n => '<li class="none' + (n === me ? ' me' : '') + '"><span class="gm-rank"></span><span class="gm-n">' + esc(n) + '</span><em>No score</em></li>').join('') +
         '</ol></section>';
     }).join('')).join('') + santaBoard(me) + '</div>';
   }
   /* the Santa chase on the home screen keeps its own scores; they belong on this board too */
   function santaBoard(me) {
     const best = A.store.get('santaBest', {}) || {}, rows = A.names.filter(n => n === me || !(A.privacy && A.privacy.hidesScores(n))).map(n => ({ name: n, v: +best[n] || 0 })).filter(r => r.v > 0).sort((p, q) => q.v - p.v), rest = A.names.filter(n => !rows.some(r => r.name === n));
-    return '<section><h3>' + A.icon('sleigh', 18) + '<span>Santa Chase</span></h3><ol>' +
-      rows.map((r, i) => '<li class="' + (i ? '' : 'top') + (r.name === me ? ' me' : '') + '"><span class="gm-rank">' + (i ? i + 1 : A.icon('crown', 17)) + '</span>' + A.ui.avatar(r.name, 28) + '<span class="gm-n">' + esc(r.name) + '</span><b>' + r.v + '<i>presents</i></b></li>').join('') +
-      rest.map(n => '<li class="none' + (n === me ? ' me' : '') + '"><span class="gm-rank"></span>' + A.ui.avatar(n, 28) + '<span class="gm-n">' + esc(n) + '</span><em>No score</em></li>').join('') +
+    return '<section><h3>Tap Santa</h3><ol>' +
+      rows.map((r, i) => '<li class="' + (i ? '' : 'top') + (r.name === me ? ' me' : '') + '"><span class="gm-rank">' + (i + 1) + '</span><span class="gm-n">' + esc(r.name) + '</span><b>' + r.v + '<i>presents</i></b></li>').join('') +
+      rest.map(n => '<li class="none' + (n === me ? ' me' : '') + '"><span class="gm-rank"></span><span class="gm-n">' + esc(n) + '</span><em>No score</em></li>').join('') +
       '</ol></section>';
   }
   let sheet = null;
@@ -556,31 +476,30 @@
     root.innerHTML = '<div class="gm-hub">' +
       '<div class="gm-top"><div class="gm-ttl"><h1 class="h1">Games</h1><p class="muted small">' + (A.privacy && A.privacy.hidesScores(A.me()) ? 'Scores hidden' : 'Playing as ' + esc(A.me())) + '</p></div>' +
       '<div class="gm-btns"><button class="btn" data-jokes>' + A.icon('laugh', 18) + '<span>Jokes</span></button><button class="btn" data-lb aria-label="Leaderboards">' + A.icon('trophy', 18) + '<span>Scores</span></button></div></div>' +
-      '<div class="gm-tiles">' + GAMES.map(tileHTML).join('') + santaTile() + '</div></div>';
-    const arts = $$('[data-art]', root).map(el => ({ el, cv: $('canvas', el), g: GAMES.find(x => x.id === el.dataset.art), w: 0, h: 0 })).filter(a => a.cv && a.g.art);
-    const paint = () => {
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
-      const todo = arts.filter(a => { const w = a.el.clientWidth, h = a.el.clientHeight; if (!w || !h || (w === a.w && h === a.h)) return false; a.w = w; a.h = h; return true; });
-      todo.forEach(a => {
-        a.cv.width = Math.round(a.w * dpr); a.cv.height = Math.round(a.h * dpr);
-        const g = a.cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); a.g.art(g, a.w, a.h);
-      });
-    };
-    paint();
-    let ro = null;
-    if (window.ResizeObserver) { ro = new ResizeObserver(paint); ro.observe($('.gm-tiles', root)); }
+      '<div class="gm-tiles">' + GAMES.map(tileHTML).join('') + santaTile() + '</div>' +
+      '<p class="gm-credit">Pixel art by <a href="https://opengameart.org/content/holiday-expansion-set" target="_blank" rel="noopener">ZomBCool</a>&nbsp;(CC0)</p></div>';
     $('[data-lb]', root).onclick = openBoards;
     $('[data-jokes]', root).onclick = () => { if (A.jokes) A.jokes.open(); };
     const st = $('[data-santa]', root); if (st) st.onclick = () => { if (A.scene) A.scene.callSanta(); };
     if (DEMO === 'board') openBoards();
-    return { hub: true, destroy() { if (ro) ro.disconnect(); }, resize: paint };
+    /* the pixel art strip is drawn to fit its box, and again whenever the box changes size */
+    const pcvs = [].slice.call(root.querySelectorAll('.gm-pix')); let pim = null, pro = null;
+    if (pcvs.length) {
+      const paint = () => { if (pim) pcvs.forEach(cv => cardArt(cv, pim, cv.dataset.scene)); };
+      pixLoad(m => { pim = m; paint(); });
+      if (window.ResizeObserver) { pro = new ResizeObserver(paint); pcvs.forEach(cv => pro.observe(cv.parentNode)); }
+    }
+    return { hub: true, destroy() { if (pro) pro.disconnect(); } };
   }
 
   /* ================= Present Catch ================= */
+  /* Every picture comes from the CC0 pixel pack. The world is drawn at the pack's own size on a small
+     offscreen canvas, then blown up by a whole number with smoothing off, so each pixel stays a sharp square.
+     kinds: 0 present (+1), 1 star (+5), 2 the brown dud (costs a heart), 3 tree (wins a heart back) */
   function mountCatch(root, game) {
     const me = A.me();
     let best = bestOf(game, me) || 0;
-    root.innerHTML = '<div class="gm-frame gm-arc">' +
+    root.innerHTML = '<div class="gm-frame gm-arc gm-catch">' +
       '<div class="gm-hud">' +
         '<div class="gm-hud-a"><a class="icon-btn solid" href="#/games" aria-label="Back to games">' + A.icon('back') + '</a>' +
           '<div class="gm-meter"><span>Score</span><b data-score>0</b></div></div>' +
@@ -588,55 +507,43 @@
           '<div class="gm-meter gm-right"><span>Best</span><b data-best>0</b></div></div>' +
           '<button class="icon-btn solid" data-pause aria-label="Pause">' + A.icon('pause') + '</button></div>' +
       '</div>' +
-      '<div class="gm-stage"><canvas></canvas></div></div>';
-    const frame = $('.gm-arc', root), stage = $('.gm-stage', root), cv = $('canvas', stage), ctx = cv.getContext('2d', { alpha: false });
+      '<div class="gm-stage"><canvas role="img" aria-label="Present Catch: slide Santa to catch the falling presents"></canvas></div></div>';
+    const frame = $('.gm-arc', root), stage = $('.gm-stage', root), cv = $('canvas', stage), ctx = cv.getContext('2d');
+    const world = document.createElement('canvas'), wg = world.getContext('2d');
     const scoreEl = $('[data-score]', root), bestEl = $('[data-best]', root), livesEl = $('[data-lives]', root);
-    const hint = (A.canHover ? 'Move the mouse or use the arrow keys.' : 'Drag anywhere to slide the sack.') + '<br>A miss or a lump of coal costs a heart.';
-    let W = 0, H = 0, dpr = 1, u = 32, gh = 20, baseY = 0, groundY = 0, lanes = 6, lo = .1, hi = .9, left = 0, geo = sackGeo(32);
-    let raf = 0, last = 0, alive = true, lay = null, drag = null, snow = null, quiet = false;
-    const SP = {}, S = {}, keys = { l: false, r: false }, timers = [];
+    const hint = (A.canHover ? 'Move the mouse or use the arrow keys.' : 'Drag anywhere to slide Santa.') +
+      '<br>A miss or the brown dud costs a heart.<br>Stars are worth 5. A tree wins a heart back.';
+    /* W, H: the stage in css pixels. k: device pixels per art pixel. LW, LH: the world in art pixels. */
+    let W = 0, H = 0, dpr = 1, k = 4, LW = 0, LH = 0, oy = 0, groundY = 0, santaTop = 0, mouthY = 0, lo = .1, hi = .9, left = 0, IM = null;
+    let raf = 0, last = 0, alive = true, lay = null, drag = null, quiet = false;
+    const S = {}, keys = { l: false, r: false }, timers = [];
     const later = (fn, ms) => { const id = setTimeout(() => { const i = timers.indexOf(id); if (i >= 0) timers.splice(i, 1); if (alive) fn(); }, ms); timers.push(id); };
     const clearTimers = () => { timers.forEach(clearTimeout); timers.length = 0; };
+    const CW = 11, DW = 7;                 /* how far from Santa's middle a present, a star or a tree still counts, and a dud */
+    const HALF = [6, 4, 6, 8], WID = [10, 8, 10, 16], SLEIGH_Y = 6, DROP_Y = 20;
 
-    /* ----- size + sprites ----- */
-    function textSprite(txt, col) {
-      const fs = Math.round(u * .6);
-      return sprite(fs * (1.3 + txt.length * .62), fs * 1.6, dpr, g => {
-        g.font = '700 ' + fs + 'px "DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-        g.lineJoin = 'round'; g.lineWidth = Math.max(2, fs * .24); g.strokeStyle = 'rgba(4,10,24,.8)'; g.strokeText(txt, 0, 0);
-        g.fillStyle = col; g.fillText(txt, 0, 0);
-      });
-    }
-    function buildText() { SP.p1 = textSprite('+1', '#ffffff'); SP.p5 = textSprite('+5', '#f1d27c'); SP.miss = textSprite('Missed', '#ff9aa6'); }
-    function build() {
-      const item = (k, fn) => sprite(u * k * 1.3, u * k * 1.3, dpr, g => fn(g, u * k));
-      SP.gifts = GIFTS.map(v => item(1.04, (g, s) => drawGift(g, s, v)));
-      SP.star = item(1.02, drawStar); SP.coal = item(.92, drawCoal); SP.heart = item(.96, drawHeart);
-      SP.back = sprite(geo.w * 1.2, geo.h * 1.2, dpr, g => drawSackBack(g, u), geo.w * .6, geo.h * 1.1);
-      SP.front = sprite(geo.w * 1.2, geo.h * 1.2, dpr, g => drawSackFront(g, u), geo.w * .6, geo.h * 1.1);
-      buildText();
-      const b = document.createElement('canvas'); b.width = cv.width; b.height = cv.height;
-      const g = b.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); paintBg(g, W, H, gh, u, 5);
-      SP.bg = b;
-    }
     function measure() {
       const w = stage.clientWidth, h = stage.clientHeight;
       if (!w || !h) return;
       left = stage.getBoundingClientRect().left + stage.clientLeft;
-      const d = Math.min(2, window.devicePixelRatio || 1);
+      const d = Math.min(4, window.devicePixelRatio || 1);
       if (w === W && h === H && d === dpr) return;
       W = w; H = h; dpr = d;
       cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-      u = clamp(Math.min(W / 8.4, H / 6.6), 20, 72);
-      gh = Math.max(u * .55, H * .075); groundY = H - gh; baseY = H - gh * .5;
-      geo = sackGeo(u); lanes = clamp(Math.round(W / (u * 1.3)), 4, 9); lo = u * .95 / W; hi = 1 - lo;
-      build();
+      cv.style.width = cv.width / dpr + 'px'; cv.style.height = cv.height / dpr + 'px';      /* exactly the bitmap's size on screen, so no pixel is ever stretched */
+      /* a whole number of device pixels per art pixel, about 120 art pixels across */
+      k = Math.max(1, Math.min(Math.floor(cv.width / 120), Math.floor(cv.height / 130)));
+      LW = Math.ceil(cv.width / k); LH = Math.ceil(cv.height / k); oy = cv.height - LH * k;
+      world.width = LW; world.height = LH;
+      groundY = LH - 16; santaTop = groundY - 15; mouthY = santaTop + 4; lo = 9 / LW; hi = 1 - lo;
+      if (S.sx != null) S.sx = clamp(S.sx, 9, LW - 9);
     }
 
     /* ----- state ----- */
     function reset() {
-      Object.assign(S, { mode: 'idle', t: 0, clock: 0, score: 0, lives: 3, n: 0, spawn: .35, items: [], parts: [], floats: [],
-        x: .5, tx: .5, kv: 0, tilt: 0, squash: 0, shake: 0, lastLane: -1, lastGift: (lanes / 2) | 0, lastKind: 0, heartAt: 12, gained: 0, lost: { coal: 0, miss: 0 } });
+      Object.assign(S, { mode: 'idle', t: 0, clock: 0, score: 0, lives: 3, n: 0, spawn: .35, items: [], fx: [], pend: null,
+        x: .5, tx: .5, kv: 0, face: 1, moving: false, anim: 0, hop: 0, hurt: 0, shake: 0, held: null,
+        sx: LW * .3, sdir: 1, sv: 20, turn: 2.2, lastKind: 0, heartAt: 12, gained: 0, lost: { dud: 0, miss: 0 } });
       keys.l = keys.r = false; drag = null;
       hudScore(); hudLives(-1);
     }
@@ -651,15 +558,16 @@
       if (quiet) return;
       livesEl.innerHTML = [0, 1, 2].map(i => '<span class="' + (i < S.lives ? '' : 'off') + (i === lost ? ' gm-lost' : i === gained ? ' gm-gain' : '') + '">' + A.icon('heart', 19) + '</span>').join('');
     }
-    function setLayer(html, dim) { clearLayer(); lay = document.createElement('div'); lay.className = 'gm-layer' + (dim ? ' dim' : ''); lay.innerHTML = html; stage.appendChild(lay); return lay; }
+    function setLayer(html, dim, cls) { clearLayer(); lay = document.createElement('div'); lay.className = 'gm-layer' + (dim ? ' dim' : '') + (cls ? ' ' + cls : ''); lay.innerHTML = html; stage.appendChild(lay); return lay; }
     function clearLayer() { if (lay) { lay.remove(); lay = null; } }
 
-    /* ----- spawning: gentle start, then faster, closer together, more coal ----- */
+    /* ----- the sleigh drops things: gentle start, then faster, closer together, more duds ----- */
     /* A missed present costs a heart, so nothing is dropped that cannot be dealt with: two presents are
-       never further apart than the sack can travel in the time between them, and nothing comes down on
-       top of something else. ta = the moment an item reaches the mouth of the sack. */
+       never further apart than Santa can travel in the time between them, and nothing comes down on
+       top of something else. x is 0 to 1 across the world. ta = the moment an item reaches Santa. */
+    const ramp = () => ({ d: 1 - Math.exp(-S.t / 30), ex: Math.min(.6, S.t / 200), heat: Math.max(0, S.t - 40) / 60 });
     function fair(kind, x, ta) {
-      const half = (geo.rx + u * .16) / W, lane = 1 / lanes;
+      const half = (CW + 2) / LW, lane = 14 / LW;
       for (let i = 0; i < S.items.length; i++) {
         const o = S.items[i]; if (o.state !== 0) continue;
         const gap = Math.abs(ta - o.ta), far = Math.abs(x - o.x);
@@ -668,60 +576,55 @@
       }
       return true;
     }
-    function spawn() {
-      /* d: the first ramp (about a minute). ex: a slower second ramp. heat: after 40 seconds it never stops climbing. */
-      const d = 1 - Math.exp(-S.t / 30), ex = Math.min(.6, S.t / 200), heat = Math.max(0, S.t - 40) / 60, N = lanes, mouth = (baseY + geo.my) / H;
-      const coalP = S.n < 4 ? 0 : Math.min(.5, .1 + .16 * d + .12 * ex + .07 * heat), starP = S.t > 6 ? .07 : 0, r = Math.random();
+    const gap = () => { const r = ramp(); return Math.max(.24, (1.15 - .52 * r.d - .16 * r.ex) / (1 + .45 * r.heat)) * A.rand(.82, 1.18) * (r.d > .55 && Math.random() < .18 ? .5 : 1); };
+    function decide() {
+      const r = ramp(), p = Math.random();
+      const dudP = S.n < 4 ? 0 : Math.min(.5, .1 + .16 * r.d + .12 * r.ex + .07 * r.heat), starP = S.t > 6 ? .07 : 0;
       let kind = 0;
-      /* a heart to win back: only while one is missing, one at a time, and not often */
+      /* a tree to win a heart back: only while one is missing, one at a time, and not often */
       if (S.lives < 3 && S.t >= S.heartAt && Math.random() < .07 && !S.items.some(o => o.kind === 3)) kind = 3;
-      else if (r < coalP && !(S.lastKind === 2 && d < .55)) kind = 2;
-      else if (r < coalP + starP) kind = 1;
-      let want;
-      if (kind === 2) want = Math.random() < Math.min(.85, .5 + .12 * heat) ? Math.floor(S.x * N) : (Math.random() * N) | 0;      /* coal aims at the sack more and more */
-      else { const reach = 2 + Math.round(d * 3); want = S.lastGift + Math.round(A.rand(-reach, reach)); }
-      want = clamp(want, 0, N - 1);
-      const size = kind === 0 ? 1.04 : kind === 1 ? 1.02 : kind === 2 ? .92 : .96, y0 = -(size * u * .7) / H;
-      const vy = Math.min(2.3, .4 + .42 * d + .32 * ex + .2 * heat) * mouth * A.rand(.95, 1.05) * (kind === 1 ? 1.15 : kind === 3 ? .88 : 1), ta = S.t + (mouth - y0) / vy;
-      /* the lane we wanted first, then its neighbours, until one is fair */
-      let lane = -1, x = 0;
-      for (let k = 0; k < N * 2 && lane < 0; k++) {
-        const c = want + (k % 2 ? 1 : -1) * Math.ceil(k / 2);
-        if (c < 0 || c >= N || c === S.lastLane) continue;
-        x = (c + .5 + A.rand(-.13, .13)) / N;
-        if (fair(kind, x, ta)) lane = c;
-      }
-      if (lane < 0) { S.spawn = .12; return; }
-      S.items.push({ kind, v: (Math.random() * GIFTS.length) | 0, x, y: y0, vy, ta, r: size * .5, rot: 0, r0: A.rand(-.18, .18), wf: A.rand(1.6, 2.6), ph: A.rand(0, TAU),
-        vr: A.rand(1.2, 2.4) * (Math.random() < .5 ? -1 : 1), state: 0, t: 0, lost: false });
-      S.lastLane = lane; S.lastKind = kind; if (kind < 2) S.lastGift = lane; S.n++;
-      if (kind === 3) S.heartAt = S.t + 24;
-      S.spawn = Math.max(.24, (1.15 - .52 * d - .16 * ex) / (1 + .45 * heat)) * A.rand(.82, 1.18) * (d > .55 && Math.random() < .18 ? .5 : 1);
+      else if (p < dudP && !(S.lastKind === 2 && r.d < .55)) kind = 2;
+      else if (p < dudP + starP) kind = 1;
+      /* more and more often the sleigh holds the dud back until it is right over Santa. The presents keep coming meanwhile. */
+      if (kind === 2 && S.held) kind = 0;
+      if (kind === 2 && Math.random() < Math.min(.85, .5 + .12 * r.heat)) { S.held = { age: 0 }; S.lastKind = 2; S.n++; S.spawn = gap(); return; }
+      S.pend = { kind, age: 0 };
+    }
+    function offer(dt) {
+      const p = S.pend; p.age += dt;
+      if (!release(p.kind, true)) { if (p.age > 1.6) { S.pend = null; S.spawn = .12; } return; }
+      S.pend = null;
+    }
+    function release(kind, slot) {
+      const r = ramp(), mouth = mouthY / LH, y0 = DROP_Y / LH, x = S.sx / LW;
+      const vy = Math.min(2.3, .4 + .42 * r.d + .32 * r.ex + .2 * r.heat) * (mouth - y0) * A.rand(.95, 1.05) * (kind === 1 ? 1.15 : kind === 3 ? .88 : 1), ta = S.t + (mouth - y0) / vy;
+      if (!fair(kind, x, ta)) return false;
+      S.items.push({ kind, v: (Math.random() * SPR.gift.length) | 0, x, y: y0, vy, ta, state: 0, ph: A.rand(0, 8) });
+      if (slot) { S.lastKind = kind; S.n++; if (kind === 3) S.heartAt = S.t + 24; S.spawn = gap(); }
+      return true;
     }
 
     /* ----- effects ----- */
-    function burst(x, y, n, cols, speed, round) {
-      if (S.parts.length > 70) return;
-      for (let i = 0; i < n; i++) {
-        const a = -Math.PI / 2 + A.rand(-1.15, 1.15), v = A.rand(.45, 1) * speed;
-        S.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: A.rand(.32, .58), r: A.rand(.035, .07) * u * (round ? 1.9 : 1), col: A.pick(cols), round });
-      }
+    const SPARK_AT = [[-7, -1], [7, -4], [0, -8], [-11, -7], [11, -9]];
+    function sparks(x, y, n) {
+      if (S.fx.length > 40) return;
+      for (let i = 0; i < n; i++) S.fx.push({ k: 'spark', x: x + SPARK_AT[i][0], y: y + SPARK_AT[i][1], t: -i * .045, life: .4 });
     }
-    const rise = (x, y, sp, life, k) => { S.floats.push({ x, y, sp, life, max: life, k }); };
-    function caught(it) {
-      const x = S.x * W, y = baseY + geo.my, v = GIFTS[it.v];
-      it.state = 2; it.t = 0; S.squash = 1;
+    function boom(x, by) {
+      if (S.fx.length > 40) return;
+      S.fx.push({ k: 'boom', x, y: by, t: 0, life: .46 }, { k: 'smoke', x, y: by, t: -.14, life: .5 });
+    }
+    function caught(i) {
+      const it = S.items[i]; S.items.splice(i, 1); S.hop = .12;
+      const x = it.x * LW, y = mouthY - 2;
       if (it.kind === 3) {
         /* a heart back, never more than three */
         if (S.lives < 3) { S.lives++; S.gained++; hudLives(-1, S.lives - 1); }
-        burst(x, y, 10, ['#ff5d73', '#ffd0d6', '#ffffff'], u * 7, false);
-        rise(x, y - u * .7, SP.heart, .9, .62);
-        return;
+        sparks(x, y, 4); return;
       }
       const star = it.kind === 1;
       S.score += star ? 5 : 1; hudScore(true);
-      burst(x, y, star ? 12 : 6, star ? ['#f1cd66', '#fff3c4', '#ffffff'] : [v.box, v.rib, '#ffffff'], u * (star ? 8 : 6), false);
-      rise(x + A.rand(-.2, .2) * u, y - u * .5, star ? SP.p5 : SP.p1, .8, 1);
+      sparks(x, y, star ? 5 : 3);
     }
     /* every way of losing a heart ends up here */
     function loseHeart() {
@@ -731,16 +634,15 @@
       try { if (navigator.vibrate) navigator.vibrate(70); } catch (e) {}
       if (S.lives <= 0) over();
     }
-    function hitCoal(i) {
-      S.items.splice(i, 1); S.lost.coal++;
-      S.shake = A.reduced ? 0 : 1; S.squash = 1.3;
-      burst(S.x * W, baseY + geo.my, 9, ['#2a2f3b', '#4b5364', '#14161c'], u * 5, true);
+    function hitDud(i) {
+      S.items.splice(i, 1); S.lost.dud++;
+      S.hurt = .55; S.shake = A.reduced ? 0 : .3;
+      boom(S.x * LW, santaTop + 13);
       loseHeart();
     }
     function missed(it) {
-      it.lost = true; S.lost.miss++;
-      burst(it.x * W, groundY + 2, 7, ['#ffffff', '#dfe9f6'], u * 3.6, true);
-      rise(clamp(it.x * W, u * 1.4, W - u * 1.4), groundY - u * .8, SP.miss, 1, 1);
+      S.lost.miss++; S.shake = A.reduced ? 0 : .16;
+      boom(it.x * LW, groundY + 1);
       loseHeart();
     }
 
@@ -750,72 +652,80 @@
       const dir = (keys.r ? 1 : 0) - (keys.l ? 1 : 0);
       if (dir) { S.kv += (dir * 1.35 - S.kv) * Math.min(1, dt * 12); S.tx = clamp(S.tx + S.kv * dt, lo, hi); } else S.kv = 0;
       const px = S.x; S.x += (S.tx - S.x) * (1 - Math.exp(-dt * 28));
-      const lean = A.reduced ? 0 : clamp((S.x - px) / dt * W / u * .03, -.11, .11);
-      S.tilt += (lean - S.tilt) * Math.min(1, dt * 10);
-      S.squash *= Math.exp(-dt * 10); S.shake *= Math.exp(-dt * 9);
-      if (snow) for (let i = 0; i < snow.length; i++) { const f = snow[i]; f.y += f.v * dt; f.x += Math.sin(S.clock * f.w + f.p) * .012 * dt; if (f.y > 1) { f.y = -.02; f.x = Math.random(); } }
-      if (S.mode === 'play') { S.t += dt; S.spawn -= dt; if (S.spawn <= 0) spawn(); }
+      const vx = (S.x - px) / dt * LW;
+      S.moving = Math.abs(vx) > 5; if (S.moving) S.face = vx > 0 ? 1 : -1;
+      S.anim += dt * (S.moving ? 12 : 4);
+      S.hop = Math.max(0, S.hop - dt); S.hurt = Math.max(0, S.hurt - dt); S.shake = Math.max(0, S.shake - dt);
+      /* the sleigh flies back and forth over the roofs, a little faster as the game goes on */
+      const r = ramp(), want = (22 + 34 * r.d + 12 * r.ex + 10 * Math.min(1, r.heat)) * LW / 130 * (S.mode === 'play' ? 1 : .8);
+      S.sv += (want - S.sv) * Math.min(1, dt * 1.5);
+      S.sx += S.sdir * S.sv * dt;
+      if (S.sx <= 9) { S.sx = 9; S.sdir = 1; } else if (S.sx >= LW - 9) { S.sx = LW - 9; S.sdir = -1; }
+      if ((S.turn -= dt) <= 0) { S.turn = A.rand(1.4, 3.4); if (S.mode === 'play' && Math.random() < .4) S.sdir = -S.sdir; }
+      if (S.mode === 'play') {
+        S.t += dt; S.spawn -= dt;
+        if (!S.pend && S.spawn <= 0) decide();
+        if (S.pend) offer(dt);
+        if (S.held) { S.held.age += dt; if ((Math.abs(S.sx - S.x * LW) <= 5 || S.held.age > 2.6) && (release(2, false) || S.held.age > 3.6)) S.held = null; }
+      }
       if (S.mode === 'play' || S.mode === 'over') {
-        const mouthY = baseY + geo.my, sx = S.x * W;
+        const sx = S.x * LW;
         for (let i = S.items.length - 1; i >= 0; i--) {
-          const it = S.items[i];
-          if (it.state === 2) { it.t += dt; it.y += it.vy * dt * .8; if (it.t > .17) S.items.splice(i, 1); continue; }
-          const py = it.y * H; it.y += it.vy * dt;
-          const y = it.y * H, r = it.r * u;
-          if (it.kind === 2) it.rot += it.vr * dt; else it.rot = it.r0 + Math.sin(S.clock * it.wf + it.ph) * (it.kind === 1 ? .28 : it.kind === 3 ? .12 : .2);
+          const it = S.items[i], hh = HALF[it.kind], py = it.y * LH;
+          it.y += it.vy * dt;
+          const y = it.y * LH, ix = it.x * LW;
           if (it.state === 0 && S.mode === 'play') {
-            const dx = Math.abs(it.x * W - sx);
+            const dx = Math.abs(ix - sx);
             if (it.kind === 2) {
-              /* coal only counts if it lands well inside the mouth */
-              if (py < mouthY && y >= mouthY) { if (dx < geo.rx - r * .25) { hitCoal(i); continue; } it.state = 1; }
-            } else if (y >= mouthY - r * .2) {
-              /* presents, stars and hearts get a forgiving catch window */
-              if (y > mouthY + r) it.state = 1;
-              else if (dx < geo.rx + r * .3) { caught(it); continue; }
+              /* a dud only counts if it lands right on Santa */
+              if (py < mouthY && y >= mouthY) { if (dx < DW) { hitDud(i); continue; } it.state = 1; }
+            } else if (y >= mouthY - 1) {
+              /* presents, stars and trees get a forgiving catch window */
+              if (py <= mouthY + hh && dx < CW) { caught(i); continue; }
+              if (y > mouthY + hh) it.state = 1;
             }
           }
-          /* a present that lands in the snow costs a heart. A star or a heart that gets away costs nothing */
-          if (it.kind === 0 && !it.lost && S.mode === 'play' && y + r * .5 >= groundY) missed(it);
-          if (y - r > groundY + u * .3) {
-            if (it.kind === 1 || it.kind === 3) burst(it.x * W, groundY + 2, 3, ['#ffffff', '#dfe9f6'], u * 2.4, true);
+          if (y + hh >= groundY) {
+            /* a present that lands on the roof costs a heart. A star or a tree that gets away costs nothing */
             S.items.splice(i, 1);
+            if (it.kind === 0 && S.mode === 'play') missed(it);
+            else if (it.kind === 0 || it.kind === 2) boom(ix, groundY + 1);
+            else sparks(ix, groundY - 4, 1);
           }
         }
       }
-      for (let i = S.parts.length - 1; i >= 0; i--) { const p = S.parts[i]; p.life -= dt; if (p.life <= 0) { S.parts.splice(i, 1); continue; } p.vy += u * 16 * dt; p.x += p.vx * dt; p.y += p.vy * dt; }
-      for (let i = S.floats.length - 1; i >= 0; i--) { const f = S.floats[i]; f.life -= dt; if (f.life <= 0) { S.floats.splice(i, 1); continue; } f.y -= u * 1.5 * dt; }
+      for (let i = S.fx.length - 1; i >= 0; i--) { const f = S.fx[i]; f.t += dt; if (f.t > f.life) S.fx.splice(i, 1); }
     }
 
     /* ----- draw ----- */
     function drawItem(g, it) {
-      const sp = it.kind === 0 ? SP.gifts[it.v] : it.kind === 1 ? SP.star : it.kind === 2 ? SP.coal : SP.heart;
-      const y = it.y * H; let sc = 1, al = 1;
-      if (it.state === 2) sc = 1 - it.t / .17 * .4;
-      else { const sunk = (y + it.r * u * .5 - groundY) / (u * .55); if (sunk > 0) al = 1 - Math.min(1, sunk); }
-      if (it.kind === 1 || it.kind === 3) sc *= 1 + Math.sin(S.clock * 6 + it.ph) * (it.kind === 3 ? .08 : .05);
-      if (al > 0) blit(g, sp, it.x * W, y, it.rot, sc, sc, al);
+      const w = WID[it.kind], h = HALF[it.kind] * 2, x = it.x * LW - w / 2, y = it.y * LH - h / 2;
+      if (it.kind === 0) pix(g, IM.sheet, SPR.gift[it.v], x, y, Math.floor(S.clock * 3 + it.ph) % 2 === 1);
+      else if (it.kind === 2) pix(g, IM.sheet, Math.floor(S.clock * 7 + it.ph) % 2 ? SPR.flash : SPR.dud, x, y);      /* blinks brown and white */
+      else if (it.kind === 1) pix(g, IM.sheet, SPR.twinkle[Math.floor(S.clock * 8 + it.ph) % 2], x, y);
+      else pix(g, IM.sheet, SPR.tree[Math.floor(S.clock * 5 + it.ph) % 4], x, y);
     }
     function draw() {
-      if (!W || !SP.bg) return;
-      const g = ctx;
-      g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.drawImage(SP.bg, 0, 0);
-      g.setTransform(dpr, 0, 0, dpr, 0, 0);
-      if (snow) { g.fillStyle = 'rgba(255,255,255,.5)'; for (let i = 0; i < snow.length; i++) { const f = snow[i]; g.fillRect(f.x * W, f.y * groundY, f.r, f.r); } }
-      const sh = S.shake > .02 ? S.shake : 0;
-      const bx = S.x * W + Math.sin(S.clock * 88) * sh * u * .11, by = baseY + Math.cos(S.clock * 71) * sh * u * .05;
-      const scx = 1 + S.squash * .07, scy = 1 - S.squash * .1;
-      g.fillStyle = 'rgba(30,60,105,.22)'; g.beginPath(); g.ellipse(bx, baseY + u * .04, geo.w * .52, u * .14, 0, 0, TAU); g.fill();
-      blit(g, SP.back, bx, by, S.tilt, scx, scy, 1);
-      const items = S.items;
-      for (let i = 0; i < items.length; i++) if (items[i].state === 2) drawItem(g, items[i]);
-      blit(g, SP.front, bx, by, S.tilt, scx, scy, 1);
-      for (let i = 0; i < items.length; i++) if (items[i].state !== 2) drawItem(g, items[i]);
-      for (let i = 0; i < S.parts.length; i++) {
-        const p = S.parts[i]; g.globalAlpha = Math.min(1, p.life / .22); g.fillStyle = p.col;
-        if (p.round) { g.beginPath(); g.arc(p.x, p.y, p.r, 0, TAU); g.fill(); } else g.fillRect(p.x - p.r, p.y - p.r, p.r * 2, p.r * 2);
+      if (!W || !IM || !LW) return;
+      const g = wg, sheet = IM.sheet; g.imageSmoothingEnabled = false;
+      g.fillStyle = SKY; g.fillRect(0, 0, LW, LH);
+      const by = LH + 16 - 180;
+      pixLayer(g, IM.sky, LW, S.clock * 2, 0); pixLayer(g, IM.city, LW, S.clock * 6, by); pixLayer(g, IM.houses, LW, S.clock * 14, by);
+      for (let x = 0, i = 0; x < LW; x += 16, i++) pix(g, sheet, SPR.brick[i % 2], x, groundY);
+      for (let i = 0; i < S.items.length; i++) drawItem(g, S.items[i]);
+      pix(g, sheet, SPR.sleigh[Math.floor(S.clock * 10) % 8], S.sdir > 0 ? S.sx - 11 : S.sx - 37, SLEIGH_Y + Math.round(Math.sin(S.clock * 3)), S.sdir < 0);
+      if (!(S.hurt > 0 && Math.floor(S.hurt * 16) % 2 === 0)) pix(g, sheet, SPR.santa[Math.floor(S.anim) % 4], S.x * LW - 8, santaTop - (S.hop > 0 ? 1 : 0), S.face < 0);
+      for (let i = 0; i < S.fx.length; i++) {
+        const f = S.fx[i]; if (f.t < 0) continue;
+        if (f.k === 'boom') { if (f.t < .06) pix(g, sheet, SPR.flash, f.x - 5, f.y - 12); else pix(g, sheet, SPR.boom[Math.min(4, Math.floor((f.t - .06) / .075))], f.x - 8, f.y - 16); }
+        else if (f.k === 'smoke') pix(g, sheet, SPR.smoke[Math.min(4, Math.floor(f.t / .1))], f.x - 8, f.y - 22 - Math.floor(f.t * 12));
+        else pix(g, sheet, SPR.spark[Math.min(5, Math.floor(f.t / .06))], f.x - 4, f.y - 4);
       }
-      g.globalAlpha = 1;
-      for (let i = 0; i < S.floats.length; i++) { const f = S.floats[i], k = (.6 + Math.min(1, (f.max - f.life) / .12) * .4) * f.k; blit(g, f.sp, f.x, f.y, 0, k, k, Math.min(1, f.life / .3)); }
+      /* one whole-number blow-up onto the screen, bottom edge on a pixel boundary */
+      const sh = S.shake > 0 && !A.reduced ? (Math.floor(S.clock * 40) % 2 ? 1 : -1) : 0;
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
+      ctx.fillStyle = SKY; ctx.fillRect(0, 0, cv.width, cv.height);
+      ctx.drawImage(world, 0, 0, LW, LH, sh * k, oy, LW * k, LH * k);
     }
     function tick(now) {
       raf = requestAnimationFrame(tick);
@@ -829,7 +739,7 @@
     /* ----- flow ----- */
     function countdown(then) {
       S.mode = 'count';
-      let n = 3, b = $('b', setLayer('<div class="gm-count"><b></b><span>' + hint + '</span></div>'));
+      let n = 3, b = $('b', setLayer('<div class="gm-count"><b></b><span>' + hint + '</span></div>', false, 'gm-soft'));
       const next = () => {
         if (S.mode !== 'count') return;
         if (n <= 0) { clearLayer(); then(); return; }
@@ -847,7 +757,7 @@
     function resume() { if (S.mode !== 'pause') return; countdown(() => { S.mode = 'play'; }); run(); }
     function overPanel(res) {
       setLayer(endPanel('Game over', S.score, S.score === 1 ? 'point' : 'points', res, S.score === 0 ? 'Catch a present to get on the board.' : 'Your best is ' + best + '.'), true);
-      focusAgain(lay); if (res.isBest) party(stage, 70);
+      focusAgain(lay);
     }
     function over() {
       S.mode = 'over'; keys.l = keys.r = false; drag = null;
@@ -874,11 +784,11 @@
     const onUp = e => { if (drag && e.pointerId === drag.id) drag = null; };
     const onKey = e => {
       if (A.ui.sheetOpen() || e.metaKey || e.ctrlKey || e.altKey) return;
-      const k = e.key, down = e.type === 'keydown';
-      if (k === 'ArrowLeft' || k === 'a' || k === 'A') { keys.l = down; if (down) e.preventDefault(); }
-      else if (k === 'ArrowRight' || k === 'd' || k === 'D') { keys.r = down; if (down) e.preventDefault(); }
-      else if (down && !e.repeat && (k === 'p' || k === 'P' || k === 'Escape' || (k === ' ' && !(e.target.closest && e.target.closest('button,a'))))) {
-        if (k === ' ') e.preventDefault();
+      const key = e.key, down = e.type === 'keydown';
+      if (key === 'ArrowLeft' || key === 'a' || key === 'A') { keys.l = down; if (down) e.preventDefault(); }
+      else if (key === 'ArrowRight' || key === 'd' || key === 'D') { keys.r = down; if (down) e.preventDefault(); }
+      else if (down && !e.repeat && (key === 'p' || key === 'P' || key === 'Escape' || (key === ' ' && !(e.target.closest && e.target.closest('button,a'))))) {
+        if (key === ' ') e.preventDefault();
         if (S.mode === 'pause') resume(); else pause();
       }
     };
@@ -895,31 +805,21 @@
     window.addEventListener('keydown', onKey); window.addEventListener('keyup', onKey);
     document.addEventListener('visibilitychange', onVis);
     let ro = null;
-    const resize = () => { measure(); if (DEMO === 'sprites') sheetOfSprites(); else if (!raf) draw(); };
+    const resize = () => { measure(); if (!raf) draw(); };
     if (window.ResizeObserver) { ro = new ResizeObserver(resize); ro.observe(stage); }
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (alive && W) buildText(); });
 
     /* ----- still frames for screenshots ----- */
     function still(kind) {
-      const mouth = (baseY + geo.my) / H, mk = (k, v, x, p, rot) => ({ kind: k, v, x, y: p * mouth, vy: 0, r: .5, rot, r0: rot, wf: 2, ph: 0, vr: 0, state: 0, t: 0 });
-      Object.assign(S, { score: 23, lives: 2, x: .42, tx: .42, tilt: -.05, squash: .25 });
-      S.items = [mk(0, 0, .16, .2, -.2), mk(0, 1, .84, .4, .18), mk(1, 0, .64, .16, .15), mk(2, 0, .3, .58, .6), mk(0, 3, .72, .74, -.12), mk(0, 2, .5, .04, .1), mk(0, 4, .42, .97, .06), mk(3, 0, .9, .66, .08)];
-      S.items[6].state = 2; S.items[6].t = .05;
-      S.floats = [{ x: .42 * W, y: baseY + geo.my - u * .9, life: .55, max: .8, k: 1, sp: SP.p1 }];
-      S.parts = [[-.5, -.7], [.45, -.9], [-.15, -1.2], [.7, -.5], [-.8, -.4]].map((p, i) => ({ x: .42 * W + p[0] * u, y: baseY + geo.my + p[1] * u, vx: 0, vy: 0, life: .4, r: u * .055, col: ['#e9c46a', '#d7263d', '#ffffff'][i % 3], round: false }));
+      const mk = (kd, v, x, y) => ({ kind: kd, v, x, y: y / LH, vy: 0, ta: 0, state: 0, ph: 0 });
+      Object.assign(S, { score: 23, lives: 2, x: .42, tx: .42, clock: 3.1, sx: LW * .62, sdir: 1 });
+      S.items = [mk(0, 0, .16, LH * .3), mk(0, 3, .83, LH * .5), mk(1, 0, .66, LH * .56), mk(2, 0, .3, LH * .42), mk(3, 0, .88, LH * .34), mk(0, 5, .5, LH * .2)];
+      S.fx = [{ k: 'boom', x: LW * .72, y: groundY + 1, t: .13, life: .46 }, { k: 'smoke', x: LW * .72, y: groundY + 1, t: .05, life: .5 }];
+      sparks(.42 * LW, mouthY - 2, 3); S.fx.slice(-3).forEach((f, i) => { f.t = .02 + i * .06; });
       hudScore(); hudLives(-1); S.mode = 'idle';
       if (kind === 'over') { S.lives = 0; S.score = 61; best = 61; hudScore(); hudLives(-1); S.mode = 'over'; draw(); overPanel({ isBest: true, leads: true }); return; }
       if (kind === 'pause') { S.mode = 'play'; pause(); return; }
-      if (kind === 'count') { S.items = []; S.floats = []; S.parts = []; S.score = 0; S.lives = 3; hudScore(); hudLives(-1); S.x = S.tx = .5; S.tilt = 0; S.squash = 0; draw(); setLayer('<div class="gm-count"><b>3</b><span>' + hint + '</span></div>'); return; }
+      if (kind === 'count') { S.items = []; S.fx = []; S.score = 0; S.lives = 3; hudScore(); hudLives(-1); S.x = S.tx = .5; draw(); setLayer('<div class="gm-count"><b>3</b><span>' + hint + '</span></div>', false, 'gm-soft'); return; }
       draw();
-    }
-    function sheetOfSprites() {
-      const g = ctx; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#0d2850'; g.fillRect(0, 0, W, H);
-      const s = Math.min(W / 4.4, H / 3.4); let i = 0;
-      const cell = fn => { g.save(); g.translate((i % 4 + .5) * W / 4, (Math.floor(i / 4) + .5) * H / 3); fn(); g.restore(); i++; };
-      GIFTS.forEach(v => cell(() => drawGift(g, s, v)));
-      cell(() => drawStar(g, s)); cell(() => drawCoal(g, s)); cell(() => drawHeart(g, s));
-      i = 10; cell(() => { g.translate(W * .12, s * .5); drawSackBack(g, s / 1.6); drawSackFront(g, s / 1.6); });
     }
 
     /* ?gmdemo=sim plays whole games instantly with two bots, to test the rules and the ramp.
@@ -929,7 +829,7 @@
       const dt = 1 / 60, cap = (human ? 1 : .85) * dt; let guard = 0, aim = .5, think = 0;
       quiet = true; reset(); S.mode = 'play';
       while (S.mode === 'play' && guard++ < 60 * 300) {
-        const mouth = (baseY + geo.my) / H;
+        const mouth = mouthY / LH;
         if ((think -= dt) <= 0) {
           think = human ? .15 : 0;
           let t = null;
@@ -939,8 +839,9 @@
             if (!t || (it.kind === 0) > (t.kind === 0) || ((it.kind === 0) === (t.kind === 0) && it.ta < t.ta)) t = it;
           }
           let tx = t ? t.x + (human ? A.rand(-.035, .035) : 0) : aim;
+          const hw = (DW + 1) / LW;
           for (let i = 0; i < S.items.length; i++) {
-            const it = S.items[i], hw = (geo.rx + it.r * u * .1) / W;
+            const it = S.items[i];
             if (it.state === 0 && it.kind === 2 && it.ta - S.t < .45 && (!human || it.y > mouth * .18) && Math.abs(it.x - tx) < hw) tx = it.x + (tx >= it.x ? hw : -hw);
           }
           aim = tx;
@@ -949,19 +850,30 @@
         step(dt);
       }
       quiet = false;
-      return { score: S.score, seconds: Math.round(S.t), coal: S.lost.coal, miss: S.lost.miss, hearts: S.gained };
+      return { score: S.score, seconds: Math.round(S.t), dud: S.lost.dud, miss: S.lost.miss, hearts: S.gained };
     }
 
     measure(); reset();
+    pixLoad(im => {
+      if (!alive) return;
+      if (!im) { halt(); S.mode = 'over'; setLayer('<div class="gm-panel" role="dialog" aria-label="Could not load"><div class="gm-ptitle">The game art did not load</div><p class="gm-unit">Check your connection and try again.</p><div class="gm-acts"><a class="btn ghost" href="#/games">Back to games</a></div></div>', true); return; }
+      IM = im; if (!raf) draw();
+    });
     if (DEMO === 'sim') {
       const runs = { steady: [], human: [] };
       for (let i = 0; i < 12; i++) { runs.steady.push(simulate(false)); runs.human.push(simulate(true)); }
       window.__gmSim = runs; clearTimers(); reset();
     }
-    if (!A.reduced && !document.body.classList.contains('low')) { const rnd = prng(3); snow = []; for (let i = 0; i < 18; i++) snow.push({ x: rnd(), y: rnd(), v: .035 + rnd() * .05, r: 1.5 + rnd() * 1.5, w: .6 + rnd(), p: rnd() * 6 }); }
-    if (A.qs.has('gmdebug')) { window.__gmCatch = S; S.test = { spawn }; }
-    if (DEMO === 'sprites') sheetOfSprites();
-    else if (DEMO === 'sim') draw();
+    if (A.qs.has('gmdebug')) {
+      window.__gmCatch = S;
+      /* tests: drop(kind, x0to1, color) puts one item just under the sleigh, spin(seconds) plays that long right now */
+      S.test = {
+        drop(kd, x, v) { S.items.push({ kind: kd, v: v || 0, x, y: DROP_Y / LH, vy: 1.6 * (mouthY - DROP_Y) / LH, ta: S.t + .6, state: 0, ph: 0 }); },
+        spin(sec) { for (let t = 0; t < sec; t += 1 / 60) step(1 / 60); draw(); },
+        geo: () => ({ W, H, dpr, k, LW, LH, oy, groundY, santaTop, mouthY, cw: cv.width, ch: cv.height })
+      };
+    }
+    if (DEMO === 'sim') draw();
     else if (DEMO) still(DEMO);
     else newGame();
 
@@ -977,11 +889,11 @@
   }
 
   /* ================= Memory Match ================= */
-  const CARDS = { tree: '#147150', gift: '#c41e3a', bell: '#a8641a', candy: '#d6478a', snowman: '#1d6fd6', stocking: '#0e7c86',
-    mug: '#4f5bd5', star: '#cf9a00', holly: '#4f8f1a', candle: '#d2601a', deer: '#7a4a1e', mitten: '#8a3fd0' };
+  /* every face is one of the four card colors: red, green, gold or navy */
+  const CARDS = { tree: '#147150', holly: '#147150', stocking: '#147150', gift: '#b3122b', candy: '#b3122b', mitten: '#b3122b',
+    bell: '#9a6a0c', star: '#9a6a0c', candle: '#9a6a0c', snowman: '#1f3f7a', deer: '#1f3f7a', mug: '#1f3f7a' };
   const backHTML = () => '<span class="gm-backf">' + A.icon('snow', 24) + '</span>';
   const faceHTML = ic => '<span class="gm-face" style="--k:' + CARDS[ic] + '">' + A.icon(ic, 24) + '</span>';
-  const MEM_ART = '<div class="gm-fan"><span class="gm-mini a">' + backHTML() + '</span><span class="gm-mini b">' + faceHTML('gift') + '</span><span class="gm-mini c">' + faceHTML('tree') + '</span></div>';
 
   function mountMemory(root, game) {
     const me = A.me();
@@ -1014,8 +926,8 @@
 
     /* pick the grid shape that gives the biggest cards for this space */
     function layout() {
-      const w = board.clientWidth, h = board.clientHeight;
-      if (!w || !h) return;
+      const w = board.clientWidth - 24, h = board.clientHeight - 24;
+      if (w <= 0 || h <= 0) return;
       const gap = Math.min(w, h) < 360 ? 8 : 12;
       let pick = null;
       [[4, 4], [8, 2], [2, 8]].forEach(l => {
@@ -1078,7 +990,7 @@
       timeEl.textContent = clock(r.time);
       const res = submit(game, r); showBest();
       later(() => {
-        grid.classList.add('win'); party(board, 90);
+        grid.classList.add('win');
       }, 520);
       later(() => resultPanel(res, r), 1650);
     }
@@ -1114,7 +1026,7 @@
   }
 
   /* ================= Gift Tower ================= */
-  /* one present in the tower: lid, body and ribbon. x,y = top left.
+  /* one present in the tower: lid, body and ribbon, flat matte color. x,y = top left.
      rc/rw = where the ribbon is and how wide (default: centered), so a present that gets trimmed
      keeps its ribbon exactly where it was */
   function drawSlab(g, x, y, w, h, v, flash, rc, rw) {
@@ -1122,43 +1034,19 @@
     if (rc == null) { rc = x + w / 2; rw = Math.min(h * .44, w * .46); }
     const b0 = Math.max(x + pad, rc - rw / 2), b1 = Math.min(x + w - pad, rc + rw / 2), l0 = Math.max(x, rc - rw / 2), l1 = Math.min(x + w, rc + rw / 2);
     const by = y + lid * .5, bhh = h - lid * .5;
-    /* the box, lit from above */
-    let gr = g.createLinearGradient(0, by, 0, by + bhh); gr.addColorStop(0, tone(v.box, .16)); gr.addColorStop(.55, v.box); gr.addColorStop(1, tone(v.box, -.32));
-    rr(g, x + pad, by, w - pad * 2, bhh, r); g.fillStyle = gr; g.fill();
-    if (w - pad * 2 > h * .5) {
-      g.save(); g.clip();
-      if (v.pat === 'stripes') { g.strokeStyle = 'rgba(255,255,255,.2)'; g.lineWidth = h * .11; g.beginPath(); for (let sx = x - h; sx < x + w; sx += h * .42) { g.moveTo(sx, y + h); g.lineTo(sx + h, y); } g.stroke(); }
-      else if (v.pat === 'dots') { g.fillStyle = 'rgba(255,255,255,.34)'; const st = h * .34; for (let rw2 = 0, dy = by + st * .9; dy < y + h; dy += st, rw2++) for (let dx = x + pad + (rw2 % 2 ? st : st * .5); dx < x + w - pad; dx += st) { g.beginPath(); g.arc(dx, dy, h * .055, 0, TAU); g.fill(); } }
-      g.fillStyle = 'rgba(255,255,255,.1)'; g.fillRect(x + pad, by, Math.min(w * .08, h * .3), bhh);
-      g.restore();
-    }
-    if (b1 > b0) satin(g, b0, b1, by, y + h, v);
-    /* shadow under the lid */
-    gr = g.createLinearGradient(0, y + lid, 0, y + lid + h * .16); gr.addColorStop(0, 'rgba(0,0,0,.36)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x + pad, y + lid, w - pad * 2, h * .16);
-    /* the lid */
-    gr = g.createLinearGradient(0, y, 0, y + lid); gr.addColorStop(0, tone(v.lid, .3)); gr.addColorStop(1, tone(v.lid, -.14));
-    rr(g, x, y, w, lid, lid * .3); g.fillStyle = gr; g.fill();
-    if (l1 > l0) satin(g, l0, l1, y, y + lid, v);
-    if (w > lid) { g.fillStyle = 'rgba(255,255,255,.34)'; g.fillRect(x + lid * .3, y + lid * .14, w - lid * .6, Math.max(1, lid * .13)); }
+    rr(g, x + pad, by, w - pad * 2, bhh, r); g.fillStyle = v.box; g.fill();
+    if (b1 > b0) { g.fillStyle = v.rib; g.fillRect(b0, by, b1 - b0, y + h - by); }
+    /* the lid's shadow on the box: one flat strip */
+    g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(x + pad, y + lid, w - pad * 2, Math.max(2, h * .07));
+    rr(g, x, y, w, lid, lid * .3); g.fillStyle = v.lid; g.fill();
+    if (l1 > l0) { g.fillStyle = v.rib; g.fillRect(l0, y, l1 - l0, lid); }
     if (flash > 0) { const al = g.globalAlpha; g.globalAlpha = al * Math.min(1, flash) * .65; rr(g, x, y, w, h, r); g.fillStyle = '#fff'; g.fill(); g.globalAlpha = al; }
-  }
-  /* the Gift Tower tile picture */
-  function artStack(g, W, H) {
-    const bh = Math.min(H / 6.6, W / 5), gh = Math.max(bh * .7, H * .1), base = H - gh * .5, cx = W / 2, bw = Math.min(W * .52, bh * 3.6);
-    paintBg(g, W, H, gh, bh * 1.25, 14);
-    const n = clamp(Math.floor((base - bh * 2) / bh), 3, 6), off = [0, .07, -.05, .04, -.02, .03], wid = [1, .94, .86, .8, .74, .7];
-    for (let i = 0; i < n; i++) drawSlab(g, cx + off[i] * bw - wid[i] * bw / 2, base - (i + 1) * bh, wid[i] * bw, bh, GIFTS[i % GIFTS.length], 0);
-    const mw = wid[n - 1] * bw, mx = cx + off[n - 1] * bw - mw / 2 + bw * .2, my = base - (n + 1) * bh - bh * .3;
-    g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineWidth = Math.max(1.5, bh * .07); g.lineCap = 'round'; g.beginPath();
-    for (let i = 0; i < 3; i++) { const y = my + bh * (.25 + i * .25), x0 = mx + mw + bh * .25; g.moveTo(x0, y); g.lineTo(x0 + bh * (i === 1 ? .7 : .45), y); }
-    g.stroke();
-    drawSlab(g, mx, my, mw, bh, GIFTS[n % GIFTS.length], 0);
   }
 
   function mountStack(root, game) {
     const me = A.me();
     let best = bestOf(game, me) || 0;
-    root.innerHTML = '<div class="gm-frame gm-arc">' +
+    root.innerHTML = '<div class="gm-frame gm-arc gm-stack">' +
       '<div class="gm-hud">' +
         '<div class="gm-hud-a"><a class="icon-btn solid" href="#/games" aria-label="Back to games">' + A.icon('back') + '</a>' +
           '<div class="gm-meter"><span>Height</span><b data-score>0</b></div></div>' +
@@ -1166,11 +1054,11 @@
           '<button class="icon-btn solid" data-pause aria-label="Pause">' + A.icon('pause') + '</button></div>' +
       '</div>' +
       '<div class="gm-stage"><canvas></canvas></div></div>';
-    const frame = $('.gm-arc', root), stage = $('.gm-stage', root), cv = $('canvas', stage), ctx = cv.getContext('2d', { alpha: false });
+    const frame = $('.gm-arc', root), stage = $('.gm-stage', root), cv = $('canvas', stage), ctx = cv.getContext('2d');
     const scoreEl = $('[data-score]', root), bestEl = $('[data-best]', root);
     const tip = '<span class="gm-tip">' + (A.canHover ? 'Click or press Space to drop the present.' : 'Tap anywhere to drop the present.') + '</span>';
     const FULL = .46, HOVER = .12, GOLD = ['#f1cd66', '#fff3c4', '#ffffff'], DEBUG = A.qs.has('gmdebug');
-    let W = 0, H = 0, dpr = 1, bh = 30, gh = 20, floor = 0, anchor = 0, groundH = 0;
+    let W = 0, H = 0, dpr = 1, bh = 30, gh = 20, floor = 0, anchor = 0;
     let raf = 0, last = 0, alive = true, lay = null, frameMs = 16.7;
     const SP = {}, S = {}, timers = [], seen = [];   /* seen = [time, x, time, x ...]: where the sliding present was drawn on the last few frames */
     const later = (fn, ms) => { const id = setTimeout(() => { const i = timers.indexOf(id); if (i >= 0) timers.splice(i, 1); if (alive) fn(); }, ms); timers.push(id); };
@@ -1192,13 +1080,7 @@
       W = w; H = h; dpr = d;
       cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
       bh = clamp(Math.round(H / 9.5), 22, 58);
-      const u = bh * 1.25;
       gh = Math.max(bh * .7, H * .075); floor = H - gh * .5; anchor = floor * .56;
-      const sky = document.createElement('canvas'); sky.width = cv.width; sky.height = cv.height;
-      const g = sky.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); paintBg(g, W, H, gh, u, 21, 'sky'); SP.sky = sky;
-      /* the hills and snow slide down out of view as the tower grows */
-      groundH = Math.min(H, Math.ceil(gh + u * 2.9));
-      SP.ground = sprite(W, groundH, dpr, c => paintBg(c, W, H, gh, u, 21, 'ground'), 0, groundH - H);
       buildText();
       if (S.blocks) S.cam = Math.max(0, S.blocks.length * bh - anchor);
     }
@@ -1288,11 +1170,12 @@
     /* a present is always drawn at exactly the place the game has it: x and width are never scaled */
     function slab(g, b, x, y, w) { drawSlab(g, x, y, w, bh, GIFTS[b.v], b.flash || 0, b.rc == null ? null : x + (b.rc - b.x) * W, b.rc == null ? 0 : b.rk * bh); }
     function draw() {
-      if (!W || !SP.sky) return;
+      if (!W || !SP.perfect) return;
       const g = ctx, cam = S.cam, bl = S.blocks, n = bl.length;
-      g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.drawImage(SP.sky, 0, 0);
+      g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.clearRect(0, 0, cv.width, cv.height);
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
-      if (cam < groundH) g.drawImage(SP.ground.c, 0, H - groundH + cam, SP.ground.w, SP.ground.h);
+      /* the photograph is the backdrop (CSS); the floor is a quiet band that slides away as the tower grows */
+      if (cam < gh + 2) { g.fillStyle = 'rgba(244,239,228,.08)'; g.fillRect(0, H - gh + cam, W, gh); g.fillStyle = 'rgba(244,239,228,.3)'; g.fillRect(0, H - gh + cam, W, 1); }
       for (let i = Math.max(0, Math.floor((cam - gh) / bh) - 1); i < n; i++) {
         const b = bl[i], y = floor + cam - (i + 1) * bh;
         if (y > H) continue;
@@ -1334,7 +1217,7 @@
       later(() => {
         halt(); draw();
         setLayer(endPanel('Game over', n, n === 1 ? 'present high' : 'presents high', res, n === 0 ? 'Line each present up with the one below.' : 'Your best is ' + best + '.'), true);
-        focusAgain(lay); if (res.isBest) party(stage, 70);
+        focusAgain(lay);
       }, 850);
     }
 
@@ -1397,17 +1280,17 @@
 
   /* ================= the games ================= */
   const GAMES = [
-    { id: 'catch', name: 'Present Catch', icon: 'gift', how: 'Slide the sack to catch every present. Watch out for coal.',
+    { id: 'catch', name: 'Present Catch', icon: 'gift', how: 'Catch the presents. Dodge the brown dud.',
       valid: v => typeof v === 'number' && isFinite(v) && v > 0, better: (a, b) => a > b,
-      short: v => String(v), long: v => String(v), art: artCatch, mount: mountCatch },
-    { id: 'memory', name: 'Memory Match', icon: 'gmcards', how: 'Flip two cards at a time and find all eight pairs.',
+      short: v => String(v), tile: v => String(v), long: v => String(v), mount: mountCatch },
+    { id: 'memory', name: 'Memory Match', icon: 'gmcards', how: 'Flip cards and find all eight pairs.',
       valid: v => !!v && typeof v === 'object' && v.moves > 0 && v.time > 0, better: (a, b) => a.moves < b.moves || (a.moves === b.moves && a.time < b.time),
-      short: v => v.moves + ' moves, ' + clock(v.time), long: v => v.moves + ' moves<i>' + clock(v.time) + '</i>', artHTML: MEM_ART, mount: mountMemory,
+      short: v => v.moves + ' moves, ' + clock(v.time), tile: v => v.moves + '<i>moves</i>' + clock(v.time), long: v => v.moves + ' moves<i>' + clock(v.time) + '</i>', mount: mountMemory,
       boards: [{ key: 'moves', label: 'fewest moves', won: 'Fewest moves yet', val: v => v.moves, fmt: v => v.moves + '<i>moves</i>' },
         { key: 'time', label: 'fastest time', won: 'Fastest time yet', val: v => v.time, fmt: v => clock(v.time) }] },
-    { id: 'stack', name: 'Gift Tower', icon: 'gmstack', how: 'Tap to drop each present and build the tallest tower.',
+    { id: 'stack', name: 'Gift Tower', icon: 'gmstack', how: 'Drop each present. Stack them high.',
       valid: v => typeof v === 'number' && isFinite(v) && v > 0, better: (a, b) => a > b,
-      short: v => String(v), long: v => v + ' high', art: artStack, mount: mountStack }
+      short: v => String(v), tile: v => String(v), long: v => v + ' high', mount: mountStack }
   ];
 
   /* ================= page ================= */
