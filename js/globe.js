@@ -22,12 +22,16 @@
   /* The real city for each stop, in the same order as STOPS in tracker.js: [latitude, longitude].
      (Kept here, not in tracker.js, because the watch app copies the STOPS list from that file.) */
   const COORDS = [
-    [1.99, -157.47], [-36.85, 174.76], [-18.14, 178.44], [-33.87, 151.21], [-27.47, 153.03], [35.68, 139.69], [39.90, 116.41], [13.76, 100.50],
-    [23.81, 90.41], [28.61, 77.21], [25.20, 55.27], [55.76, 37.62], [30.04, 31.24], [48.86, 2.35], [51.51, -0.13], [37.74, -25.67],
-    [-22.91, -43.17], [44.65, -63.57], [40.71, -74.01], [41.88, -87.63], [39.74, -104.99], [34.05, -118.24], [61.22, -149.90], [21.31, -157.86], [0.19, -176.48]
+    [1.99, -157.47], [-36.85, 174.76], [-18.14, 178.44], [-33.87, 151.21], [13.44, 144.79], [35.68, 139.69], [39.90, 116.41], [13.76, 100.50],
+    [23.81, 90.41], [28.61, 77.21], [24.86, 67.01], [25.20, 55.27], [24.71, 46.68], [30.04, 31.24], [41.90, 12.50], [51.51, -0.13],
+    [37.74, -25.67], [-3.85, -32.42], [-22.91, -43.17], [10.48, -66.90], [40.71, -74.01], [41.88, -87.63], [39.74, -104.99], [34.05, -118.24],
+    [61.22, -149.90], [21.31, -157.86], [-14.28, -170.70], [0.19, -176.48]
   ];
-  const LAUNCH = 40 * 6e4;                       /* he lifts off from the pole this long before the first stop */
-  const HOME = 60 * 6e4;                         /* and takes this long to fly home after the last one (tracker.js calls it "after" an hour later) */
+  /* Kiritimati, Auckland, Fiji (Suva), Sydney, Guam, Tokyo, Beijing, Bangkok, Dhaka, Delhi, Karachi, Dubai, Riyadh, Cairo, Rome, London,
+     the Azores (Ponta Delgada), Fernando de Noronha, Rio, Caracas, New York, Chicago, Denver, Los Angeles, Anchorage, Honolulu, Pago Pago, Baker Island.
+     Each city really is on that clock offset on December 24. They were picked so that each hour he flies about the same distance. */
+  let LAUNCH = 150 * 6e4;                        /* he lifts off from the pole this long before the first stop (tracker.js sets both, in mount) */
+  let HOME = 150 * 6e4;                          /* and takes this long to fly home after the last one (tracker.js calls it "after" when it is over) */
   const STEP = 120e3;                            /* the route is also stored as a table, one point every 2 minutes */
 
   /* latitude and longitude (degrees) to a point on a ball of radius 1. The north pole is +y, longitude 0 is +x, and
@@ -351,11 +355,13 @@
 
   /* ============================== 5. mount: build everything, run it, take it all down ============================== */
 
-  /* ctx: { stops, arrival(off) -> Date, state(date), span(ms), eve, close(), grownup(), model (file name of the 3D sleigh), base (folder for the pictures), v ('?v=..'), progress(0..1), fail(note) } */
+  /* ctx: { stops, launch (ms), home (ms), arrival(off) -> Date, state(date), span(ms), eve, close(), grownup(), model (file name of the 3D sleigh), base (folder for the pictures), v ('?v=..'), progress(0..1), fail(note) } */
   function mount(host, ctx) {
     return new Promise((resolve, reject) => {
       const stops = ctx.stops, n = stops.length;
       if (COORDS.length !== n) return reject(new Error('stops changed'));
+      if (ctx.launch > 0) LAUNCH = ctx.launch;
+      if (ctx.home > 0) HOME = ctx.home;
       const route = buildRoute(stops, ctx.arrival), names = stops.map(s => s[0]);
       const homeOff = -new Date(route.tFirst).getTimezoneOffset() / 60, homeT = ctx.arrival(homeOff).getTime();
       const homePos = route.at(homeT, [0, 0, 0]), homeIdx = stops.findIndex(s => s[1] === homeOff);
@@ -459,7 +465,7 @@
           const m = new T.Mesh(g, mat(RIB_VS, RIB_FS, ru, { side: T.DoubleSide })); m.frustumCulled = false; m.renderOrder = 3; scene.add(m);
         }
 
-        /* the dots: 25 stops, your city, the pole */
+        /* the dots: every stop, your city, the pole */
         const du = { uPx: U.px, uNow: { value: -1 }, uCur: { value: -1 }, uSel: { value: -1 }, uTime: U.time };
         {
           const m = n + 2, pos = new Float32Array(m * 3), kind = new Float32Array(m), at = new Float32Array(m), id = new Float32Array(m);
@@ -967,6 +973,7 @@
     .gl-bottom{position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:0 calc(env(safe-area-inset-right) + 16px) calc(env(safe-area-inset-bottom) + 8px) calc(env(safe-area-inset-left) + 16px);max-width:640px;margin:0 auto;isolation:isolate;pointer-events:none}
     .gl-bottom>*{pointer-events:auto}
     .gl-bottom::before{content:"";position:absolute;left:-60px;right:-60px;bottom:0;top:-34px;background:linear-gradient(180deg,rgba(2,5,15,0),rgba(2,5,15,.8) 46%);z-index:-1;pointer-events:none}
+    .gl-name.long{font-size:clamp(25px,7.2vw,34px)}
     .gl-name{text-align:center;font-family:var(--display);font-weight:600;font-size:clamp(32px,9.4vw,44px);line-height:1.2;padding:0 2px 2px;color:#fff6dc;text-shadow:0 0 24px rgba(255,205,110,.45),0 2px 6px rgba(0,0,0,.85);min-height:1.2em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .gl-chips{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;min-height:30px}
     .gl-chip{display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 13px 0 10px;border-radius:15px;font-weight:700;font-size:14px;color:#ffe9b0;border:1.5px solid rgba(233,196,106,.75);background:rgba(8,16,40,.6);white-space:nowrap}
@@ -1199,7 +1206,7 @@
         const i = Math.max(0, idx), here = i !== homeIdx && Tm - route.stopT[i] < 4 * 6e4;     /* never "he is here now" for your own zone */
         if (here) { head = names[i]; ic = 'gift'; txt = 'Now'; } else { head = names[i + 1]; txt = etaFor(i + 1, route.stopT[i + 1] - Tm); }
       }
-      set('glHead', head); seticon('glNextIc', ic); set('glNextT', txt);
+      set('glHead', head); const hd = $('#glHead'); if (hd) hd.classList.toggle('long', head.length > 14); seticon('glNextIc', ic); set('glNextT', txt);
       /* your city: a rough idea of how far, then one calm line once he has been through */
       const yo = $('#glYou'), chip = st.homeChip || ''; yo.hidden = !chip;
       if (chip) { set('glYouT', chip); seticon('glYouIc', st.lvl >= 7 ? 'star' : 'home'); }

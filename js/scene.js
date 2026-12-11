@@ -1,6 +1,7 @@
 /* Under the Tree — background photo, snow, the Santa chase and particle effects.
    One real photo, one snow canvas, one effects canvas. Nothing follows the mouse.
-   Santa only appears when his button is pressed. While he is out, nothing behind him can be tapped. */
+   Santa only appears when his button is pressed. While he is out, nothing behind him can be tapped.
+   While he is out he is drawn in pixel art from the CC0 pack in assets/games/pixel/ (Holiday Expansion Set by ZomBCool). */
 (function () {
   'use strict';
   const A = window.App, $ = A.$, rand = A.rand, pick = A.pick;
@@ -40,6 +41,9 @@
     #scene .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(4,9,22,.68) 0%,rgba(4,9,22,.36) 34%,rgba(4,9,22,.42) 66%,rgba(4,9,22,.8) 100%)}
     #bzSnow{position:fixed;inset:0;width:100%;height:100%;z-index:30;pointer-events:none}
     .hang{rotate:var(--bzlean,0deg)}
+    #santa.px svg{visibility:hidden}
+    #santaPix{position:fixed;left:0;top:0;z-index:21;pointer-events:none;image-rendering:crisp-edges;image-rendering:pixelated}
+    #chase .chasePix{display:block;flex:none;image-rendering:crisp-edges;image-rendering:pixelated}
     #santaShield{position:fixed;inset:0;z-index:19;display:none;touch-action:none;background:rgba(4,9,22,.45)}
     #santaShield.on{display:block}
     #chase{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 60px);transform:translate(-50%,-14px);z-index:85;display:flex;align-items:center;gap:10px;height:44px;padding:0 6px 0 14px;border-radius:999px;
@@ -100,9 +104,8 @@
   const bc = $('#back'), bx = bc.getContext('2d'), fc = $('#front'), fx = fc.getContext('2d');
   let flakes = [], parts = [], blizzardUntil = 0, frontDirty = false;
   const CONF = ['#e9c46a', '#ff4d5e', '#59e0a0', '#f7e3a1', '#ffffff', '#d7263d'];
-  const WRAPS = [['#d7263d', '#a3162a', '#f7e3a1'], ['#1f9d6b', '#147150', '#f7e3a1'], ['#24407a', '#16295a', '#f7e3a1'], ['#f2ead8', '#cdbf9e', '#d7263d'], ['#f7e3a1', '#d9b65a', '#d7263d']];
   const mkFlake = () => { const z = Math.random(); return { x: Math.random() * W, y: Math.random() * H, r: .5 + z * 2, s: .25 + z * .95, ph: Math.random() * 6.28, o: .35 + z * .55 }; };
-  function resize() { W = innerWidth; H = innerHeight; bc.width = fc.width = W; bc.height = fc.height = H; flakes = Array.from({ length: Math.round(W / (LOW ? 26 : 11)) }, mkFlake); }
+  function resize() { W = innerWidth; H = innerHeight; bc.width = fc.width = W; bc.height = fc.height = H; flakes = Array.from({ length: Math.round(W / (LOW ? 26 : 11)) }, mkFlake); if (PX.c) pxSize(); }
   /* A blizzard you turn on and off. Snow is blown across the screen in gusting bands, near flakes are big and soft and far ones
      small and sharp, thick fog drifts past in two layers (made from smooth noise, not gradients), the edges white out, and the
      hanging ornaments lean with every gust. It builds up over a couple of seconds and fades when it is turned off.
@@ -189,36 +192,11 @@
     text(x, y, str, color) { parts.push({ k: 't', x, y, vx: 0, vy: -1.5, str, c: color || '#fff', life: 1, dec: .018 }); },
     blizzard
   };
-  /* a wrapped present: box, lid, ribbon and a bow */
-  function drawGift(g, s, w) {
-    const h = s * .86;
-    g.fillStyle = w[0]; g.fillRect(-s / 2, -h / 2 + s * .14, s, h - s * .14);
-    g.fillStyle = w[1]; g.fillRect(s * .18, -h / 2 + s * .14, s * .32, h - s * .14);
-    g.fillStyle = w[2]; g.fillRect(-s * .1, -h / 2 + s * .14, s * .2, h - s * .14);
-    g.fillStyle = w[0]; g.fillRect(-s * .56, -h / 2, s * 1.12, s * .22);
-    g.fillStyle = w[1]; g.fillRect(-s * .56, -h / 2 + s * .17, s * 1.12, s * .05);
-    g.fillStyle = w[2]; g.fillRect(-s * .1, -h / 2, s * .2, s * .22);
-    g.beginPath(); g.ellipse(-s * .2, -h / 2 - s * .1, s * .2, s * .12, -.5, 0, 6.283); g.ellipse(s * .2, -h / 2 - s * .1, s * .2, s * .12, .5, 0, 6.283); g.fill();
-    g.fillStyle = w[1]; g.beginPath(); g.arc(0, -h / 2 - s * .04, s * .08, 0, 6.283); g.fill();
-  }
-  function throwGifts(x, y, n) {
-    for (let i = 0; i < n; i++) parts.push({ k: 'g', x: x + rand(-18, 18), y: y + rand(-6, 10), vx: rand(-6.5, 6.5), vy: rand(-11, -5), r: rand(-.5, .5), vr: rand(-.14, .14), s: rand(20, 32) * (W < 600 ? .85 : 1), w: pick(WRAPS), bounced: false });
-  }
   function stepParts() {
     if (!parts.length) { if (frontDirty) { fx.clearRect(0, 0, W, H); frontDirty = false; } return; }
     fx.clearRect(0, 0, W, H); frontDirty = true;
-    const floor = H - 22;
     for (let i = parts.length - 1; i >= 0; i--) {
       const p = parts[i];
-      if (p.k === 'g') {
-        p.vy += .34; p.vx *= .995; p.x += p.vx; p.y += p.vy; p.r += p.vr;
-        if (p.x < 14 || p.x > W - 14) { p.vx *= -.7; p.x = Math.max(14, Math.min(W - 14, p.x)); }
-        if (p.y > floor) {
-          if (!p.bounced && p.vy > 3) { p.bounced = true; p.y = floor; p.vy *= -.42; p.vx *= .7; p.vr *= .5; }
-          else { fxApi.confetti(p.x, floor, 10); fxApi.puff(p.x, floor); parts.splice(i, 1); continue; }
-        }
-        fx.save(); fx.translate(p.x, p.y); fx.rotate(p.r); drawGift(fx, p.s, p.w); fx.restore(); continue;
-      }
       p.life -= p.dec; if (p.life <= 0) { parts.splice(i, 1); continue; }
       p.x += p.vx; p.y += p.vy;
       if (p.k === 'c') { p.vy += .22; p.vx *= .99; p.r += p.vr; fx.save(); fx.globalAlpha = Math.min(1, p.life * 1.6); fx.translate(p.x, p.y); fx.rotate(p.r); fx.fillStyle = p.c; fx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); fx.restore(); }
@@ -227,6 +205,126 @@
       else { p.vy += .012; fx.globalAlpha = p.life; fx.fillStyle = p.c; fx.beginPath(); fx.arc(p.x, p.y, p.s * p.life, 0, 6.283); fx.fill(); }
     }
     fx.globalAlpha = 1;
+  }
+
+  /* ---------- Tap Santa in pixel art ----------
+     The sleigh, the sparkles in its wake, the presents that fly out when you hit him, the smoke when he blinks away and the score
+     popups are all drawn from the CC0 pixel pack on one canvas above the page. Everything sits on a grid of whole device pixels:
+     one art pixel is kd device pixels, and nothing is ever drawn between two of them. */
+  const PX = { im: null, busy: false, c: null, g: null, d: 1, kd: 4, fx: [], words: {}, last: 0, nextSpark: 0, dirty: false, ink: false };
+  const PR = (x, y, w, h) => [x, y, w, h];
+  const PSPR = {
+    sleigh: [28, 60].reduce((a, y) => a.concat([0, 1, 2, 3].map(i => PR(64 + 48 * i, y, 48, 20))), []),      /* Santa's sleigh and Rudolph, 8 frames of 48 x 20 */
+    gift: [0, 1, 2, 3, 4, 5, 6].map(i => PR(67 + 16 * i, 4, 10, 12)),
+    spark: [PR(264, 64, 8, 8), PR(256, 72, 8, 8), PR(264, 72, 8, 8), PR(264, 88, 8, 8), PR(264, 80, 8, 8), PR(264, 96, 8, 8)],
+    smoke: [0, 16, 32, 48, 64].map(x => PR(x, 80, 16, 16))
+  };
+  /* a tiny 5 x 7 pixel font for the score popups: digits, + and x, made of flat squares */
+  const PFONT = {
+    '0': ['.XXX.', 'X...X', 'X..XX', 'X.X.X', 'XX..X', 'X...X', '.XXX.'], '1': ['..X..', '.XX..', '..X..', '..X..', '..X..', '..X..', '.XXX.'],
+    '2': ['.XXX.', 'X...X', '....X', '...X.', '..X..', '.X...', 'XXXXX'], '3': ['.XXX.', 'X...X', '....X', '..XX.', '....X', 'X...X', '.XXX.'],
+    '4': ['...X.', '..XX.', '.X.X.', 'X..X.', 'XXXXX', '...X.', '...X.'], '5': ['XXXXX', 'X....', 'XXXX.', '....X', '....X', 'X...X', '.XXX.'],
+    '6': ['..XX.', '.X...', 'X....', 'XXXX.', 'X...X', 'X...X', '.XXX.'], '7': ['XXXXX', '....X', '...X.', '..X..', '.X...', '.X...', '.X...'],
+    '8': ['.XXX.', 'X...X', 'X...X', '.XXX.', 'X...X', 'X...X', '.XXX.'], '9': ['.XXX.', 'X...X', 'X...X', '.XXXX', '....X', '...X.', '.XX..'],
+    '+': ['.....', '..X..', '..X..', 'XXXXX', '..X..', '..X..', '.....'], 'x': ['.....', '.....', 'X...X', '.X.X.', '..X..', '.X.X.', 'X...X']
+  };
+  function pxWord(str, fill) {
+    const key = str + fill; if (PX.words[key]) return PX.words[key];
+    const cv = document.createElement('canvas'); cv.width = str.length * 6 + 1; cv.height = 9;
+    const g = cv.getContext('2d');
+    [0, 1].forEach(pass => {
+      g.fillStyle = pass ? fill : '#181425';
+      for (let i = 0; i < str.length; i++) PFONT[str[i]].forEach((row, y) => {
+        for (let x = 0; x < 5; x++) {
+          if (row[x] !== 'X') continue;
+          const px = 1 + i * 6 + x, py = 1 + y;
+          if (pass) g.fillRect(px, py, 1, 1); else for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) g.fillRect(px + dx, py + dy, 1, 1);
+        }
+      });
+    });
+    return (PX.words[key] = cv);
+  }
+  function pxLoad() {
+    if (PX.im !== null || PX.busy) return;
+    PX.busy = true;
+    const i = new Image();
+    i.onload = () => { PX.im = i; paintChaseIcon(); if (S) el.classList.add('px'); };
+    i.onerror = () => { PX.im = false; };
+    i.src = 'assets/games/pixel/sprite_sheet.png';
+  }
+  /* the pixel canvas covers the screen; one art pixel is about 4 css pixels, so the sleigh is as big as the old one was */
+  function pxSize() {
+    if (!PX.c) {
+      const c = document.createElement('canvas'); c.id = 'santaPix'; c.setAttribute('aria-hidden', 'true'); document.body.appendChild(c);
+      PX.c = c; PX.g = c.getContext('2d');
+    }
+    const d = Math.min(4, window.devicePixelRatio || 1), c = PX.c;
+    PX.d = d; c.width = Math.round(W * d); c.height = Math.round(H * d);
+    c.style.width = c.width / d + 'px'; c.style.height = c.height / d + 'px';       /* exactly the bitmap's size, so no pixel is stretched */
+    PX.kd = Math.max(1, Math.round(Math.max(190, Math.min(420, W * .26)) * d / 48));
+    PX.dirty = true;
+  }
+  /* the little present in the score pill, at a whole number of device pixels per art pixel */
+  function paintChaseIcon() {
+    const c = hud && $('.chasePix', hud); if (!c || !PX.im) return;
+    const d = Math.min(4, window.devicePixelRatio || 1), k = Math.max(2, Math.round(2 * d)), r = PSPR.gift[0];
+    c.width = 10 * k; c.height = 12 * k; c.style.width = c.width / d + 'px'; c.style.height = c.height / d + 'px';
+    const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, c.width, c.height); g.drawImage(PX.im, r[0], r[1], r[2], r[3], 0, 0, c.width, c.height);
+  }
+  /* effects, in css pixels: s = a twinkle of the pack's sparks, p = smoke, g = a present, t = a score popup */
+  const pxSpark = (x, y, delay) => { if (PX.fx.length < 70) PX.fx.push({ k: 's', x, y, t0: performance.now() + (delay || 0), life: 420 }); };
+  const pxPoof = (x, y) => { if (PX.fx.length < 70) PX.fx.push({ k: 'p', x, y, t0: performance.now(), life: 500 }); };
+  const pxText = (str, x, y, fill) => { PX.fx.push({ k: 't', str, x, y, fill, t0: performance.now(), life: 1000 }); };
+  /* a little ring of sparks round where you tapped */
+  function pxBurst(x, y) { [[-16, -8], [16, -10], [0, -22], [-24, 8], [22, 6]].forEach((o, i) => pxSpark(x + o[0], y + o[1], i * 40)); }
+  function pxGifts(x, y, n) {
+    for (let i = 0; i < n; i++) PX.fx.push({ k: 'g', x: x + rand(-18, 18), y: y + rand(-6, 10), vx: rand(-390, 390), vy: rand(-660, -300), v: (Math.random() * 7) | 0, t0: performance.now(), bounced: false });
+  }
+  function pxDraw(t) {
+    const c = PX.c, im = PX.im; if (!c) return;
+    const dt = Math.min(.05, (t - (PX.last || t)) / 1000); PX.last = t;
+    if (!S && !PX.fx.length && !PX.dirty && !PX.ink) return;          /* nothing on screen and nothing left to wipe */
+    const g = PX.g, kd = PX.kd, d = PX.d;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); PX.dirty = false; PX.ink = !!S || PX.fx.length > 0;
+    if (!im) return;
+    g.imageSmoothingEnabled = false;
+    const blit = (r, ax, ay, flip) => {
+      if (flip) { g.save(); g.translate((ax + r[2]) * kd, ay * kd); g.scale(-1, 1); g.drawImage(im, r[0], r[1], r[2], r[3], 0, 0, r[2] * kd, r[3] * kd); g.restore(); }
+      else g.drawImage(im, r[0], r[1], r[2], r[3], ax * kd, ay * kd, r[2] * kd, r[3] * kd);
+    };
+    const at = (r, x, y, flip) => blit(r, Math.round(x * d / kd - r[2] / 2), Math.round(y * d / kd - r[3] / 2), flip);
+    const fl = PX.fx, floor = H - 22, now = performance.now();
+    for (let i = fl.length - 1; i >= 0; i--) {
+      const f = fl[i];
+      if (f.k === 'g') {
+        /* a present thrown up: gravity, one bounce, then it bursts into sparks where it lands */
+        f.vy += 1224 * dt; f.x += f.vx * dt; f.y += f.vy * dt;
+        if (f.x < 14 || f.x > W - 14) { f.vx *= -.7; f.x = Math.max(14, Math.min(W - 14, f.x)); }
+        if (f.y > floor) {
+          if (!f.bounced && f.vy > 180) { f.bounced = true; f.y = floor; f.vy *= -.42; f.vx *= .7; }
+          else { pxSpark(f.x, floor - 8); pxSpark(f.x - 12, floor - 14, 50); pxSpark(f.x + 12, floor - 14, 90); fl.splice(i, 1); continue; }
+        }
+      } else if (now - f.t0 > f.life) { fl.splice(i, 1); continue; }
+    }
+    /* behind the sleigh: sparkles and smoke */
+    for (let i = 0; i < fl.length; i++) {
+      const f = fl[i], age = now - f.t0; if (age < 0) continue;
+      if (f.k === 's') at(PSPR.spark[Math.min(5, Math.floor(age / 70))], f.x, f.y);
+      else if (f.k === 'p') at(PSPR.smoke[Math.min(4, Math.floor(age / 100))], f.x, f.y - age * .02);
+    }
+    if (S && S.alpha > 0 && (S.alpha >= .98 || Math.floor(t / 55) % 2)) {
+      /* he blinks in and out in whole flickers, never a smooth fade */
+      blit(PSPR.sleigh[Math.floor(t / 100) % 8], Math.round(S.x * d / kd - 24), Math.round(S.yb * d / kd - 10), S.faceT < 0);
+    }
+    for (let i = 0; i < fl.length; i++) {
+      const f = fl[i], age = now - f.t0; if (age < 0) continue;
+      if (f.k === 'g') at(PSPR.gift[f.v], f.x, f.y, Math.floor(age / 110) % 2 === 1);
+      else if (f.k === 't') {
+        if (age > 700 && Math.floor(age / 50) % 2) continue;
+        const cv = pxWord(f.str, f.fill), ax = Math.round(f.x * d / kd - cv.width / 2), ay = Math.round(f.y * d / kd - cv.height / 2) - Math.floor(age / 50);
+        g.drawImage(cv, 0, 0, cv.width, cv.height, ax * kd, ay * kd, cv.width * kd, cv.height * kd);
+      }
+    }
   }
 
   /* ---------- santa ----------
@@ -240,11 +338,12 @@
   function ensureUi() {
     if (hud) return;
     shield = document.createElement('div'); shield.id = 'santaShield'; document.body.appendChild(shield);
-    shield.addEventListener('pointerdown', e => { e.preventDefault(); if (S && S.mode === 'fly') fxApi.puff(e.clientX, e.clientY); });
+    shield.addEventListener('pointerdown', e => { e.preventDefault(); if (S && S.mode === 'fly') pxPoof(e.clientX, e.clientY); });
     hud = document.createElement('div'); hud.id = 'chase';
-    hud.innerHTML = A.icon('gift', 20) + '<b>0</b><small>Tap Santa</small><button id="chaseDone">Done</button><i></i>';
+    hud.innerHTML = '<canvas class="chasePix" width="10" height="12" aria-hidden="true"></canvas><b>0</b><small>Tap Santa</small><button id="chaseDone">Done</button><i></i>';
     document.body.appendChild(hud);
     $('#chaseDone', hud).onclick = () => { if (S && S.mode === 'fly') S.until = 0; };
+    pxLoad(); paintChaseIcon();
   }
   /* pick what he does next, never the same thing twice in a row */
   function nextMove(t, first) {
@@ -255,14 +354,17 @@
   function launch() {
     if (S || performance.now() < coolUntil) return false;
     ensureUi(); if (board) { const bd = board; board = null; bd.close(); }
+    pxSize(); pxLoad();
+    /* the sleigh is 48 x 20 art pixels; this element is only the part you tap, it sits exactly over the picture */
+    const w = 48 * PX.kd / PX.d, h = 20 * PX.kd / PX.d, now = performance.now(), side = (Math.random() * 3) | 0;
+    el.style.width = w + 'px'; el.style.height = h + 'px'; el.classList.toggle('px', !!PX.im);
     el.style.display = 'block'; el.style.opacity = 1; el.style.pointerEvents = '';
-    const w = el.offsetWidth || 300, h = w * 124 / 470, now = performance.now(), side = (Math.random() * 3) | 0;
     const base = Math.max(300, Math.min(600, (W + H) * .27));
     /* in from the left, the right or the top, at a random spot and angle */
     const x = side === 0 ? -w * .6 : side === 1 ? W + w * .6 : W * rand(.25, .75), y = side === 2 ? -h : H * rand(.22, .6);
     const th = side === 0 ? rand(-.5, .5) : side === 1 ? Math.PI + rand(-.5, .5) : Math.PI / 2 + rand(-.7, .7), f = Math.cos(th) >= 0 ? 1 : -1;
     S = { mode: 'fly', w, h, x, y, th, om: 0, omT: 0, nextWander: 0, base, v: base, mul: 1, boost: 0, face: f, faceT: f, rot: 0, until: now + GAME_MS, count: 0, hits: 0, last: 0,
-      evadeUntil: 0, evadeDir: 1, exitDir: 1, move: '', moveUntil: 0, zig: 1, fade: 0, wait: 0, alpha: 1, combo: 0, lastHit: 0, bestCombo: 0, gold: 0 };
+      evadeUntil: 0, evadeDir: 1, exitDir: 1, move: '', moveUntil: 0, zig: 1, fade: 0, wait: 0, alpha: 1, combo: 0, lastHit: 0, bestCombo: 0, gold: 0, yb: y };
     nextMove(now, true);
     shield.classList.add('on'); hud.classList.add('on'); hud.classList.remove('gold'); $('b', hud).textContent = '0'; $('small', hud).textContent = 'Tap Santa';
     return true;
@@ -276,10 +378,10 @@
     S.hits++; S.count += n; S.v = Math.min(S.v * 1.06, S.base * 1.6); S.boost = .6;
     const dC = wrap(Math.atan2(H * .45 - S.y, W * .5 - S.x) - S.th), edge = S.x < W * .3 || S.x > W * .7 || S.y < H * .3 || S.y > H * .68;
     S.evadeUntil = now + 420; S.evadeDir = edge ? (dC >= 0 ? 1 : -1) : (Math.random() < .5 ? -1 : 1);
-    throwGifts(S.x, S.y + S.h * .1, Math.min(6, 2 + S.combo));
-    fxApi.text(e.clientX, e.clientY - 26, '+' + n, '#ffe28a');
-    if (S.combo > 1) fxApi.text(e.clientX, e.clientY - 58, 'x' + S.combo, '#ffffff');
-    fxApi.confetti(e.clientX, e.clientY, 8);
+    pxGifts(S.x, S.y + S.h * .1, Math.min(6, 2 + S.combo));
+    pxText('+' + n, e.clientX, e.clientY - 34, '#feae34');
+    if (S.combo > 1) pxText('x' + S.combo, e.clientX, e.clientY - 72, '#ffffff');
+    pxBurst(e.clientX, e.clientY);
     /* sometimes he has had enough of that spot and pops up somewhere else */
     if (S.move !== 'blink' && Math.random() < .3) { S.move = 'blink'; S.fade = -1; S.moveUntil = Infinity; }
     $('b', hud).textContent = S.count; $('small', hud).textContent = gold ? 'double!' : 'presents'; hud.classList.remove('bump'); void hud.offsetWidth; hud.classList.add('bump');
@@ -326,12 +428,12 @@
           if (S.fade < 0) {
             S.alpha -= dt / .14;
             if (S.alpha <= 0) {
-              S.alpha = 0; fxApi.puff(S.x, S.y);
+              S.alpha = 0; pxPoof(S.x, S.y);
               S.x = rand(mx + 20, Math.max(mx + 30, W - mx - 20)); S.y = rand(top, Math.max(top + 10, bot));
               S.th = Math.atan2(H * .45 - S.y, W * .5 - S.x) + rand(-1, 1); S.om = 0; S.face = S.faceT = Math.cos(S.th) >= 0 ? 1 : -1; S.fade = 1; S.wait = t + 260;
             }
           } else if (t > S.wait) {
-            if (S.alpha === 0) fxApi.puff(S.x, S.y);
+            if (S.alpha === 0) pxPoof(S.x, S.y);
             S.alpha += dt / .16 + .001;
             if (S.alpha >= 1) { S.alpha = 1; nextMove(t); }
           }
@@ -355,13 +457,15 @@
     const sp = S.alpha <= 0 ? 0 : S.v * S.mul * (1 + S.boost), cs = Math.cos(S.th), sn = Math.sin(S.th);
     S.x += cs * sp * dt; S.y += sn * sp * dt;
     if (cs > .14) S.faceT = 1; else if (cs < -.14) S.faceT = -1;
-    S.face += (S.faceT - S.face) * Math.min(1, dt * 13);
-    const pitch = Math.max(-30, Math.min(30, Math.atan2(sn, Math.abs(cs) + .3) * 57.3 * .8)); S.rot += (pitch - S.rot) * Math.min(1, dt * 6);
-    if (S.mode === 'exit' && (S.x < -S.w * .7 || S.x > W + S.w * .7 || S.y < -S.h * 1.5 || S.y > H + S.h * 1.5)) { S = null; el.style.display = 'none'; return; }
-    const f = Math.abs(S.face) < .08 ? (S.face < 0 ? -.08 : .08) : S.face, yb = S.y + Math.sin(t / 380) * 5;
-    el.style.transform = 'translate3d(' + (S.x - S.w / 2).toFixed(1) + 'px,' + (yb - S.h / 2).toFixed(1) + 'px,0) scaleX(' + f.toFixed(3) + ') rotate(' + (S.rot * Math.abs(f)).toFixed(2) + 'deg)';
-    el.style.opacity = S.alpha.toFixed(2); el.style.pointerEvents = S.alpha < .5 ? 'none' : '';
-    if (!LOW && S.alpha > .6) { const rx = S.x - S.faceT * S.w * .46, ry = yb + S.h * .28; fxApi.sparkle(rx + rand(-4, 4), ry + rand(-7, 7)); fxApi.sparkle(rx + rand(-10, 10), ry + rand(-10, 10)); }
+    S.face = S.faceT;
+    if (S.mode === 'exit' && (S.x < -S.w * .7 || S.x > W + S.w * .7 || S.y < -S.h * 1.5 || S.y > H + S.h * 1.5)) { S = null; el.style.display = 'none'; el.classList.remove('px'); return; }
+    S.yb = S.y + Math.sin(t / 380) * 5;
+    /* the sleigh and the part you tap both sit on the pixel grid: whole art pixels, no turning, no stretching */
+    const kd = PX.kd, d = PX.d, ax = Math.round(S.x * d / kd - 24), ay = Math.round(S.yb * d / kd - 10);
+    el.style.transform = 'translate3d(' + (ax * kd / d) + 'px,' + (ay * kd / d) + 'px,0)';
+    el.style.pointerEvents = S.alpha < .5 ? 'none' : '';
+    /* a trail of the pack's sparkles, dropped behind the sleigh and left where they are */
+    if (!LOW && S.alpha > .6 && t > PX.nextSpark) { PX.nextSpark = t + 55; pxSpark(S.x - S.faceT * S.w * .46 + rand(-8, 8), S.yb + S.h * .22 + rand(-10, 10)); }
   }
   el.addEventListener('pointerdown', e => { e.preventDefault(); hit(e); });
 
@@ -371,7 +475,7 @@
     requestAnimationFrame(frame);
     if (lastT) { const dt = t - lastT; if (dt < 250) { fAcc += dt; if (++fN === 90) { if (!LOW && fAcc / fN > 25) { LOW = true; document.body.classList.add('low'); flakes = flakes.filter((q, i) => i % 2 === 0); } fN = 0; fAcc = 0; } } }
     lastT = t;
-    stepSanta(t); stepParts();
+    stepSanta(t); stepParts(); pxDraw(t);
     odd = !odd; if (LOW && odd) return;
     const bl = t < blizzardUntil, wind = Math.sin(t / 6000) * .45 + (bl ? 2.8 : 0), sp = (bl ? 2.4 : 1) * (LOW ? 2 : 1);
     bx.clearRect(0, 0, W, H); bx.fillStyle = '#fff';
@@ -386,7 +490,7 @@
 
   A.scene = {
     start() {
-      buildSanta(); resize();
+      buildSanta(); resize(); pxLoad();
       paintBg(A.store.raw.get('bg', 'trees'));
       if (LOW) document.body.classList.add('low');
       requestAnimationFrame(frame);
@@ -401,5 +505,5 @@
     blizzardOn: () => !!(bz && bz.on),
     blizzardStop: bzStop
   };
-  if (A.qs.has('debug')) window.__dbg = { launch, frame, hit: () => hit({ clientX: S ? S.x : 100, clientY: S ? S.y : 100 }), end: () => { if (S) S.until = 0; }, state: () => S && { mode: S.mode, move: S.move, x: S.x | 0, y: S.y | 0, count: S.count, combo: S.combo, alpha: +S.alpha.toFixed(2), v: S.v | 0, face: +S.face.toFixed(2) }, shield: () => !!(shield && shield.classList.contains('on')), cooling: () => performance.now() < coolUntil };
+  if (A.qs.has('debug')) window.__dbg = { launch, frame, px: PX, hit: () => hit({ clientX: S ? S.x : 100, clientY: S ? S.y : 100 }), end: () => { if (S) S.until = 0; }, state: () => S && { mode: S.mode, move: S.move, x: S.x | 0, y: S.y | 0, count: S.count, combo: S.combo, alpha: +S.alpha.toFixed(2), v: S.v | 0, face: +S.face.toFixed(2) }, shield: () => !!(shield && shield.classList.contains('on')), cooling: () => performance.now() < coolUntil };
 })();

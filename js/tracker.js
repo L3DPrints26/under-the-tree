@@ -13,10 +13,14 @@
   /* a place in each time zone and its December clock offset from UTC, east to west.
      The watch app copies this list (scripts/gen-data.js), so keep it a plain list. */
   const STOPS = [
-    ['Kiritimati', 14], ['Auckland', 13], ['Fiji', 12], ['Sydney', 11], ['Brisbane', 10], ['Tokyo', 9], ['Beijing', 8], ['Bangkok', 7],
-    ['Dhaka', 6], ['Delhi', 5.5], ['Dubai', 4], ['Moscow', 3], ['Cairo', 2], ['Paris', 1], ['London', 0], ['the Azores', -1],
-    ['Rio de Janeiro', -3], ['Halifax', -4], ['New York', -5], ['Chicago', -6], ['Denver', -7], ['Los Angeles', -8], ['Anchorage', -9], ['Honolulu', -10], ['Baker Island', -12]
+    ['Kiritimati', 14], ['Auckland', 13], ['Fiji', 12], ['Sydney', 11], ['Guam', 10], ['Tokyo', 9], ['Beijing', 8], ['Bangkok', 7],
+    ['Dhaka', 6], ['Delhi', 5.5], ['Karachi', 5], ['Dubai', 4], ['Riyadh', 3], ['Cairo', 2], ['Rome', 1], ['London', 0],
+    ['the Azores', -1], ['Fernando de Noronha', -2], ['Rio de Janeiro', -3], ['Caracas', -4], ['New York', -5], ['Chicago', -6], ['Denver', -7], ['Los Angeles', -8],
+    ['Anchorage', -9], ['Honolulu', -10], ['Pago Pago', -11], ['Baker Island', -12]
   ];
+  /* One stop in every whole hour of the clock (and Delhi at half past), so he reaches a new place each hour. The cities are picked so the
+     flight is smooth: each hour he covers roughly the same distance, and the path does not zigzag. The exact places are in js/globe.js. */
+  const LAUNCH = 150 * 6e4, HOME = 150 * 6e4;     /* he leaves the North Pole this long before the first stop, and needs this long to get home after the last */
   /* the hour (local time, on the 24th) when he reaches a place: 23 = 11 pm. A grown-up can change it, 20 (8 pm) to 27 (3 am the next morning),
      in half hours, kept on this device only. With nothing saved it is 11 pm, as always. */
   const ARR_KEY = 'tkArr';
@@ -96,24 +100,32 @@
   const span = ms => { const m = Math.max(0, Math.round(ms / 6e4)), h = Math.floor(m / 60), d = Math.floor(h / 24); return d >= 2 ? d + ' days' : h ? h + ' hr ' + (m % 60) + ' min' : m + ' min'; };
 
   /* where he is right now (or at a made-up moment, for the practice flight) */
+  /* this device's clock offset on Christmas Eve itself. (Not "right now": in July a city on summer time is an hour off from December,
+     and a practice flight in the summer would reach it an hour early.) */
+  const eveOffset = () => -new Date(eveYear(), 11, 24, 12).getTimezoneOffset() / 60;
+
   function state(at) {
-    const now = at || A.now(), first = arrival(STOPS[0][1]), last = arrival(STOPS[STOPS.length - 1][1]);
-    const home = arrival(-now.getTimezoneOffset() / 60), out = { home: home, now: now, total: STOPS.length };
+    const now = at || A.now(), first = arrival(STOPS[0][1]), last = arrival(STOPS[STOPS.length - 1][1]), leaves = new Date(first.getTime() - LAUNCH);
+    const hOff = eveOffset(), home = arrival(hOff), out = { home: home, now: now, total: STOPS.length };
     /* how close he is to your city, in calm words. There is no "he is here right now": the moment he reaches your city it says
        he has been through, because he only stops while everyone is asleep. Never an exact count down to your own city. */
-    const hrs = (home - now) / 36e5, hOff = -now.getTimezoneOffset() / 60;
+    const hrs = (home - now) / 36e5;
     let lvl = 7, big = 'Santa has been through your city', small = 'He is quick. He only stops while everyone is asleep.', chip = 'been through your city';
-    if (now < first) { lvl = 0; big = 'Santa is at the North Pole'; small = 'He leaves soon.'; chip = ''; }
+    if (now < leaves) { lvl = 0; big = 'Santa is at the North Pole'; small = 'He leaves soon.'; chip = ''; }
     else if (hrs > 6) { lvl = 1; big = 'Santa is on his way'; small = 'He is still far from your city.'; chip = 'about ' + Math.round(hrs) + ' hours'; }
     else if (hrs > 3) { lvl = 2; big = 'Santa is getting closer to your city'; small = ''; chip = 'about ' + Math.round(hrs) + ' hours'; }
     else if (hrs > 1) { lvl = 3; big = 'Santa is almost to your city'; small = 'Time to get ready for bed.'; chip = 'almost to your city'; }
     else if (hrs > 0) { lvl = 4; big = 'Santa is very close to your city'; small = 'Time for bed.'; chip = 'very close, time for bed'; }
     out.lvl = lvl; out.homeText = big; out.homeSub = small; out.homeChip = chip;
-    if (now < first) return Object.assign(out, { phase: 'before', title: 'At the North Pole', sub: 'He leaves in ' + span(first - now) + '.', done: 0, at: 0 });
-    if (now >= new Date(last.getTime() + 36e5)) return Object.assign(out, { phase: 'after', title: 'Back at the North Pole', sub: 'Every stop is done. See you next year.', done: STOPS.length, at: 1 });
+    const coarse = ms => { const h = ms / 36e5; return h >= 1.5 ? 'about ' + Math.round(h) + ' hours' : h >= 0.75 ? 'about an hour' : 'less than an hour'; };
+    if (now < leaves) return Object.assign(out, { phase: 'before', title: 'At the North Pole', sub: 'He leaves in ' + span(leaves - now) + '.', done: 0, at: 0 });
+    /* up in the air, on the way to the very first stop */
+    if (now < first) return Object.assign(out, { phase: 'before', title: 'Leaving the North Pole', sub: 'First stop: ' + STOPS[0][0] + ', in ' + (STOPS[0][1] === hOff ? coarse(first - now) : span(first - now)), done: 0, at: 0 });
+    if (now >= new Date(last.getTime() + HOME)) return Object.assign(out, { phase: 'after', title: 'Back at the North Pole', sub: 'Every stop is done. See you next year.', done: STOPS.length, at: 1 });
+    /* the last stop is done and he is flying home */
+    if (now >= last) return Object.assign(out, { phase: 'flying', title: 'Heading home', sub: 'Every stop is done.', done: STOPS.length, at: 1 });
     let i = 0; while (i + 1 < STOPS.length && now >= arrival(STOPS[i + 1][1])) i++;
     const next = STOPS[i + 1];
-    const coarse = ms => { const h = ms / 36e5; return h >= 1.5 ? 'about ' + Math.round(h) + ' hours' : h >= 0.75 ? 'about an hour' : 'less than an hour'; };
     out.phase = 'flying'; out.done = i + 1;
     out.title = STOPS[i][1] === hOff && next ? 'On the way to ' + next[0] : 'Over ' + STOPS[i][0];            /* never "over" your own city */
     out.sub = next ? 'Next stop: ' + next[0] + ', in ' + (next[1] === hOff ? coarse(arrival(next[1]) - now) : span(arrival(next[1]) - now)) : 'The last stop of the night.';
@@ -216,7 +228,7 @@
     let stars = '';
     for (let i = 0; i < 26; i++) stars += '<i style="left:' + ((i * 37) % 100) + '%;top:' + ((i * 53) % 62) + '%;opacity:' + (.35 + (i % 5) * .13).toFixed(2) + '"></i>';
     const art = ($('#santa') || {}).innerHTML || '';
-    return '<div class="tk-sky">' + stars + '<div class="tk-earth"></div><div class="tk-track"></div><div class="tk-sled" id="tkSled">' + art + '</div><div class="tk-ends"><span>Pacific</span><span>Hawaii</span></div></div>';
+    return '<div class="tk-sky">' + stars + '<div class="tk-earth"></div><div class="tk-track"></div><div class="tk-sled" id="tkSled">' + art + '</div><div class="tk-ends"><span>' + esc(STOPS[0][0]) + '</span><span>' + esc(STOPS[STOPS.length - 1][0]) + '</span></div></div>';
   }
 
   function sheet() {
@@ -239,7 +251,7 @@
             '<div class="tk-ld-orb"></div><b>Getting the globe ready</b><div class="tk-ld-bar"><i id="tkLdBar"></i></div><span>Earth images: NASA</span></div>';
           const bar = $('#tkLdBar', el), ld = $('#tkLd', el);
           const ctx = {
-            stops: STOPS, arrival, state, span, eve: live(), model: 'santa.glb', base: GBASE, v: VQ,
+            stops: STOPS, arrival, state, span, launch: LAUNCH, home: HOME, eve: live(), model: 'santa.glb', base: GBASE, v: VQ,
             close, grownup: () => { close(); setTimeout(() => timeSheet({ back: true }), 380); }, progress: f => { if (bar) bar.style.width = Math.round(10 + f * 90) + '%'; },
             fail: note => { if (!dead) { drop(); plain(note || 'The 3D globe stopped, so this is the simple view.'); } }
           };
@@ -265,7 +277,7 @@
             let at = null;
             if (sim) {
               const first = arrival(STOPS[0][1]).getTime(), last = arrival(STOPS[STOPS.length - 1][1]).getTime(), p = Math.min(1, (Date.now() - sim) / 45000);
-              at = new Date(first - 3e5 + p * (last - first + 36e5 + 3e5));
+              at = new Date(first - LAUNCH - 3e5 + p * (last - first + LAUNCH + HOME + 6e5));
               if (p >= 1) { sim = 0; setBtn(); }
             }
             const s = state(at), pre = sim ? 'Practice flight. ' : '';

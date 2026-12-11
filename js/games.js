@@ -1,6 +1,6 @@
 /* Under the Tree: mini games: hub, leaderboards, Present Catch, Memory Match, Gift Tower.
-   Present Catch is drawn only with the CC0 pixel pack in assets/games/pixel/ (Holiday Expansion Set by ZomBCool,
-   https://opengameart.org/content/holiday-expansion-set).
+   Present Catch, Memory Match and Gift Tower are drawn only with the CC0 pixel pack in assets/games/pixel/ (Holiday Expansion Set
+   by ZomBCool, https://opengameart.org/content/holiday-expansion-set). Tap Santa (js/scene.js) uses the same pack.
    Scores live in App.store under 'games':
      { catch: { Name: 42 }, memory: { Name: { moves: 18, time: 41 } }, stack: { Name: 17 } }
    Test hooks (still frames, sample scores, nothing is saved):
@@ -160,33 +160,21 @@
 }
 
 /* ---------- Gift Tower ---------- */
-.gm-stack .gm-stage{background-image:linear-gradient(180deg,#0b1730,#12244a 60%,#0b1730)}
+.gm-stack .gm-stage{background:#3a4466}
+.gm-stack .gm-stage canvas{image-rendering:crisp-edges;image-rendering:pixelated}
 
 /* ---------- Memory Match ---------- */
 .gm-mem{max-width:1290px;position:relative}
 .gm-mem .gm-layer.dim{background:rgba(5,11,26,.96)}
 .gm-mem .gm-meter>b{font-size:28px}
 .gm-mem .gm-meter.gm-right>b{font-size:19px}
-.gm-board{flex:1;min-height:0;min-width:0;position:relative;display:flex;align-items:center;justify-content:center;padding:12px;border-radius:16px;border:1px solid var(--line2);
-  background:linear-gradient(180deg,#0b1730,#12244a),#0b1630}
-.gm-grid{display:grid;grid-template-columns:repeat(var(--cols,4),var(--cw,60px));grid-auto-rows:var(--ch,80px);gap:var(--gap,8px)}
-.gm-card{display:block;position:relative;width:100%;height:100%;padding:0;border-radius:calc(var(--cw,60px)*.1);perspective:700px}
-.gm-grid.gm-dealing .gm-card{animation:gm-deal .34s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*22ms)}
-.gm-card:focus-visible{border-radius:calc(var(--cw,60px)*.1)}
-.gm-card-in{position:absolute;inset:0;display:block;border-radius:inherit;transform-style:preserve-3d;transition:transform .44s cubic-bezier(.3,.7,.25,1)}
-.gm-card.up .gm-card-in{transform:rotateY(180deg)}
-.gm-card:not(.up):active .gm-card-in{transform:scale(.95)}
-.gm-face,.gm-backf{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden;border-radius:inherit;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 2px 5px rgba(0,0,0,.4)}
-/* flat matte red back with one thin gold frame */
-.gm-backf{color:var(--gold);background:#a3162a}
-.gm-backf::before{content:"";position:absolute;inset:calc(var(--cw,60px)*.075);border:1px solid rgba(233,196,106,.7);border-radius:calc(var(--cw,60px)*.05)}
-.gm-backf svg{position:relative;width:36%;height:auto;opacity:.85}
-.gm-face{transform:rotateY(180deg);background:#f4eddc;color:var(--k,#147150)}
-.gm-face svg{position:relative;width:56%;height:auto;stroke-width:2.2}
-.gm-card.done .gm-face{box-shadow:inset 0 0 0 3px var(--gold2),0 2px 5px rgba(0,0,0,.4)}
-.gm-card.pop{animation:gm-match .42s cubic-bezier(.2,.8,.3,1.2)}
-.gm-card.no{animation:gm-no .34s ease-in-out}
-.gm-grid.win .gm-card{animation:gm-wave .62s cubic-bezier(.3,.7,.3,1) both;animation-delay:calc(var(--i,0)*42ms)}
+/* the table and every card are one pixel picture (a canvas); the buttons sit on top of it, invisible,
+   so a card can be tapped and reached with the keyboard */
+.gm-board{flex:1;min-height:0;min-width:0;position:relative;overflow:hidden;border-radius:16px;border:1px solid var(--line2);background:#12244a}
+.gm-board canvas{position:absolute;left:0;top:0;display:block;image-rendering:crisp-edges;image-rendering:pixelated}
+.gm-grid{position:absolute;display:grid;grid-template-columns:repeat(var(--cols,4),var(--cw,60px));grid-auto-rows:var(--ch,80px);gap:var(--gap,8px)}
+.gm-card{display:block;width:100%;height:100%;padding:0;background:none}
+.gm-card:focus-visible{border-radius:0;outline-offset:1px}
 @container (max-height:330px){
   .gm-mem{gap:6px;padding-bottom:0}
   .gm-mem .gm-hud{min-height:44px}
@@ -214,10 +202,6 @@ body #chaseDone{height:36px;padding:0 16px;background:rgba(255,255,255,.12);colo
 @keyframes gm-flash{from{opacity:1}to{opacity:0}}
 @keyframes gm-lost{0%{transform:scale(1.7)}100%{transform:none}}
 @keyframes gm-gain{0%{transform:scale(.3)}55%{transform:scale(1.5)}100%{transform:none}}
-@keyframes gm-deal{from{opacity:0;transform:translateY(10px) scale(.94)}to{opacity:1;transform:none}}
-@keyframes gm-match{0%{transform:none}45%{transform:scale(1.08)}100%{transform:none}}
-@keyframes gm-no{0%,100%{transform:none}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
-@keyframes gm-wave{0%,100%{transform:none}40%{transform:translateY(-11%) scale(1.04)}}
 `);
 
   /* ================= scores ================= */
@@ -257,68 +241,6 @@ body #chaseDone{height:36px;padding:0 16px;background:rgba(255,255,255,.12);colo
       t[me] = v; all[g.id] = t; A.store.set('games', all);
     }
     return { isBest, leads };
-  }
-
-  /* ================= canvas drawing shared by the game and its tile ================= */
-  function rr(g, x, y, w, h, r) {
-    r = Math.max(0, Math.min(r, w / 2, h / 2));
-    g.beginPath(); g.moveTo(x + r, y);
-    g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
-    g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
-  }
-  /* an offscreen picture drawn once, stamped every frame */
-  function sprite(w, h, dpr, draw, ox, oy) {
-    const c = document.createElement('canvas');
-    c.width = Math.max(1, Math.ceil(w * dpr)); c.height = Math.max(1, Math.ceil(h * dpr));
-    if (ox == null) { ox = w / 2; oy = h / 2; }
-    const g = c.getContext('2d');
-    g.setTransform(dpr, 0, 0, dpr, ox * dpr, oy * dpr); draw(g);
-    return { c, w: c.width / dpr, h: c.height / dpr, ox, oy };
-  }
-  function blit(g, sp, x, y, rot, sx, sy, alpha) {
-    g.save(); g.translate(x, y);
-    if (rot) g.rotate(rot);
-    if (sx !== 1 || sy !== 1) g.scale(sx, sy);
-    g.globalAlpha = alpha; g.drawImage(sp.c, -sp.ox, -sp.oy, sp.w, sp.h); g.restore();
-  }
-
-  /* Matte, flat color only: red, green, gold, cream and navy paper with a cream, gold or red ribbon.
-     lid = the lid's flat color, rib = ribbon, ribD = the ribbon's shaded side. */
-  const GIFTS = [
-    { box: '#c4122f', lid: '#d93550', rib: '#f3ead2', ribD: '#d8c99f', w: 1, h: 1 },
-    { box: '#1c7a52', lid: '#2c9468', rib: '#f3ead2', ribD: '#d8c99f', w: .86, h: 1.14 },
-    { box: '#f1e8d2', lid: '#fbf5e6', rib: '#c4122f', ribD: '#96101f', w: 1.12, h: .84, cross: 1 },
-    { box: '#d9a93c', lid: '#e8c36a', rib: '#b3122b', ribD: '#8a0e21', w: 1, h: 1, cross: 1 },
-    { box: '#27437c', lid: '#3a5a9c', rib: '#e9c46a', ribD: '#c99a2e', w: 1.1, h: .88 },
-    { box: '#136140', lid: '#1d7d55', rib: '#e9c46a', ribD: '#c99a2e', w: .9, h: 1.08, cross: 1 }
-  ];
-  /* a wrapped present centered on 0,0 inside a box of side s */
-  function drawGift(g, s, v) {
-    const hw = s * .39 * v.w, bh = s * .56 * v.h, lh = s * .16, lw = hw + s * .045, bow = s * .2, rw = s * .15;
-    const lidTop = -(bh + lh + bow) / 2 + bow, top = lidTop + lh - s * .015;
-    rr(g, -hw, top, hw * 2, bh, s * .05); g.fillStyle = v.box; g.fill();
-    g.save(); g.clip();
-    g.fillStyle = 'rgba(0,0,0,.15)'; g.fillRect(hw * .56, top, hw, bh);
-    g.restore();
-    g.fillStyle = v.rib; g.fillRect(-rw / 2, top, rw, bh);
-    if (v.cross) g.fillRect(-hw, top + bh * .52 - rw * .4, hw * 2, rw * .8);
-    g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(-hw, top, hw * 2, s * .05);
-    rr(g, -lw, lidTop, lw * 2, lh, s * .045); g.fillStyle = v.lid; g.fill();
-    g.fillStyle = v.rib; g.fillRect(-rw / 2, lidTop, rw, lh);
-    /* the bow: two loops, two tails and a knot, all flat */
-    for (let k = -1; k <= 1; k += 2) {
-      g.beginPath(); g.moveTo(k * s * .02, lidTop + s * .01); g.lineTo(k * s * .2, lidTop + s * .13); g.lineTo(k * s * .11, lidTop + s * .14); g.lineTo(k * s * .0, lidTop + s * .04); g.closePath(); g.fillStyle = v.ribD; g.fill();
-      g.beginPath(); g.moveTo(0, lidTop);
-      g.bezierCurveTo(k * s * .06, lidTop - s * .28, k * s * .4, lidTop - s * .27, k * s * .33, lidTop - s * .06);
-      g.bezierCurveTo(k * s * .28, lidTop + s * .02, k * s * .1, lidTop - s * .005, 0, lidTop);
-      g.fillStyle = v.rib; g.fill();
-      g.beginPath(); g.moveTo(k * s * .07, lidTop - s * .05);
-      g.bezierCurveTo(k * s * .1, lidTop - s * .17, k * s * .27, lidTop - s * .165, k * s * .24, lidTop - s * .075);
-      g.bezierCurveTo(k * s * .21, lidTop - s * .035, k * s * .12, lidTop - s * .035, k * s * .07, lidTop - s * .05);
-      g.fillStyle = v.ribD; g.fill();
-    }
-    rr(g, -s * .06, lidTop - s * .1, s * .12, s * .12, s * .04); g.fillStyle = v.rib; g.fill();
-    g.strokeStyle = v.ribD; g.lineWidth = Math.max(1, s * .016); g.stroke();
   }
 
   /* ================= pixel art (Holiday Expansion Set by ZomBCool, CC0) ================= */
@@ -383,11 +305,11 @@ body #chaseDone{height:36px;padding:0 16px;background:rgba(255,255,255,.12);colo
     if (tall) for (let x = 0, i = 0; x < LW; x += 16, i++) pix(g, im.sheet, SPR.brick[i % 2], x, LH - 16);
     const gx = Math.round(LW * .08), cx = Math.round(LW / 2);
     if (scene === 'stack') {
-      /* a tower of presents on the rooftops, with a twinkle on top */
-      const n = Math.max(1, Math.min(3, Math.floor((LH - 4) / 12)));
-      [[1, -5], [4, -4], [2, -6]].slice(0, n).forEach((t, i) => pix(g, im.sheet, SPR.gift[t[0]], cx + t[1], LH - 13 - i * 12));
-      pix(g, im.sheet, SPR.twinkle[0], cx - 4, Math.max(0, LH - 13 - (n - 1) * 12 - 9));
-      pix(g, im.sheet, SPR.gift[5], Math.round(LW * .78), LH - 13); pix(g, im.sheet, SPR.gift[3], Math.round(LW * .14), LH - 13);
+      /* the same blocks as the game: a small tower of wide presents on the rooftops, with a twinkle on top, and two single presents beside it */
+      const n = Math.max(1, Math.min(3, Math.floor((LH - 6) / 8))), ws = [38, 30, 24], xs = [0, 2, -1], vs = [1, 4, 2];
+      for (let i = 0; i < n; i++) g.drawImage(bakeGift(im, vs[i], ws[i], ws[i] >> 1, true, 8), cx - (ws[i] >> 1) + xs[i] - TW.pad, LH - 13 - 8 * i);
+      pix(g, im.sheet, SPR.twinkle[0], cx + xs[n - 1] + (ws[n - 1] >> 1) - 6, Math.max(0, LH - 13 - 8 * (n - 1) - 7));
+      pix(g, im.sheet, SPR.gift[5], Math.round(LW * .84), LH - 13); pix(g, im.sheet, SPR.gift[3], Math.round(LW * .08), LH - 13);
     } else if (scene === 'santa') {
       /* the sleigh in mid-flight over the city, with a few sparkles in its wake */
       pix(g, im.sheet, SPR.sleigh[1], cx - 34, 6);
@@ -399,17 +321,15 @@ body #chaseDone{height:36px;padding:0 16px;background:rgba(255,255,255,.12);colo
     }
     finish();
   }
-  /* Memory Match: two cards on a plain navy table, one face up with a pixel picture and one face down */
+  /* Memory Match: the same table and the same cards as the game. Face up, face down, face up. */
   function memoryScene(g, im, LW, LH) {
-    g.fillStyle = '#12244a'; g.fillRect(0, 0, LW, LH);
-    const ch = Math.min(30, LH - 4), cw = Math.round(ch * .73), gap = 5, x0 = Math.round(LW * .08), y0 = Math.round((LH - ch) / 2);
-    const card = (i, face, spr) => {
-      const x = x0 + i * (cw + gap);
-      g.fillStyle = face ? '#f2ead8' : '#a3162a'; g.fillRect(x, y0, cw, ch);
-      g.fillStyle = face ? '#cdbf9e' : '#e9c46a'; g.fillRect(x, y0, cw, 1); g.fillRect(x, y0 + ch - 1, cw, 1); g.fillRect(x, y0, 1, ch); g.fillRect(x + cw - 1, y0, 1, ch);
-      if (spr) pix(g, im.sheet, spr, x + Math.round((cw - spr[2]) / 2), y0 + Math.round((ch - spr[3]) / 2));
-    };
-    card(0, true, SPR.santa[1]); card(1, false);
+    memTable(g, LW, LH);
+    const gap = 5, n = Math.max(2, Math.min(3, Math.floor((LW - 8 + gap) / (MC.w + gap)))), x0 = Math.round((LW - (n * MC.w + (n - 1) * gap)) / 2), y0 = Math.max(3, Math.round((LH - MC.h) / 2));
+    [['santa', 1], null, ['tree', 3]].slice(0, n).forEach((c, i) => {
+      const x = x0 + i * (MC.w + gap);
+      g.fillStyle = C_SHADE; g.fillRect(x, y0 + 2, MC.w, MC.h);
+      g.drawImage(memCard(im, c && c[0], c ? c[1] : 0, false), x, y0);
+    });
   }
 
   /* ================= panels shared by the games ================= */
@@ -889,11 +809,51 @@ body #chaseDone{height:36px;padding:0 16px;background:rgba(255,255,255,.12);colo
   }
 
   /* ================= Memory Match ================= */
-  /* every face is one of the four card colors: red, green, gold or navy */
-  const CARDS = { tree: '#147150', holly: '#147150', stocking: '#147150', gift: '#b3122b', candy: '#b3122b', mitten: '#b3122b',
-    bell: '#9a6a0c', star: '#9a6a0c', candle: '#9a6a0c', snowman: '#1f3f7a', deer: '#1f3f7a', mug: '#1f3f7a' };
-  const backHTML = () => '<span class="gm-backf">' + A.icon('snow', 24) + '</span>';
-  const faceHTML = ic => '<span class="gm-face" style="--k:' + CARDS[ic] + '">' + A.icon(ic, 24) + '</span>';
+  /* Eight pairs, eight different pictures from the pack. The table, the cards and everything on them are one small
+     pixel picture, blown up by a whole number like Present Catch. The buttons on top only catch taps and the keyboard.
+     fr = the picture's frames (they play while the card is face up), fps = how fast. */
+  const MEM = {
+    santa: { name: 'Santa', fr: [0, 1, 2, 3].map(i => R(16 * i, 64, 16, 16)), fps: 5 },
+    tree: { name: 'Christmas tree', fr: [112, 128, 144, 160].map(x => R(x, 96, 16, 16)), fps: 5 },
+    sleigh: { name: 'sleigh', fr: [R(6, 2, 20, 14)] },
+    deer: { name: 'reindeer', fr: [0, 16, 32, 48].map(x => R(x, 16, 16, 16)), fps: 8 },
+    fire: { name: 'fire', fr: [0, 16, 32, 48].map(x => R(x, 48, 16, 16)), fps: 6 },
+    blue: { name: 'blue present', fr: [SPR.gift[2]] },
+    purple: { name: 'purple present', fr: [SPR.gift[6]] },
+    green: { name: 'green present', fr: [SPR.gift[3]] }
+  };
+  const MEM_IDS = Object.keys(MEM);
+  const MC = { w: 24, h: 30, gap: 4, pad: 3 };      /* one card, the gap between cards and the margin round them, all in art pixels */
+  const C_TABLE = '#12244a', C_FELT = '#17306a', C_SHADE = '#091328', C_CREAM = '#f2ead8', C_CREAM_D = '#cdbf9e', C_RED = '#a3162a', C_RED_D = '#7d1020', C_GOLD = '#e9c46a';
+  /* the navy table: flat, with a faint dotted weave */
+  function memTable(g, LW, LH) {
+    g.fillStyle = C_TABLE; g.fillRect(0, 0, LW, LH); g.fillStyle = C_FELT;
+    for (let y = 3; y < LH; y += 8) for (let x = 3 + ((y >> 3) & 1) * 4; x < LW; x += 8) g.fillRect(x, y, 1, 1);
+  }
+  /* one card, drawn once and kept: ic = which picture (null for the back), fi = which frame of it, gold = matched */
+  function memCard(im, ic, fi, gold) {
+    const C = PIX.cards || (PIX.cards = {}), key = (ic ? ic + (fi % MEM[ic].fr.length) : 'back') + (gold ? 'g' : '');
+    if (C[key]) return C[key];
+    const W = MC.w, H = MC.h, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
+    const box = (edge, fill, b) => { g.fillStyle = edge; g.fillRect(0, 0, W, H); g.fillStyle = fill; g.fillRect(b, b, W - b * 2, H - b * 2); };
+    if (!ic) {
+      /* red back, gold edge, a thin dark frame, and a snowflake: the pack's gold twinkle with a dot on each diagonal */
+      box(C_GOLD, C_RED, 1);
+      g.fillStyle = C_RED_D; g.fillRect(3, 3, W - 6, 1); g.fillRect(3, H - 4, W - 6, 1); g.fillRect(3, 3, 1, H - 6); g.fillRect(W - 4, 3, 1, H - 6);
+      /* a diamond weave of dark dots, left out around the middle */
+      for (let y = 6, r = 0; y < H - 5; y += 3, r++) for (let x = 6 + (r & 1) * 3; x < W - 5; x += 6) if (Math.abs(x - W / 2) > 6 || Math.abs(y - H / 2) > 7) g.fillRect(x, y, 1, 1);
+      pix(g, im.sheet, SPR.twinkle[1], W / 2 - 4, H / 2 - 4);
+      g.fillStyle = C_GOLD; [[-4, -4], [3, -4], [-4, 3], [3, 3]].forEach(d => g.fillRect(W / 2 + d[0], H / 2 + d[1], 1, 1));
+    } else {
+      box(gold ? C_GOLD : C_CREAM_D, C_CREAM, gold ? 2 : 1);
+      const r = MEM[ic].fr[fi % MEM[ic].fr.length];
+      pix(g, im.sheet, r, Math.round((W - r[2]) / 2), Math.round((H - r[3]) / 2));
+    }
+    return (C[key] = cv);
+  }
+  const MEM_STEP = [24, 18, 12, 6, 6, 12, 18, 24], MEM_LIFT = [0, -1, -2, -2, -2, -2, -1, 0];       /* the card's width and height as it turns: a squash in whole pixels */
+  const MEM_DEAL = [14, 8, 4, 1, 0], MEM_POP = [0, -2, -3, -3, -2, -1, 0], MEM_NO = [-1, 1, -1, 1, 0], MEM_WAVE = [0, -2, -4, -5, -4, -2, 0];
 
   function mountMemory(root, game) {
     const me = A.me();
@@ -905,12 +865,16 @@ body #chaseDone{height:36px;padding:0 16px;background:rgba(255,255,255,.12);colo
         '<div class="gm-hud-b"><div class="gm-meter gm-right"><span>Best</span><b data-best></b></div>' +
           '<button class="icon-btn solid" data-new aria-label="New game">' + A.icon('repeat') + '</button></div>' +
       '</div>' +
-      '<div class="gm-board"><div class="gm-grid" role="group" aria-label="Cards"></div></div></div>';
-    const frame = $('.gm-mem', root), board = $('.gm-board', root), grid = $('.gm-grid', root);
+      '<div class="gm-board"><canvas aria-hidden="true"></canvas><div class="gm-grid" role="group" aria-label="Cards"></div></div></div>';
+    const frame = $('.gm-mem', root), board = $('.gm-board', root), grid = $('.gm-grid', root), cv = $('canvas', board), ctx = cv.getContext('2d');
     const movesEl = $('[data-moves]', root), timeEl = $('[data-time]', root), bestEl = $('[data-best]', root);
-    let deck = [], els = [], first = -1, lock = false, moves = 0, found = 0, done = false, cols = 4, alive = true, lay = null;
+    const world = document.createElement('canvas'), wg = world.getContext('2d'), tbl = document.createElement('canvas');
+    const quick = !!DEMO || A.reduced;           /* no moving parts for screenshots or for people who asked for less motion */
+    /* d: device pixels per css pixel, k: device pixels per art pixel, LW, LH: the world in art pixels, ox, oy: where it starts on the canvas, gx, gy: where the cards start in it */
+    let IM = null, d = 1, k = 3, LW = 0, LH = 0, ox = 0, oy = 0, gx = 0, gy = 0, raf = 0, lastTick = -1, hov = -1, press = -1;
+    let deck = [], els = [], first = -1, lock = false, moves = 0, found = 0, done = false, cols = 4, alive = true, lay = null, dealT = 0, winT = 0;
     let running = false, since = 0, acc = 0, ticker = 0;
-    const timers = [];
+    const fxs = [], timers = [];
     const later = (fn, ms) => { const id = setTimeout(() => { const i = timers.indexOf(id); if (i >= 0) timers.splice(i, 1); if (alive) fn(); }, ms); timers.push(id); };
     const clearTimers = () => { timers.forEach(clearTimeout); timers.length = 0; };
     const elapsed = () => acc + (running && since ? performance.now() - since : 0);
@@ -924,59 +888,124 @@ body #chaseDone{height:36px;padding:0 16px;background:rgba(255,255,255,.12);colo
     function stopClock() { acc = elapsed(); running = false; since = 0; if (ticker) { clearInterval(ticker); ticker = 0; } }
     const onVis = () => { if (!running) return; if (document.hidden) { acc = elapsed(); since = 0; } else since = performance.now(); };
 
-    /* pick the grid shape that gives the biggest cards for this space */
+    /* ----- the picture ----- */
+    const pos = i => [gx + (i % cols) * (MC.w + MC.gap), gy + ((i / cols) | 0) * (MC.h + MC.gap)];
+    function draw(now) {
+      if (!IM || !LW) return;
+      const g = wg; g.imageSmoothingEnabled = false; g.drawImage(tbl, 0, 0);
+      const live = [];
+      for (let i = 0; i < deck.length; i++) {
+        const c = deck[i], p = pos(i); let dx = 0, dy = 0, w = MC.w, face = c.up || c.done;
+        if (dealT) { const t = now - dealT - i * 22; if (t < 0) continue; dy = MEM_DEAL[Math.min(MEM_DEAL.length - 1, (t / 45) | 0)]; }
+        const rest = !dy;
+        if (c.pop) { const t = now - c.pop; if (t < MEM_POP.length * 55) dy += MEM_POP[(t / 55) | 0]; else c.pop = 0; }
+        if (c.no) { const t = now - c.no; if (t < MEM_NO.length * 55) dx += MEM_NO[(t / 55) | 0]; else c.no = 0; }
+        if (winT) { const t = now - winT - i * 42; if (t >= 0 && t < MEM_WAVE.length * 50) dy += MEM_WAVE[(t / 50) | 0]; }
+        if (c.fa) {
+          const t = now - c.fa.t0;
+          if (t >= FLIP) c.fa = null; else { const s = Math.min(7, (t / FLIP * 8) | 0); w = MEM_STEP[s]; dy += MEM_LIFT[s]; face = s < 4 ? !c.fa.to : c.fa.to; }
+        }
+        if (!c.fa && !c.up && !c.done) { if (press === i) dy += 1; else if (hov === i) dy -= 1; }
+        const m = face ? MEM[c.ic] : null, fr = m && m.fps && !quick ? Math.floor(now / 1000 * m.fps + i) : 0;
+        live.push([memCard(IM, face ? c.ic : null, fr, face && c.gold), p[0] + dx + ((MC.w - w) >> 1), p[1] + dy, w, rest, p[0] + ((MC.w - w) >> 1), p[1]]);
+      }
+      /* the soft shadow on the table keeps to the table: it narrows with the card but does not lift */
+      g.fillStyle = C_SHADE; live.forEach(q => { if (q[4]) g.fillRect(q[5], q[6] + 2, q[3], MC.h); });
+      live.forEach(q => g.drawImage(q[0], 0, 0, MC.w, MC.h, q[1], q[2], q[3], MC.h));
+      for (let i = fxs.length - 1; i >= 0; i--) {
+        const f = fxs[i], n = ((now - f.t0) / 60) | 0;
+        if (n >= SPR.spark.length) { fxs.splice(i, 1); continue; }
+        if (n >= 0) pix(g, IM.sheet, SPR.spark[n], f.x, f.y);
+      }
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
+      ctx.fillStyle = C_TABLE; ctx.fillRect(0, 0, cv.width, cv.height);
+      ctx.drawImage(world, 0, 0, LW, LH, ox, oy, LW * k, LH * k);
+    }
+    /* something is moving: a card turning or hopping, the deal, a burst of sparks, or a face-up picture that plays frames */
+    function moving(now) {
+      if (fxs.length || (dealT && now - dealT < 1000) || (winT && now - winT < 1800)) return 2;
+      let idle = 0;
+      for (let i = 0; i < deck.length; i++) { const c = deck[i]; if (c.fa || c.pop || c.no) return 2; if (!quick && (c.up || c.done) && MEM[c.ic].fps) idle = 1; }
+      return idle;
+    }
+    function tick(now) {
+      raf = 0; const m = moving(now);
+      if (m === 2 || ((now / 100) | 0) !== lastTick) { draw(now); lastTick = (now / 100) | 0; }
+      if (m && alive) raf = requestAnimationFrame(tick);
+    }
+    const kick = () => { if (!raf && alive) raf = requestAnimationFrame(tick); };
+    const FLIP = 300;
+
+    /* pick the shape (4 x 4, 8 x 2 or 2 x 8) that gives the biggest cards, and the biggest whole-number pixel size */
     function layout() {
-      const w = board.clientWidth - 24, h = board.clientHeight - 24;
-      if (w <= 0 || h <= 0) return;
-      const gap = Math.min(w, h) < 360 ? 8 : 12;
+      const bw = board.clientWidth, bh = board.clientHeight;
+      if (bw <= 0 || bh <= 0) return;
+      d = Math.min(4, window.devicePixelRatio || 1);
+      const Wd = Math.round(bw * d), Hd = Math.round(bh * d), cap = Math.max(1, Math.floor(170 * d / MC.w));
       let pick = null;
       [[4, 4], [8, 2], [2, 8]].forEach(l => {
-        let cw = (w - gap * (l[0] - 1)) / l[0], ch = (h - gap * (l[1] - 1)) / l[1];
-        if (cw > ch * .84) cw = ch * .84;
-        if (ch > cw / .7) ch = cw / .7;
-        if (cw > 150) { ch *= 150 / cw; cw = 150; }
-        const score = cw * ch * (l[0] === 4 ? 1.12 : 1);
-        if (!pick || score > pick.score) pick = { c: l[0], cw: Math.floor(cw), ch: Math.floor(ch), score };
+        const gw = l[0] * MC.w + (l[0] - 1) * MC.gap + MC.pad * 2, gh = l[1] * MC.h + (l[1] - 1) * MC.gap + MC.pad * 2;
+        const kk = Math.max(1, Math.min(Math.floor(Wd / gw), Math.floor(Hd / gh), cap));
+        if (!pick || kk > pick.k) pick = { c: l[0], r: l[1], k: kk };
       });
-      cols = pick.c;
-      grid.style.cssText = '--cols:' + pick.c + ';--cw:' + pick.cw + 'px;--ch:' + pick.ch + 'px;--gap:' + gap + 'px';
+      cols = pick.c; k = pick.k;
+      cv.width = Wd; cv.height = Hd; cv.style.width = Wd / d + 'px'; cv.style.height = Hd / d + 'px';
+      LW = Math.ceil(Wd / k); LH = Math.ceil(Hd / k); world.width = LW; world.height = LH;
+      ox = Math.floor((Wd - LW * k) / 2); oy = Math.floor((Hd - LH * k) / 2);
+      gx = Math.floor((LW - (cols * MC.w + (cols - 1) * MC.gap)) / 2); gy = Math.floor((LH - (pick.r * MC.h + (pick.r - 1) * MC.gap)) / 2);
+      grid.style.cssText = '--cols:' + cols + ';--cw:' + MC.w * k / d + 'px;--ch:' + MC.h * k / d + 'px;--gap:' + MC.gap * k / d + 'px;left:' + (ox + gx * k) / d + 'px;top:' + (oy + gy * k) / d + 'px';
+      tbl.width = LW; tbl.height = LH; memTable(tbl.getContext('2d'), LW, LH);
+      draw(performance.now()); kick();
     }
     function setLayer(html) { clearLayer(); lay = document.createElement('div'); lay.className = 'gm-layer dim'; lay.innerHTML = html; frame.appendChild(lay); }
     function clearLayer() { if (lay) { lay.remove(); lay = null; } }
-    const label = (c, i) => 'Card ' + (i + 1) + (c.up || c.done ? ', ' + c.ic + (c.done ? ', matched' : '') : ', face down');
+    const label = (c, i) => 'Card ' + (i + 1) + (c.up || c.done ? ', ' + MEM[c.ic].name + (c.done ? ', matched' : '') : ', face down');
 
     function deal(order) {
       let picks = order;
-      if (!picks) { const p = A.shuffle(Object.keys(CARDS)).slice(0, 8); picks = A.shuffle(p.concat(p)); }
-      deck = picks.map(ic => ({ ic, up: false, done: false }));
-      grid.classList.remove('win'); grid.classList.toggle('gm-dealing', !DEMO);
-      later(() => grid.classList.remove('gm-dealing'), 800);
-      grid.innerHTML = deck.map((c, i) => '<button class="gm-card" data-i="' + i + '" style="--i:' + i + '" aria-label="' + label(c, i) + '"><span class="gm-card-in">' + backHTML() + faceHTML(c.ic) + '</span></button>').join('');
+      if (!picks) { const p = A.shuffle(MEM_IDS); picks = A.shuffle(p.concat(p)); }
+      deck = picks.map(ic => ({ ic, up: false, done: false, gold: false, fa: null, pop: 0, no: 0 }));
+      winT = 0; fxs.length = 0; hov = press = -1; dealT = quick ? 0 : performance.now();
+      grid.innerHTML = deck.map((c, i) => '<button class="gm-card" data-i="' + i + '" aria-label="' + label(c, i) + '"></button>').join('');
       els = $$('.gm-card', grid);
+      draw(performance.now()); kick();
     }
     function fresh() {
       clearTimers(); clearLayer(); stopClock();
       first = -1; lock = false; moves = 0; found = 0; done = false; acc = 0;
       movesEl.textContent = '0'; timeEl.textContent = '0:00'; showBest(); deal();
     }
-    function mark(i) { const c = deck[i], el = els[i]; el.classList.toggle('up', c.up || c.done); el.classList.toggle('done', c.done); el.setAttribute('aria-label', label(c, i)); }
+    function mark(i) { els[i].setAttribute('aria-label', label(deck[i], i)); }
+    /* turn a card over: the picture is what you see, the squash takes 300 ms */
+    function turn(i, up) {
+      const c = deck[i]; c.up = up;
+      if (!quick) c.fa = { t0: performance.now(), to: up };
+      mark(i); draw(performance.now()); kick();
+    }
+    /* a little ring of the pack's sparks round a card */
+    function burst(i, at) {
+      const p = pos(i), t = at || performance.now();
+      [[-3, -3], [MC.w - 5, -3], [-3, MC.h - 5], [MC.w - 5, MC.h - 5]].forEach((o, n) => fxs.push({ x: p[0] + o[0], y: p[1] + o[1], t0: t + n * 45 }));
+    }
     function flip(i) {
       const c = deck[i];
       if (lock || done || !c || c.up || c.done) return;
-      startClock(); c.up = true; mark(i);
+      startClock(); turn(i, true);
       if (first < 0) { first = i; return; }
       const j = first, o = deck[j]; first = -1;
       moves++; movesEl.textContent = moves;
       if (o.ic === c.ic) {
         o.done = c.done = true; found++;
-        later(() => { [i, j].forEach(k => { mark(k); els[k].classList.add('pop'); }); }, 300);
-        later(() => { [i, j].forEach(k => els[k].classList.remove('pop')); }, 760);
+        later(() => {
+          [i, j].forEach(n => { deck[n].gold = true; if (!quick) { deck[n].pop = performance.now(); burst(n); } mark(n); });
+          draw(performance.now()); kick();
+        }, 300);
         if (found === 8) finish();
       } else {
         /* no taps until these two are face down again */
         lock = true;
-        later(() => { els[i].classList.add('no'); els[j].classList.add('no'); }, 430);
-        later(() => { o.up = c.up = false; [i, j].forEach(k => { els[k].classList.remove('no'); mark(k); }); lock = false; }, 980);
+        later(() => { if (!quick) { c.no = o.no = performance.now(); kick(); } }, 430);
+        later(() => { turn(i, false); turn(j, false); lock = false; }, 980);
       }
     }
     function resultPanel(res, r) {
@@ -990,7 +1019,8 @@ body #chaseDone{height:36px;padding:0 16px;background:rgba(255,255,255,.12);colo
       timeEl.textContent = clock(r.time);
       const res = submit(game, r); showBest();
       later(() => {
-        grid.classList.add('win');
+        if (quick) return;
+        winT = performance.now(); deck.forEach((c, n) => burst(n, winT + n * 42 + 90)); kick();
       }, 520);
       later(() => resultPanel(res, r), 1650);
     }
@@ -1005,43 +1035,94 @@ body #chaseDone{height:36px;padding:0 16px;background:rgba(255,255,255,.12);colo
       if (!step) return;
       const n = +c.dataset.i + step; if (n >= 0 && n < els.length) { e.preventDefault(); els[n].focus(); }
     };
+    /* a card you point at lifts one pixel, a card you press sinks one */
+    const cardOf = e => { const b = e.target.closest && e.target.closest('.gm-card'); return b && grid.contains(b) ? +b.dataset.i : -1; };
+    const setHov = (h, p) => { if (h === hov && p === press) return; hov = h; press = p; draw(performance.now()); };
+    const onOver = e => { if (e.pointerType === 'mouse') setHov(cardOf(e), press); };
+    const onLeave = () => setHov(-1, press);
+    const onDown = e => { if (e.button === 0) setHov(e.pointerType === 'mouse' ? cardOf(e) : -1, cardOf(e)); };
+    const onUp = () => setHov(hov, -1);
     frame.addEventListener('click', onClick); frame.addEventListener('keydown', onKey);
+    grid.addEventListener('pointerover', onOver); grid.addEventListener('pointerleave', onLeave);
+    grid.addEventListener('pointerdown', onDown); window.addEventListener('pointerup', onUp); window.addEventListener('pointercancel', onUp);
     document.addEventListener('visibilitychange', onVis);
     let ro = null;
     if (window.ResizeObserver) { ro = new ResizeObserver(layout); ro.observe(board); }
 
     layout(); fresh();
+    pixLoad(im => {
+      if (!alive) return;
+      if (!im) { setLayer('<div class="gm-panel" role="dialog" aria-label="Could not load"><div class="gm-ptitle">The game art did not load</div><p class="gm-unit">Check your connection and try again.</p><div class="gm-acts"><a class="btn ghost" href="#/games">Back to games</a></div></div>'); return; }
+      IM = im; layout();
+    });
     if (DEMO) {
-      deal(['tree', 'gift', 'bell', 'snowman', 'star', 'tree', 'mitten', 'candy', 'deer', 'bell', 'gift', 'mitten', 'candy', 'star', 'deer', 'snowman']);
+      deal(['tree', 'sleigh', 'green', 'santa', 'fire', 'tree', 'blue', 'deer', 'purple', 'green', 'sleigh', 'blue', 'deer', 'fire', 'purple', 'santa']);
       const all = DEMO === 'over';
-      deck.forEach((c, i) => { if (all || ['tree', 'gift', 'star'].indexOf(c.ic) >= 0) c.done = true; else if (i === 3 || i === 8) c.up = true; mark(i); });
+      deck.forEach((c, i) => { if (all || ['tree', 'sleigh', 'fire'].indexOf(c.ic) >= 0) c.done = c.gold = true; else if (i === 3 || i === 8) c.up = true; mark(i); });
       moves = all ? 12 : 7; movesEl.textContent = moves; timeEl.textContent = all ? '0:38' : '0:23';
       if (all) { done = true; resultPanel({ isBest: true, leads: true }, { moves: 12, time: 38 }); } else lock = true;
+      draw(performance.now());
     }
+    if (A.qs.has('gmdebug')) window.__gmMem = { draw, geo: () => ({ d, k, LW, LH, ox, oy, gx, gy, cols, cw: cv.width, ch: cv.height }), get deck() { return deck; }, fxs };
 
     return {
       resize: layout,
-      destroy() { alive = false; clearTimers(); stopClock(); if (ro) ro.disconnect(); document.removeEventListener('visibilitychange', onVis); }
+      destroy() {
+        alive = false; clearTimers(); stopClock(); if (raf) { cancelAnimationFrame(raf); raf = 0; } if (ro) ro.disconnect();
+        window.removeEventListener('pointerup', onUp); window.removeEventListener('pointercancel', onUp);
+        document.removeEventListener('visibilitychange', onVis);
+      }
     };
   }
 
   /* ================= Gift Tower ================= */
-  /* one present in the tower: lid, body and ribbon, flat matte color. x,y = top left.
-     rc/rw = where the ribbon is and how wide (default: centered), so a present that gets trimmed
-     keeps its ribbon exactly where it was */
-  function drawSlab(g, x, y, w, h, v, flash, rc, rw) {
-    const lid = h * .3, pad = Math.min(h * .06, w * .12), r = Math.min(h * .14, w * .3);
-    if (rc == null) { rc = x + w / 2; rw = Math.min(h * .44, w * .46); }
-    const b0 = Math.max(x + pad, rc - rw / 2), b1 = Math.min(x + w - pad, rc + rw / 2), l0 = Math.max(x, rc - rw / 2), l1 = Math.min(x + w, rc + rw / 2);
-    const by = y + lid * .5, bhh = h - lid * .5;
-    rr(g, x + pad, by, w - pad * 2, bhh, r); g.fillStyle = v.box; g.fill();
-    if (b1 > b0) { g.fillStyle = v.rib; g.fillRect(b0, by, b1 - b0, y + h - by); }
-    /* the lid's shadow on the box: one flat strip */
-    g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(x + pad, y + lid, w - pad * 2, Math.max(2, h * .07));
-    rr(g, x, y, w, lid, lid * .3); g.fillStyle = v.lid; g.fill();
-    if (l1 > l0) { g.fillStyle = v.rib; g.fillRect(l0, y, l1 - l0, lid); }
-    if (flash > 0) { const al = g.globalAlpha; g.globalAlpha = al * Math.min(1, flash) * .65; rr(g, x, y, w, h, r); g.fillStyle = '#fff'; g.fill(); g.globalAlpha = al; }
+  /* The tower is built from the pack's own presents. One present picture is only 10 pixels wide, but the blocks here come in every
+     width, so each block is cut from a present's own columns: its outline at both ends, its two ribbon columns where the ribbon is,
+     and the stripes between them repeated. The bow sits on the ribbon. Rows 0-2 of the picture are the bow, 3-5 the lid, 6-10 the box
+     (five identical rows, so a taller box just repeats one) and 11 the bottom outline. Blocks are stacked `pitch` rows apart so each one shares
+     its top outline with the bottom outline of the one above; pitch is 8 for the picture as it is, and bigger worlds get taller boxes. */
+  const TW = { pad: 5 };
+  /* the one word this game writes, in a tiny 5 x 7 pixel font made of flat squares */
+  const FONT = {
+    P: ['XXXX.', 'X...X', 'X...X', 'XXXX.', 'X....', 'X....', 'X....'], E: ['XXXXX', 'X....', 'X....', 'XXXX.', 'X....', 'X....', 'XXXXX'],
+    R: ['XXXX.', 'X...X', 'X...X', 'XXXX.', 'X.X..', 'X..X.', 'X...X'], F: ['XXXXX', 'X....', 'X....', 'XXXX.', 'X....', 'X....', 'X....'],
+    C: ['.XXXX', 'X....', 'X....', 'X....', 'X....', 'X....', '.XXXX'], T: ['XXXXX', '..X..', '..X..', '..X..', '..X..', '..X..', '..X..']
+  };
+  function bakeWord(str, fill, edge) {
+    const cv = document.createElement('canvas'); cv.width = str.length * 6 + 1; cv.height = 9;
+    const g = cv.getContext('2d');
+    [edge, fill].forEach((col, pass) => {
+      g.fillStyle = col;
+      for (let i = 0; i < str.length; i++) FONT[str[i]].forEach((row, y) => {
+        for (let x = 0; x < 5; x++) {
+          if (row[x] !== 'X') continue;
+          const px = 1 + i * 6 + x, py = 1 + y;
+          if (pass) g.fillRect(px, py, 1, 1); else for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) g.fillRect(px + dx, py + dy, 1, 1);
+        }
+      });
+    });
+    return cv;
   }
+  /* one block of v's present, w wide, ribbon between columns rc - 1 and rc, with or without its bow. Drawn once, then stamped. */
+  function bakeGift(im, v, w, rc, bow, pitch) {
+    const r = SPR.gift[v], P = TW.pad, rows = pitch + 4, cv = document.createElement('canvas'); cv.width = w + P * 2; cv.height = rows;
+    const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
+    for (let row = 3; row < rows; row++) {
+      const sr = row < 6 ? row : row < rows - 1 ? 6 : 11;     /* which row of the picture this row copies */
+      const a = row < 6 ? 0 : 1, b = 9 - a;               /* the lid is the full width, the box one pixel narrower at each end */
+      for (let x = a; x < w - a; x++) {
+        let c;
+        if (x === a) c = a; else if (x === w - a - 1) c = b;
+        else if (x === rc - 1) c = 4; else if (x === rc) c = 5;
+        else if (x < rc - 1) c = 3 - ((rc - 2 - x) % (3 - a));
+        else c = 6 + ((x - rc - 1) % (b - 6));
+        g.drawImage(im.sheet, r[0] + c, r[1] + sr, 1, 1, P + x, row, 1, 1);
+      }
+    }
+    if (bow && rc > 1 && rc < w - 1) g.drawImage(im.sheet, r[0], r[1], 10, 3, P + rc - 5, 0, 10, 3);
+    return cv;
+  }
+  const whiteOf = cv => { const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; const g = c.getContext('2d'); g.drawImage(cv, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); return c; };
 
   function mountStack(root, game) {
     const me = A.me();
@@ -1053,48 +1134,52 @@ body #chaseDone{height:36px;padding:0 16px;background:rgba(255,255,255,.12);colo
         '<div class="gm-hud-b"><div class="gm-hud-g"><div class="gm-meter gm-right"><span>Best</span><b data-best>0</b></div></div>' +
           '<button class="icon-btn solid" data-pause aria-label="Pause">' + A.icon('pause') + '</button></div>' +
       '</div>' +
-      '<div class="gm-stage"><canvas></canvas></div></div>';
+      '<div class="gm-stage"><canvas role="img" aria-label="Gift Tower: tap to drop each present and stack them high"></canvas></div></div>';
     const frame = $('.gm-arc', root), stage = $('.gm-stage', root), cv = $('canvas', stage), ctx = cv.getContext('2d');
+    const world = document.createElement('canvas'), wg = world.getContext('2d');
     const scoreEl = $('[data-score]', root), bestEl = $('[data-best]', root);
     const tip = '<span class="gm-tip">' + (A.canHover ? 'Click or press Space to drop the present.' : 'Tap anywhere to drop the present.') + '</span>';
-    const FULL = .46, HOVER = .12, GOLD = ['#f1cd66', '#fff3c4', '#ffffff'], DEBUG = A.qs.has('gmdebug');
-    let W = 0, H = 0, dpr = 1, bh = 30, gh = 20, floor = 0, anchor = 0;
+    const FULL = .46, HOVER = 2, DEBUG = A.qs.has('gmdebug'), WORD = bakeWord('PERFECT', '#feae34', '#181425');
+    const POP = [-2, -1, 0];       /* a present settles in two steps from where it hovered */
+    /* W, H: the stage in css pixels. k: device pixels per art pixel. LW, LH: the world in art pixels. groundY: the top of the bricks. */
+    let W = 0, H = 0, dpr = 1, k = 4, LW = 0, LH = 0, oy = 0, groundY = 0, anchorY = 0, pitch = 8, IM = null;
     let raf = 0, last = 0, alive = true, lay = null, frameMs = 16.7;
-    const SP = {}, S = {}, timers = [], seen = [];   /* seen = [time, x, time, x ...]: where the sliding present was drawn on the last few frames */
+    const S = {}, timers = [], seen = [];   /* seen = [time, x, time, x ...]: where the sliding present was drawn on the last few frames */
     const later = (fn, ms) => { const id = setTimeout(() => { const i = timers.indexOf(id); if (i >= 0) timers.splice(i, 1); if (alive) fn(); }, ms); timers.push(id); };
     const clearTimers = () => { timers.forEach(clearTimeout); timers.length = 0; };
+    const px = v => Math.round(v * (LW || 120));
 
-    function buildText() {
-      const fs = Math.round(bh * .62);
-      SP.perfect = sprite(fs * 5, fs * 1.7, dpr, g => {
-        g.font = '700 ' + fs + 'px "DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-        g.lineJoin = 'round'; g.lineWidth = Math.max(2, fs * .24); g.strokeStyle = 'rgba(4,10,24,.8)'; g.strokeText('Perfect', 0, 0);
-        g.fillStyle = '#f1d27c'; g.fillText('Perfect', 0, 0);
-      });
-    }
     function measure() {
       const w = stage.clientWidth, h = stage.clientHeight;
       if (!w || !h) return;
-      const d = Math.min(2, window.devicePixelRatio || 1);
+      const d = Math.min(4, window.devicePixelRatio || 1);
       if (w === W && h === H && d === dpr) return;
       W = w; H = h; dpr = d;
       cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-      bh = clamp(Math.round(H / 9.5), 22, 58);
-      gh = Math.max(bh * .7, H * .075); floor = H - gh * .5; anchor = floor * .56;
-      buildText();
-      if (S.blocks) S.cam = Math.max(0, S.blocks.length * bh - anchor);
+      cv.style.width = cv.width / dpr + 'px'; cv.style.height = cv.height / dpr + 'px';      /* exactly the bitmap's size on screen, so no pixel is ever stretched */
+      /* a whole number of device pixels per art pixel, about 120 art pixels across, like Present Catch */
+      k = Math.max(1, Math.min(Math.floor(cv.width / 120), Math.floor(cv.height / 130)));
+      LW = Math.ceil(cv.width / k); LH = Math.ceil(cv.height / k); oy = cv.height - LH * k;
+      world.width = LW; world.height = LH;
+      groundY = LH - 16; anchorY = Math.round(LH * .4);
+      pitch = clamp(Math.round(px(FULL) / 5.2), 8, 20);      /* a block is about five times as wide as it is tall */
+      if (S.blocks) { S.blocks.forEach(b => { b.cv = b.wcv = null; }); if (S.mv) S.mv.cv = null; S.cam = camAim(); }
     }
+    const camAim = () => Math.max(0, pitch * S.blocks.length + 4 - (groundY - anchorY));
+    const topOf = i => groundY - pitch - 4 - pitch * i;      /* the first row of block i's picture, before the camera */
 
     /* ----- state ----- */
+    /* the present that slides: its picture is made the first time it is drawn */
     function launch() {
       const n = S.blocks.length, top = S.blocks[n - 1], fromLeft = top.x + top.w / 2 > .5;
       /* it swings half a present past each edge, so a clean miss is always possible */
-      S.mv = { x: fromLeft ? -top.w / 2 : 1 - top.w / 2, w: top.w, dir: fromLeft ? 1 : -1, v: n % GIFTS.length, sp: Math.min(1.5, .6 + .03 * (n - 1)) };
+      S.mv = { x: fromLeft ? -top.w / 2 : 1 - top.w / 2, w: top.w, dir: fromLeft ? 1 : -1, v: n % SPR.gift.length, sp: Math.min(1.5, .6 + .03 * (n - 1)), cv: null };
       seen.length = 0;
     }
     function reset() {
-      Object.assign(S, { mode: 'idle', clock: 0, cam: 0, streak: 0, blocks: [{ x: (1 - FULL) / 2, w: FULL, v: 0, pop: 1, flash: 0 }], pieces: [], parts: [], floats: [], mv: null });
-      launch(); hud();
+      const lw = LW || 120, wp = Math.round(FULL * lw), xp = Math.round((lw - wp) / 2);
+      Object.assign(S, { mode: 'idle', clock: 0, cam: 0, streak: 0, blocks: [{ x: xp / lw, w: wp / lw, rc: (xp + (wp >> 1)) / lw, v: 0, pop: 3, flash: 0, cv: null }], pieces: [], fx: [], floats: [], mv: null });
+      S.cam = LW ? camAim() : 0; launch(); hud();
     }
     function hud(bump) {
       const n = S.blocks.length - 1;
@@ -1104,13 +1189,8 @@ body #chaseDone{height:36px;padding:0 16px;background:rgba(255,255,255,.12);colo
     }
     function setLayer(html, dim, cls) { clearLayer(); lay = document.createElement('div'); lay.className = 'gm-layer' + (dim ? ' dim' : '') + (cls ? ' ' + cls : ''); lay.innerHTML = html; stage.appendChild(lay); }
     function clearLayer() { if (lay) { lay.remove(); lay = null; } }
-    function sparks(x, y, n, cols, speed) {
-      if (S.parts.length > 60) return;
-      for (let i = 0; i < n; i++) { const a = A.rand(-Math.PI, 0), v = A.rand(.4, 1) * speed; S.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: A.rand(.3, .55), r: A.rand(.05, .09) * bh, col: A.pick(cols) }); }
-    }
-    /* ribbon of a present as [center, width], center in field widths and width in block heights */
-    const ribbon = (x, w) => [x + w / 2, Math.min(.44, w * W * .46 / bh)];
-    const chunk = (x, w, layer, v, side, rib) => ({ x, w, layer, v, rc: rib[0], rk: rib[1], dx: 0, dy: 0, vx: side * bh * 1.5, vy: -bh * 1.2, rot: 0, vr: side * A.rand(1.4, 2.6), life: 1.3 });
+    /* a burst of the pack's sparks (frames of 60 ms), x and y are the sprite's top left, in the world before the camera */
+    function spark(x, y, delay) { if (S.fx.length < 30) S.fx.push({ x, y, t0: S.clock + (delay || 0) }); }
 
     /* ----- the one move: drop the sliding present ----- */
     /* The present drops from where it was on screen at the moment of the tap, not from where the game
@@ -1126,26 +1206,29 @@ body #chaseDone{height:36px;padding:0 16px;background:rgba(255,255,255,.12);colo
       return x;
     }
     function drop(ev) {
-      if (S.mode !== 'play' || !S.mv) return;
+      if (S.mode !== 'play' || !S.mv || !IM) return;
       if (lay) clearLayer();
-      const m = S.mv, mx = shownX(ev), n = S.blocks.length, top = S.blocks[n - 1], dx = mx - top.x, y = floor + S.cam - n * bh, rib = ribbon(mx, m.w);
-      if (Math.abs(dx) <= Math.max(.01, top.w * .05)) {
+      const m = S.mv, n = S.blocks.length, top = S.blocks[n - 1];
+      /* everything below is in whole art pixels */
+      const mx = px(shownX(ev)), mw = px(m.w), tx = px(top.x), tw = px(top.w), dx = mx - tx, rc = mx + (mw >> 1), yTop = topOf(n);
+      const piece = (p0, p1, side) => S.pieces.push({ cv: bakeGift(IM, m.v, p1 - p0, rc - p0, true, pitch), x: p0, y: yTop - HOVER, dx: 0, dy: 0, vx: side * pitch * 1.5, vy: -pitch * 1.2, life: 1 });
+      if (Math.abs(dx) <= Math.max(LW * .01, tw * .05)) {
         /* a hair off still counts as perfect: nothing is cut, and a run of three wins some width back */
-        let w = top.w, x = top.x;
+        let w = tw, x = tx;
         S.streak++;
-        if (S.streak >= 3 && w < FULL) { const grow = Math.min(.03, FULL - w); w += grow; x = clamp(x - grow / 2, 0, 1 - w); }
-        S.blocks.push({ x, w, v: m.v, pop: 0, flash: 1 });
-        sparks(x * W, y - bh, 5, GOLD, bh * 5); sparks((x + w) * W, y - bh, 5, GOLD, bh * 5);
-        S.floats.push({ x: (x + w / 2) * W, y: y - bh * 1.8, life: .9 });
+        if (S.streak >= 3 && w < px(FULL)) { const grow = Math.min(px(.03), px(FULL) - w); w += grow; x = clamp(x - (grow >> 1), 0, LW - w); }
+        S.blocks.push({ x: x / LW, w: w / LW, rc: (x + (w >> 1)) / LW, v: m.v, pop: 0, flash: 1, cv: null });
+        spark(x - 4, yTop - 4); spark(x + w - 4, yTop - 4, .06); spark(x + (w >> 1) - 4, yTop - 8, .12);
+        S.floats.push({ x: x + (w >> 1), y: yTop - 10, life: .9 });
         try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {}
       } else {
         /* keep the part that sits on the present below, cut the rest off. Any overlap you can see counts */
-        const l = Math.max(mx, top.x), r = Math.min(mx + m.w, top.x + top.w), side = dx > 0 ? 1 : -1;
-        if ((r - l) * W < 1) { S.pieces.push(chunk(mx, m.w, n, m.v, side, rib)); S.mv = null; over(); return; }
-        S.pieces.push(side > 0 ? chunk(r, mx + m.w - r, n, m.v, 1, rib) : chunk(mx, l - mx, n, m.v, -1, rib));
+        const l = Math.max(mx, tx), r = Math.min(mx + mw, tx + tw), side = dx > 0 ? 1 : -1;
+        if (r - l < 1) { piece(mx, mx + mw, side); S.mv = null; over(); return; }
+        if (side > 0) piece(r, mx + mw, 1); else piece(mx, l, -1);
         S.streak = 0;
-        S.blocks.push({ x: l, w: r - l, v: m.v, rc: rib[0], rk: rib[1], pop: 0, flash: 0 });
-        sparks((side > 0 ? r : l) * W, y - bh * .5, 3, ['#ffffff', '#dfe9f6'], bh * 3);
+        S.blocks.push({ x: l / LW, w: (r - l) / LW, rc: rc / LW, v: m.v, pop: 0, flash: 0, cv: null });
+        spark((side > 0 ? r : l) - 4, yTop - 2);
       }
       hud(true); launch();
     }
@@ -1157,43 +1240,57 @@ body #chaseDone{height:36px;padding:0 16px;background:rgba(255,255,255,.12);colo
         const min = -m.w / 2, max = 1 - m.w / 2; m.x += m.dir * m.sp * dt;
         if (m.x < min) { m.x = Math.min(max, min * 2 - m.x); m.dir = 1; } else if (m.x > max) { m.x = Math.max(min, max * 2 - m.x); m.dir = -1; }
       }
-      S.cam += (Math.max(0, S.blocks.length * bh - anchor) - S.cam) * (1 - Math.exp(-dt * 6));
+      S.cam += (camAim() - S.cam) * (1 - Math.exp(-dt * 6));
       for (let n = S.blocks.length, i = Math.max(0, n - 3); i < n; i++) {
         const b = S.blocks[i];
         if (b.flash > 0) b.flash = Math.max(0, b.flash - dt * 2.6);
-        if (b.pop < 1) b.pop = i === n - 1 ? Math.min(1, b.pop + dt / .2) : 1;
+        if (b.pop < 3) b.pop = i === n - 1 ? Math.min(3, b.pop + dt / .045) : 3;
       }
-      for (let i = S.pieces.length - 1; i >= 0; i--) { const p = S.pieces[i]; p.life -= dt; if (p.life <= 0) { S.pieces.splice(i, 1); continue; } p.vy += bh * 42 * dt; p.dx += p.vx * dt; p.dy += p.vy * dt; p.rot += p.vr * dt; }
-      for (let i = S.parts.length - 1; i >= 0; i--) { const p = S.parts[i]; p.life -= dt; if (p.life <= 0) { S.parts.splice(i, 1); continue; } p.vy += bh * 20 * dt; p.x += p.vx * dt; p.y += p.vy * dt; }
-      for (let i = S.floats.length - 1; i >= 0; i--) { const f = S.floats[i]; f.life -= dt; if (f.life <= 0) { S.floats.splice(i, 1); continue; } f.y -= bh * 1.1 * dt; }
+      for (let i = S.pieces.length - 1; i >= 0; i--) { const p = S.pieces[i]; p.life -= dt; if (p.life <= 0) { S.pieces.splice(i, 1); continue; } p.vy += pitch * 42 * dt; p.dx += p.vx * dt; p.dy += p.vy * dt; }
+      for (let i = S.floats.length - 1; i >= 0; i--) { const f = S.floats[i]; f.life -= dt; if (f.life <= 0) S.floats.splice(i, 1); }
+      for (let i = S.fx.length - 1; i >= 0; i--) if (S.clock - S.fx[i].t0 > .36) S.fx.splice(i, 1);
     }
-    /* a present is always drawn at exactly the place the game has it: x and width are never scaled */
-    function slab(g, b, x, y, w) { drawSlab(g, x, y, w, bh, GIFTS[b.v], b.flash || 0, b.rc == null ? null : x + (b.rc - b.x) * W, b.rc == null ? 0 : b.rk * bh); }
+    /* the night sky is stars on a flat color: the first picture has the moon, further up it repeats without it */
+    function drawSky(g, sy) {
+      const im = IM.sky, tile = 156;
+      g.drawImage(im, 0, sy);
+      for (let y = sy - tile; y > -tile; y -= tile) g.drawImage(im, 0, 24, 320, tile, 0, y, 320, tile);
+      for (let y = sy + 180; y < LH; y += tile) g.drawImage(im, 0, 24, 320, tile, 0, y, 320, tile);
+    }
     function draw() {
-      if (!W || !SP.perfect) return;
-      const g = ctx, cam = S.cam, bl = S.blocks, n = bl.length;
-      g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.clearRect(0, 0, cv.width, cv.height);
-      g.setTransform(dpr, 0, 0, dpr, 0, 0);
-      /* the photograph is the backdrop (CSS); the floor is a quiet band that slides away as the tower grows */
-      if (cam < gh + 2) { g.fillStyle = 'rgba(244,239,228,.08)'; g.fillRect(0, H - gh + cam, W, gh); g.fillStyle = 'rgba(244,239,228,.3)'; g.fillRect(0, H - gh + cam, W, 1); }
-      for (let i = Math.max(0, Math.floor((cam - gh) / bh) - 1); i < n; i++) {
-        const b = bl[i], y = floor + cam - (i + 1) * bh;
-        if (y > H) continue;
-        if (b.pop < 1) {
-          /* landing squash: height only, anchored on the present below */
-          g.save(); g.translate(0, y + bh); g.scale(1, 1 - Math.sin(b.pop * Math.PI) * .13); slab(g, b, b.x * W, -bh, b.w * W); g.restore();
-        } else slab(g, b, b.x * W, y, b.w * W);
+      if (!W || !IM || !LW) return;
+      const g = wg, cam = Math.round(S.cam), bl = S.blocks, n = bl.length, P = TW.pad, sheet = IM.sheet;
+      g.imageSmoothingEnabled = false; g.fillStyle = SKY; g.fillRect(0, 0, LW, LH);
+      /* the same night city as Present Catch; it slides down as the tower climbs, the far sky slowest */
+      const by = LH + 16 - 180;
+      drawSky(g, Math.round(cam * .12));
+      g.drawImage(IM.city, 0, by + Math.round(cam * .4)); g.drawImage(IM.houses, 0, by + Math.round(cam * .7));
+      for (let x = 0, i = 0; x < LW; x += 16, i++) if (groundY + cam < LH) pix(g, sheet, SPR.brick[i % 2], x, groundY + cam);
+      for (let i = 0; i < n; i++) {
+        const b = bl[i], y = topOf(i) + cam;
+        if (y > LH || y < -pitch - 4) continue;
+        if (!b.cv) b.cv = bakeGift(IM, b.v, px(b.w), px(b.rc) - px(b.x), true, pitch);
+        let c = b.cv;
+        if (b.flash > 0 && Math.floor((1 - b.flash) * 6) % 2 === 0) c = b.wcv || (b.wcv = whiteOf(b.cv));
+        g.drawImage(c, px(b.x) - P, y + (i === n - 1 && b.pop < 3 ? POP[Math.floor(b.pop)] : 0));
       }
+      /* a twinkle on the top present */
+      { const t = bl[n - 1], y = topOf(n - 1) + cam; if (S.mode !== 'over' || S.mv) pix(g, sheet, SPR.twinkle[Math.floor(S.clock * 3) % 2], px(t.x + t.w) - 5, y - 6); }
       const m = S.mv;
-      if (m) drawSlab(g, m.x * W, floor + cam - (n + 1) * bh - bh * HOVER, m.w * W, bh, GIFTS[m.v], 0);
+      if (m) { if (!m.cv) m.cv = bakeGift(IM, m.v, px(m.w), px(m.w) >> 1, true, pitch); g.drawImage(m.cv, px(m.x) - P, topOf(n) - HOVER + cam); }
       for (let i = 0; i < S.pieces.length; i++) {
-        const p = S.pieces[i], w = p.w * W;
-        g.save(); g.translate((p.x + p.w / 2) * W + p.dx, floor + cam - (p.layer + .5) * bh - bh * HOVER + p.dy); g.rotate(p.rot); g.globalAlpha = Math.min(1, p.life / .35);
-        slab(g, p, -w / 2, -bh / 2, w); g.restore();
+        const p = S.pieces[i]; if (p.life < .3 && Math.floor(p.life * 24) % 2) continue;
+        g.drawImage(p.cv, Math.round(p.x + p.dx) - P, Math.round(p.y + p.dy) + cam);
       }
-      for (let i = 0; i < S.parts.length; i++) { const p = S.parts[i]; g.globalAlpha = Math.min(1, p.life / .22); g.fillStyle = p.col; g.fillRect(p.x - p.r, p.y - p.r, p.r * 2, p.r * 2); }
-      g.globalAlpha = 1;
-      for (let i = 0; i < S.floats.length; i++) { const f = S.floats[i], k = Math.min(1, (.9 - f.life) / .12); blit(g, SP.perfect, f.x, f.y, 0, .6 + k * .4, .6 + k * .4, Math.min(1, f.life / .3)); }
+      for (let i = 0; i < S.fx.length; i++) { const f = S.fx[i], j = Math.floor((S.clock - f.t0) / .06); if (j >= 0 && j < SPR.spark.length) pix(g, sheet, SPR.spark[j], f.x, f.y + cam); }
+      for (let i = 0; i < S.floats.length; i++) {
+        const f = S.floats[i]; if (f.life < .25 && Math.floor(f.life * 20) % 2) continue;
+        g.drawImage(WORD, Math.round(f.x - WORD.width / 2), Math.round(f.y - Math.floor((.9 - f.life) / .06)) + cam);
+      }
+      /* one whole-number blow-up onto the screen, bottom edge on a pixel boundary */
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
+      ctx.fillStyle = SKY; ctx.fillRect(0, 0, cv.width, cv.height);
+      ctx.drawImage(world, 0, 0, LW, LH, 0, oy, LW * k, LH * k);
     }
     function tick(now) {
       raf = requestAnimationFrame(tick);
@@ -1228,9 +1325,9 @@ body #chaseDone{height:36px;padding:0 16px;background:rgba(255,255,255,.12);colo
     };
     const onKey = e => {
       if (A.ui.sheetOpen() || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
-      const k = e.key, onButton = !!(e.target.closest && e.target.closest('button,a'));
-      if ((k === ' ' || k === 'Enter' || k === 'ArrowDown') && !onButton) { if (S.mode === 'play') { e.preventDefault(); drop(e); } }
-      else if (k === 'p' || k === 'P' || k === 'Escape') { if (S.mode === 'pause') resume(); else pause(); }
+      const key = e.key, onButton = !!(e.target.closest && e.target.closest('button,a'));
+      if ((key === ' ' || key === 'Enter' || key === 'ArrowDown') && !onButton) { if (S.mode === 'play') { e.preventDefault(); drop(e); } }
+      else if (key === 'p' || key === 'P' || key === 'Escape') { if (S.mode === 'pause') resume(); else pause(); }
     };
     const onVis = () => { if (document.hidden) pause(); };
     const onClick = e => {
@@ -1245,26 +1342,33 @@ body #chaseDone{height:36px;padding:0 16px;background:rgba(255,255,255,.12);colo
     let ro = null;
     const resize = () => { measure(); if (!raf) draw(); };
     if (window.ResizeObserver) { ro = new ResizeObserver(resize); ro.observe(stage); }
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (alive && W) buildText(); });
 
     /* ----- still frames for screenshots ----- */
     function still(kind) {
       const xs = [.27, .3, .27, .27, .24, .25, .25, .29, .29], ws = [.46, .43, .4, .4, .37, .36, .36, .32, .32];
-      S.blocks = xs.map((x, i) => ({ x, w: ws[i], v: i % GIFTS.length, pop: 1, flash: i === 8 ? .5 : 0 }));
-      S.cam = Math.max(0, S.blocks.length * bh - anchor);
-      S.mv = { x: .52, w: .32, dir: -1, v: 9 % GIFTS.length, sp: 0 };
-      S.pieces = [{ x: .61, w: .04, layer: 7, v: 1, dx: bh * .5, dy: bh * 1.3, vx: 0, vy: 0, rot: .5, vr: 0, life: 1 }];
-      S.floats = [{ x: .45 * W, y: floor + S.cam - 9 * bh - bh * 1.9, life: .7 }];
+      S.blocks = xs.map((x, i) => { const xp = px(x), wp = px(ws[i]); return { x: xp / LW, w: wp / LW, rc: (xp + (wp >> 1)) / LW, v: i % SPR.gift.length, pop: 3, flash: 0, cv: null }; });
+      S.blocks[8].flash = .5;
+      S.cam = camAim(); S.clock = 1.1;
+      S.mv = { x: .52, w: .32, dir: -1, v: 9 % SPR.gift.length, sp: 0, cv: null };
+      const yt = topOf(9);
+      S.pieces = [{ cv: bakeGift(IM, 1, 9, 4, true, pitch), x: px(.61), y: yt + 6, dx: 6, dy: 14, vx: 0, vy: 0, life: 1 }];
+      S.floats = [{ x: px(.45), y: yt - 12, life: .7 }];
+      S.fx = [{ x: px(.29) - 4, y: topOf(8) - 4, t0: S.clock - .09 }, { x: px(.61) - 4, y: topOf(8) - 4, t0: S.clock - .02 }];
       hud();
-      if (kind === 'over') { S.mv = null; S.floats = []; S.mode = 'over'; draw(); setLayer(endPanel('Game over', 8, 'presents high', { isBest: false, leads: false }, 'Your best is ' + best + '.'), true); return; }
+      if (kind === 'over') { S.mv = null; S.floats = []; S.fx = []; S.mode = 'over'; draw(); setLayer(endPanel('Game over', 8, 'presents high', { isBest: false, leads: false }, 'Your best is ' + best + '.'), true); return; }
       if (kind === 'pause') { S.mode = 'play'; pause(); return; }
       draw();
     }
 
     measure(); reset();
-    if (DEBUG) { window.__gmStack = S; S.test = { seen, geo: () => ({ W, H, bh, floor, dpr, hover: HOVER, frameMs }) }; }
-    if (DEMO === 'play' || DEMO === 'over' || DEMO === 'pause') still(DEMO);
-    else if (DEMO) { draw(); setLayer(tip, false, 'gm-up'); }
+    pixLoad(im => {
+      if (!alive) return;
+      if (!im) { halt(); S.mode = 'over'; setLayer('<div class="gm-panel" role="dialog" aria-label="Could not load"><div class="gm-ptitle">The game art did not load</div><p class="gm-unit">Check your connection and try again.</p><div class="gm-acts"><a class="btn ghost" href="#/games">Back to games</a></div></div>', true); return; }
+      IM = im; measure(); if (DEMO === 'play' || DEMO === 'over' || DEMO === 'pause') still(DEMO); else if (!raf) draw();
+    });
+    if (DEBUG) { window.__gmStack = S; S.test = { seen, geo: () => ({ W, H, k, LW, LH, oy, groundY, anchorY, pitch, dpr, hover: HOVER, frameMs }), draw, step, bake: (v, w, rc) => bakeGift(IM, v, w, rc, true, pitch), pitch: () => pitch }; }
+    if (DEMO === 'play' || DEMO === 'over' || DEMO === 'pause') { /* drawn once the art is here */ }
+    else if (DEMO) { setLayer(tip, false, 'gm-up'); }
     else newGame();
 
     return {
