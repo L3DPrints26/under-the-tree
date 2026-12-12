@@ -1,0 +1,172 @@
+/* Under the Tree: 8-bit look (test). Loaded only by index-8bit.html, on top of app.css. Nothing here changes how anything works.
+   A light touch on purpose: photos and paragraphs stay normal and easy to read. What goes 8-bit: titles, buttons and names (a hand-drawn
+   5x7 pixel font), boxes (2 px outline with stepped corners, a little bevel, a hard shadow), the ornaments (pixel sprites, see js/pixel.js),
+   the sky (flat bands of color) and the icons (crisp edges). */
+:root{
+  --sh:0 -2px 0 0 #000,0 2px 0 0 #000,-2px 0 0 0 #000,2px 0 0 0 #000;            /* a 2 px outline with the corners left out */
+  --bevel:inset -2px -2px 0 0 rgba(0,0,0,.3),inset 2px 2px 0 0 rgba(255,255,255,.14);
+  --drop:4px 4px 0 0 rgba(0,0,0,.4);
+  --pf:'Pixel 5x7',ui-monospace,Consolas,monospace;
+  --line:#000;--line2:#000;
+  --circle:polygon(25% 0,75% 0,75% 6%,88% 6%,88% 12%,94% 12%,94% 25%,100% 25%,100% 75%,94% 75%,94% 88%,88% 88%,88% 94%,75% 94%,75% 100%,25% 100%,25% 94%,12% 94%,12% 88%,6% 88%,6% 75%,0 75%,0 25%,6% 25%,6% 12%,12% 12%,12% 6%,25% 6%);
+}
+*{border-radius:0!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+*{font-synthesis:none}
+svg{shape-rendering:crispEdges}
+canvas{image-rendering:pixelated;image-rendering:crisp-edges}
+
+/* ---- pixel font, only where it reads well: titles, buttons, names, numbers (always 16, 24, 32 ... px so every dot stays sharp) ---- */
+.h1,h1,.phead .ttl .h1{font-family:var(--pf)!important;font-size:32px;line-height:1.2;font-weight:400}
+.h2,h2,.sheet-head h2,.d-title,.gm-name,.gm-ptitle,.ss-big{font-family:var(--pf)!important;font-size:24px;line-height:1.25;font-weight:400}
+.wordmark,.btn,.chip,.tab,.gm-go,.gm-lab,.mu-chips button,.mu-eyebrow,.d-sec h3,.olabel,.p-title{font-family:var(--pf)!important;font-size:16px;font-weight:400;text-transform:uppercase;letter-spacing:0}
+.bname{font-family:var(--pf)!important;font-size:16px!important;font-weight:400!important;font-style:normal!important;letter-spacing:0!important;text-transform:uppercase;text-shadow:2px 2px 0 rgba(0,0,0,.65)!important}
+.count-num,.gm-meter>b,.gm-big,.gm-val,.d-price,.wprice,.mu-title,.sb-t,.sb-n{font-family:var(--pf)!important;font-weight:400}
+.count-num{font-size:96px!important;line-height:1}
+.gm-meter>b{font-size:32px!important}.gm-big{font-size:64px!important}.gm-val{font-size:24px}.d-price,.mu-title{font-size:24px}.wprice{font-size:16px}
+.mu-art b{font-family:var(--pf)!important;font-size:24px!important}.mu-art.big b{font-size:64px!important}
+.wordmark{color:var(--gold)}
+
+/* ---- the sky: flat bands instead of a smooth fade, square stars, no aurora ---- */
+#scene .sky{background:linear-gradient(180deg,#05081f 0 14%,#070d2b 14% 28%,#0a1640 28% 42%,#0e2255 42% 56%,#122f68 56% 70%,#163c78 70% 84%,#1b4a88 84% 100%)!important}
+.aur,.shoot{display:none!important}
+.tw{width:4px!important;height:4px!important;animation:tw8 1.6s steps(2) infinite!important}
+@keyframes tw8{0%,100%{opacity:.25}50%{opacity:1}}
+.moon{background:#fff3c2!important;box-shadow:inset -8px -8px 0 0 #e2c978,inset 6px 6px 0 0 #fffbe6!important;clip-path:var(--circle)}
+.moon i{background:#cdb678!important}
+
+/* ---- boxes: outlined, stepped corners, a little bevel, a hard shadow ---- */
+.card,.wcard,.addcard,.sheet,.toast,.gm-tile,.who-btn,.fold,.backup,.empty,.input,textarea.input,.chip,.btn,.icon-btn,.me-btn,#player,.mu-now,.mu-chips button,.mu-b,.sb,.sb-in,.p-btn,.mn-tile,.drop,.thumb,.gm-panel{
+  border:0!important;box-shadow:var(--sh),var(--bevel)!important;
+}
+.card,.wcard,.addcard,.sheet,.toast,.gm-tile,.gm-panel,.mu-now,.sb{box-shadow:var(--sh),var(--bevel),var(--drop)!important}
+.sheet::before,.sheet-head h2::before{display:none!important}
+.sheet{margin:2px}
+.sheet-head{border-bottom:2px solid #000!important}
+.btn:active,.icon-btn:active,.p-btn:active,.gm-tile:active,.wcard:active,.mu-b:active{transform:translate(2px,2px)!important}
+.btn.primary,.chip.gold,.p-btn.main,.mu-b.big,.mu-chips button.on{color:var(--gold-ink)!important}
+.input:focus{box-shadow:var(--sh),0 0 0 4px var(--gold)!important;outline:0}
+.switch input{box-shadow:var(--sh)!important}
+.divider{height:2px!important;background:#000!important}
+.dots i{box-shadow:none!important;width:8px!important;height:8px!important}
+.eq i{box-shadow:none!important}
+
+/* ---- the edges of the screen ---- */
+#tabs{border-color:#000!important}
+#tabs::before{display:none!important}
+.tab.on::before{box-shadow:none!important}
+.p-bar{background:#000!important}
+.me-btn .avatar,.avatar{clip-path:var(--circle);box-shadow:none!important}
+
+/* ---- the home screen: pixel ornaments (drawn by js/pixel.js), a square gold cap, a steady bob instead of a sway ---- */
+.hang{animation:bob8 2.4s steps(2) infinite alternate!important}
+@keyframes bob8{from{transform:translateY(0)}to{transform:translateY(4px)}}
+.thread{width:2px!important;background:#c79a3c!important}
+.cap{background:#e9c46a!important;box-shadow:var(--sh)!important;border:0!important;margin-bottom:0!important}
+.cap::before{border:2px solid #e9c46a!important;border-radius:0!important}
+.ball{background-color:transparent!important;box-shadow:none!important;transition:none!important}
+.ball.px{background-size:100% 100%!important;background-repeat:no-repeat!important;image-rendering:pixelated;image-rendering:crisp-edges}
+.ball.px::before,.ball.px::after{display:none!important}
+.orn.me .ball.px{outline:4px solid var(--gold);outline-offset:2px}
+.orn:active .ball{transform:none!important}
+.olabel{box-shadow:var(--sh)!important;background:#0b1236!important;padding:4px 10px;font-size:16px}
+.orn.me .olabel{background:var(--gold)!important}
+.gb{box-shadow:none!important;animation:gb8 1.6s steps(2) infinite!important}
+@keyframes gb8{0%,100%{opacity:1}50%{opacity:.35}}
+.g-row .garland{image-rendering:pixelated}
+
+/* ---- the games: the scoreboards and tiles already pixel; keep their frames thin ---- */
+.sb-in{box-shadow:var(--sh)!important}
+.sb-rk,.sb-c u{box-shadow:var(--bevel)!important;border:0!important}
+.gm-stage,.gm-board{box-shadow:var(--sh)!important;border:0!important}
+
+/* ---- the music sheet ---- */
+.mu-art{box-shadow:var(--sh),var(--bevel)!important}
+.mu-art::before{opacity:.35}
+.mu-chips button{padding:8px 14px}
+.mu-row.on{background:rgba(255,210,63,.14)!important}
+input[type=range]{accent-color:var(--gold)}
+
+::-webkit-scrollbar{width:12px;height:12px}::-webkit-scrollbar-thumb{background:var(--gold2);border:0}::-webkit-scrollbar-track{background:#000}
+
+/* ================= buttons: one recipe =================
+   A dark notched outline, a light edge on the top and left, a shaded edge (thicker) on the bottom and right, a flat fill.
+   Pressing one sinks it 2 px. Each kind only sets four colors: fill (--f), light edge (--hi), shaded edge (--lo), outline (--o). */
+.btn,.fm-idea,.icon-btn.solid,.me-btn,.p-btn,.mu-chips button,.mu-b,.ab-hero>i,.chip.gold,.chip.red,.chip.green,.chip{
+  --f:#2c4082;--hi:#6a84d6;--lo:#18265a;--o:#050a1c;--t:#fff;
+  background:var(--f)!important;color:var(--t);
+  box-shadow:0 -2px 0 0 var(--o),0 2px 0 0 var(--o),-2px 0 0 0 var(--o),2px 0 0 0 var(--o),inset 2px 2px 0 0 var(--hi),inset -2px -4px 0 0 var(--lo)!important;
+}
+.btn.primary,.p-btn.main,.chip.gold,.ab-hero>i,.mu-b.big,.mu-chips button.on,.icon-btn.gold{--f:#f2c94c;--hi:#fff2ad;--lo:#b9861c;--o:#3a2606;--t:#3a2606}
+.btn.red,.chip.red{--f:#d7263d;--hi:#ff8a98;--lo:#8a1020;--o:#2a040a}
+.btn.green,.chip.green{--f:#1f9d62;--hi:#74e6ae;--lo:#0f5c39;--o:#03180e}
+.btn.danger{--f:#4a1626;--hi:#8a2c46;--lo:#26080f;--o:#000;--t:#ff9aa6}
+.btn.ghost{--f:transparent;--hi:transparent;--lo:transparent;--o:rgba(255,255,255,.45)}
+.btn.ghost{background:transparent!important}
+.btn:active,.fm-idea:active,.icon-btn.solid:active,.me-btn:active,.p-btn:active,.mu-chips button:active,.mu-b:active,.ab-hero>i:active{
+  transform:translateY(2px)!important;
+  box-shadow:0 -2px 0 0 var(--o),0 2px 0 0 var(--o),-2px 0 0 0 var(--o),2px 0 0 0 var(--o),inset 2px 2px 0 0 var(--lo),inset -2px -2px 0 0 var(--hi)!important}
+.btn[disabled]{opacity:.5}
+.btn{padding:0 18px;min-height:46px}
+.btn.sm{min-height:36px;padding:0 12px}
+.fm-idea{font-family:var(--pf)!important;font-size:16px!important;font-weight:400!important;text-transform:uppercase;min-height:44px;padding:0 14px}
+.fm-idea svg,.fm-idea img{flex:none}
+.fm-ideas{gap:12px!important}
+.icon-btn.solid{--f:#24366f;--hi:#5a74c8;--lo:#131f4a}
+.me-btn{--f:#24366f}
+.me-btn,.icon-btn{padding-left:6px}
+
+/* the music player bar at the top: red, with the white play button */
+#player{background:#8f1329!important;box-shadow:0 -2px 0 0 #2a040a,0 2px 0 0 #2a040a,-2px 0 0 0 #2a040a,2px 0 0 0 #2a040a,inset 2px 2px 0 0 #d44a60,inset -2px -4px 0 0 #5c0b1a!important}
+#player .p-btn{--f:#b8203a;--hi:#f0788c;--lo:#6a0e20;--o:#2a040a;--t:#fff}
+#player .p-btn.main{--f:#fff;--hi:#fff;--lo:#cdb8bc;--o:#2a040a;--t:#8a1a2c}
+.p-bar{background:#2a040a!important}
+.p-bar i{background:#ffd23f!important}
+
+/* the favorites-quiz banner */
+.ab-hero{border:0!important;animation:none!important;background:#c8203a!important;
+  box-shadow:0 -2px 0 0 #2a040a,0 2px 0 0 #2a040a,-2px 0 0 0 #2a040a,2px 0 0 0 #2a040a,inset 2px 2px 0 0 #ff7d8e,inset -2px -4px 0 0 #7d0f20,4px 6px 0 0 rgba(0,0,0,.4)!important}
+.ab-hero b{font-family:var(--pf)!important;font-weight:400;font-size:24px!important;line-height:1.2}
+.ab-hero>i{font-family:var(--pf);font-weight:400;font-size:16px!important;padding:10px 16px;text-transform:uppercase}
+
+/* the empty-list gift tile and the add-a-wish card */
+.fm-gift{background:#f2c94c!important;box-shadow:0 -2px 0 0 #3a2606,0 2px 0 0 #3a2606,-2px 0 0 0 #3a2606,2px 0 0 0 #3a2606,inset 4px 4px 0 0 #fff2ad,inset -4px -4px 0 0 #b9861c!important;color:#3a2606!important}
+.addcard{border:0!important;background:#16224d!important;box-shadow:0 -2px 0 0 #f2c94c,0 2px 0 0 #f2c94c,-2px 0 0 0 #f2c94c,2px 0 0 0 #f2c94c!important}
+
+/* text boxes: light edge so they show up on the dark panels */
+.input,textarea.input,select.input{background:#0a1236!important;
+  box-shadow:0 -2px 0 0 #4a63b0,0 2px 0 0 #4a63b0,-2px 0 0 0 #4a63b0,2px 0 0 0 #4a63b0,inset 2px 2px 0 0 #050a1c!important}
+.input:focus{box-shadow:0 -2px 0 0 #f2c94c,0 2px 0 0 #f2c94c,-2px 0 0 0 #f2c94c,2px 0 0 0 #f2c94c,inset 2px 2px 0 0 #050a1c!important}
+
+/* the menu boxes (cards, sheets, tiles): a light frame like an old game menu */
+.sheet{box-shadow:0 -2px 0 0 #8ea2e6,0 2px 0 0 #8ea2e6,-2px 0 0 0 #8ea2e6,2px 0 0 0 #8ea2e6,0 -4px 0 0 #000,0 4px 0 0 #000,-4px 0 0 0 #000,4px 0 0 0 #000,8px 8px 0 0 rgba(0,0,0,.45)!important}
+.card,.wcard,.gm-tile{box-shadow:0 -2px 0 0 #3b4f8f,0 2px 0 0 #3b4f8f,-2px 0 0 0 #3b4f8f,2px 0 0 0 #3b4f8f,0 -4px 0 0 #000,0 4px 0 0 #000,-4px 0 0 0 #000,4px 0 0 0 #000,6px 8px 0 0 rgba(0,0,0,.4)!important}
+.wcard{margin:4px}
+.gm-tile{margin:4px}
+
+/* the music sheet art tiles: flat, no dotted overlay */
+.mu-art::before,.mu-art::after{display:none!important}
+
+/* the home screen buttons and the support bar */
+.ht,.tk-chip,.home-sup{
+  --f:#24366f;--hi:#5a74c8;--lo:#131f4a;--o:#050a1c;--t:#fff;
+  background:var(--f)!important;color:var(--t);border:0!important;
+  box-shadow:0 -2px 0 0 var(--o),0 2px 0 0 var(--o),-2px 0 0 0 var(--o),2px 0 0 0 var(--o),inset 2px 2px 0 0 var(--hi),inset -2px -4px 0 0 var(--lo)!important}
+.tk-chip{--f:#d7263d;--hi:#ff8a98;--lo:#8a1020;--o:#2a040a;font-family:var(--pf)!important;font-weight:400!important;font-size:16px!important;text-transform:uppercase}
+.home-sup{--f:#16224d;font-weight:600}
+.ht:active,.tk-chip:active,.home-sup:active{transform:translateY(2px)!important}
+.ht{font-weight:700}
+
+/* on / off switches: square, with a square knob */
+.switch input{border-radius:0!important;width:52px!important;height:28px!important;background:#16224d!important;
+  box-shadow:0 -2px 0 0 #4a63b0,0 2px 0 0 #4a63b0,-2px 0 0 0 #4a63b0,2px 0 0 0 #4a63b0,inset 2px 2px 0 0 #050a1c!important}
+.switch input::after{border-radius:0!important;width:20px!important;height:20px!important;top:4px!important;left:4px!important;background:#c5d0f0!important;transition:none!important;box-shadow:inset -2px -2px 0 0 #7184c4}
+.switch input:checked{background:#1f9d62!important}
+.switch input:checked::after{transform:translateX(24px)!important;background:#fff!important;box-shadow:inset -2px -2px 0 0 #aab7e0}
+
+/* games tiles: the PLAY tag matches the gold buttons; titles shrink on phones so they never run into the buttons beside them */
+.gm-go{--f:#f2c94c;--hi:#fff2ad;--lo:#b9861c;--o:#3a2606;--t:#3a2606;background:var(--f)!important;color:var(--t)!important;
+  box-shadow:0 -2px 0 0 var(--o),0 2px 0 0 var(--o),-2px 0 0 0 var(--o),2px 0 0 0 var(--o),inset 2px 2px 0 0 var(--hi),inset -2px -4px 0 0 var(--lo)!important}
+@media (max-width:480px){
+  .h1,h1,.phead .ttl .h1{font-size:24px}
+  .count-num{font-size:96px!important}
+}

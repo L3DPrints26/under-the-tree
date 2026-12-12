@@ -3,18 +3,19 @@
   'use strict';
   const A = window.App, $ = A.$, $$ = A.$$;
   const BASE = 'https://incompetech.com/music/royalty-free/mp3-royaltyfree/';
+  /* [name shown, file, mood]. Cut from the list on 2026-12-11 because they were not real carols or were a second version of one
+     (the mp3s are still saved in assets/music/): Frost Waltz, Winter Chimes, Dance of the Sugar Plum Fairy, Deck the Halls (big band),
+     Jingle Bells (calm), Angels We Have Heard (piano). To bring one back, add its line here again. */
   const TRACKS = [
-    ['Jingle Bells', 'Jingle Bells'], ['Deck the Halls', 'Deck the Halls A'], ['Silent Night', 'Silent Night'],
-    ['O Holy Night', 'Oh Holy Night'], ['Angels We Have Heard on High', 'Angels We Have Heard'], ['Up on the Housetop', 'Up on a Housetop'],
-    ['Dance of the Sugar Plum Fairy', 'Dance of the Sugar Plum Fairy'], ['It Came Upon a Midnight Clear', 'It Came Upon a Midnight Clear'],
-    ['Jingle Bells (calm)', 'Jingle Bells Calm'], ['Deck the Halls (big band)', 'Deck the Halls B'], ['Frost Waltz', 'Frost Waltz'],
-    ['Winter Chimes', 'Winter Chimes'], ['What Child Is This', 'Greensleeves'],
-    ['O Come, All Ye Faithful', 'Adeste Fideles Shorter'],
-    ['We Wish You a Merry Christmas', 'We Wish You'], ['Oh Little Town of Bethlehem', 'Bethlehem'], ['Oh Christmas Tree', 'Oh Xmas'], ['Angels We Have Heard (piano)', 'Angels We Have Heard (piano)'],
+    ['Jingle Bells', 'Jingle Bells', 'up'], ['Deck the Halls', 'Deck the Halls A', 'up'], ['Silent Night', 'Silent Night', 'calm'],
+    ['O Holy Night', 'Oh Holy Night', 'calm'], ['Angels We Have Heard on High', 'Angels We Have Heard', 'up'], ['Up on the Housetop', 'Up on a Housetop', 'up'],
+    ['It Came Upon a Midnight Clear', 'It Came Upon a Midnight Clear', 'calm'], ['What Child Is This', 'Greensleeves', 'calm'],
+    ['O Come, All Ye Faithful', 'Adeste Fideles Shorter', 'calm'],
+    ['We Wish You a Merry Christmas', 'We Wish You', 'up'], ['Oh Little Town of Bethlehem', 'Bethlehem', 'calm'], ['Oh Christmas Tree', 'Oh Xmas', 'calm'],
     /* band recordings by the United States Air Force bands (public domain); only saved inside the app, no copy online */
-    ['Joy to the World', 'USAF Joy to the World'], ['Hark! The Herald Angels Sing', 'USAF Hark Herald'], ['The First Noel', 'USAF First Noel'], ['Away in a Manger', 'USAF Away in a Manger'],
-    ['We Three Kings', 'USAF We Three Kings'], ['O Come, O Come Emmanuel', 'USAF O Come Emmanuel'], ['God Rest Ye Merry, Gentlemen', 'USAF God Rest Ye'],
-    ['Carol of the Bells', 'USAF Carol of the Bells'], ['Good King Wenceslas', 'USAF Good King Wenceslas']
+    ['Joy to the World', 'USAF Joy to the World', 'up'], ['Hark! The Herald Angels Sing', 'USAF Hark Herald', 'up'], ['The First Noel', 'USAF First Noel', 'calm'], ['Away in a Manger', 'USAF Away in a Manger', 'calm'],
+    ['We Three Kings', 'USAF We Three Kings', 'calm'], ['O Come, O Come Emmanuel', 'USAF O Come Emmanuel', 'calm'], ['God Rest Ye Merry, Gentlemen', 'USAF God Rest Ye', 'calm'],
+    ['Carol of the Bells', 'USAF Carol of the Bells', 'up'], ['Good King Wenceslas', 'USAF Good King Wenceslas', 'calm']
   ];
   /* 'auto' lets the browser start fetching a song the moment it is chosen. A second, silent player fetches
      the next song ahead of time, so skipping does not start from zero. */
@@ -31,13 +32,53 @@
   const prefs = Object.assign({ on: true, vol: 0.6, repeat: false, skip: {} }, A.store.get('music', {}));
   if (!prefs.skip || typeof prefs.skip !== 'object') prefs.skip = {};
   /* songs someone turned off on this phone are never picked */
-  const skipped = i => !!prefs.skip[TRACKS[(i + TRACKS.length) % TRACKS.length][1]];
+  const hidden = i => !!prefs.skip[TRACKS[(i + TRACKS.length) % TRACKS.length][1]];
+  const inList = i => !prefs.list || prefs.list === 'all' || TRACKS[(i + TRACKS.length) % TRACKS.length][2] === prefs.list;
+  const skipped = i => hidden(i) || !inList(i);
   /* Shuffle: the next song is chosen ahead of time (so the one being loaded in the background is the one that plays),
      and a song is not repeated until most of the others have played. */
   let queued = -1; const played = [];
   const pickRandom = i => { const ok = TRACKS.map((_, x) => x).filter(x => x !== i && !skipped(x)); const fresh = ok.filter(x => played.indexOf(x) < 0); const pool = fresh.length ? fresh : ok; return pool.length ? pool[Math.floor(Math.random() * pool.length)] : i; };
   const after = (i, step) => { if (prefs.shuffle && step > 0) { if (queued < 0 || queued === i || skipped(queued)) queued = pickRandom(i); return queued; } let j = i; for (let k = 0; k < TRACKS.length; k++) { j = (j + step + TRACKS.length) % TRACKS.length; if (!skipped(j)) return j; } return (i + step + TRACKS.length) % TRACKS.length; };
-  A.css('.tracks.two{display:grid;grid-template-columns:1fr 1fr;gap:5px}.trk{display:flex;align-items:center;min-width:0;border-radius:12px;background:var(--surface2);border:1px solid var(--line)}.trk .track{flex:1;min-width:0;min-height:36px;padding:2px 2px 2px 6px;border:0;gap:8px}.trk .track .t{font-size:14px}.trk.on{background:#7d1727;border-color:#c9a24a}.trk.on .track .t,.trk.on .track .n{color:#fff}.trk.off .track{opacity:.4;text-decoration:line-through}.trk-x{width:34px;height:36px;display:grid;place-items:center;color:var(--muted);flex:none}.trk.off .trk-x{color:var(--gold)}@media (orientation:landscape) and (max-height:480px){.tracks.two{grid-template-columns:repeat(4,1fr)}}');
+  A.css(`
+.mu{display:flex;flex-direction:column;gap:14px}
+.mu-art{position:relative;display:grid;place-items:center;flex:none;width:46px;height:46px;border-radius:8px;overflow:hidden;background:linear-gradient(145deg,hsl(var(--h,352) 62% 46%),hsl(calc(var(--h,352) + 32) 62% 20%));box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+.mu-art::before{content:"";position:absolute;inset:0;opacity:.55;background:radial-gradient(circle at 24% 22%,rgba(255,255,255,.4) 0 2px,transparent 3px) 0 0/14px 14px,radial-gradient(circle at 74% 66%,rgba(255,255,255,.22) 0 1.5px,transparent 2.5px) 0 0/10px 10px}
+.mu-art b{position:relative;font:600 22px/1 var(--display);color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.4)}
+.mu-art.big{width:132px;height:132px;border-radius:14px;box-shadow:0 14px 30px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.18)}
+.mu-art.big b{font-size:60px}
+.mu-now{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 18px;align-items:center;padding:16px;border-radius:18px;background:linear-gradient(180deg,hsl(var(--h,352) 46% 27%),var(--surface2) 95%)}
+.mu-now .mu-art.big{grid-row:1 / span 2}
+.mu-eyebrow{font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,255,255,.62);margin-bottom:4px}
+.mu-title{font:600 23px/1.18 var(--display);color:#fff;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.mu-artist{color:rgba(255,255,255,.72);font-size:14px;margin-top:3px}
+.mu-seek{grid-column:1 / -1;display:flex;align-items:center;gap:10px;font-size:12px;color:rgba(255,255,255,.7);font-variant-numeric:tabular-nums}
+.mu-seek input,.mu-vol input{flex:1;min-width:0;accent-color:var(--gold)}
+.mu-ctl{grid-column:1 / -1;display:flex;align-items:center;justify-content:center;gap:12px}
+.mu-b{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;color:#fff}
+.mu-b:active{transform:scale(.94)}
+.mu-b.sm{width:40px;height:40px;color:rgba(255,255,255,.62)}
+.mu-b.sm.on{color:var(--gold);background:rgba(233,196,106,.16)}
+.mu-b.big{width:62px;height:62px;background:var(--gold);color:var(--gold-ink);box-shadow:0 6px 16px rgba(0,0,0,.4)}
+.mu-vol{grid-column:1 / -1;display:flex;align-items:center;gap:10px;color:rgba(255,255,255,.7)}
+.mu-chips{display:flex;gap:8px;flex-wrap:wrap}
+.mu-chips button{padding:8px 16px;border-radius:999px;background:var(--surface2);border:1px solid var(--line);font-size:14px;font-weight:600;color:var(--muted)}
+.mu-chips button.on{background:#fff;color:#111a2e;border-color:#fff}
+.mu-list{display:flex;flex-direction:column;gap:2px}
+.mu-row{display:flex;align-items:center;gap:4px;border-radius:12px}
+.mu-row:hover{background:rgba(255,255,255,.06)}
+.mu-main{flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:6px 4px 6px 6px;text-align:left;border-radius:12px}
+.mu-n{width:22px;text-align:center;color:var(--dim);font-size:13px;font-variant-numeric:tabular-nums;flex:none;display:grid;place-items:center}
+.mu-tt{display:flex;flex-direction:column;min-width:0;flex:1;gap:1px}
+.mu-tt b{font-weight:600;font-size:15px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mu-tt i{font-style:normal;font-size:12.5px;color:var(--muted)}
+.mu-row.on{background:rgba(233,196,106,.1)}
+.mu-row.on .mu-tt b,.mu-row.on .mu-n{color:var(--gold)}
+.mu-row.off .mu-main{opacity:.4}
+.mu-hide{width:40px;height:40px;display:grid;place-items:center;color:var(--dim);flex:none;border-radius:50%}
+.mu-row.off .mu-hide{color:var(--gold)}
+@media (max-width:420px){.mu-art.big{width:92px;height:92px}.mu-art.big b{font-size:42px}.mu-title{font-size:19px}}
+`);
   let ti = after((Math.random() * TRACKS.length) | 0, 1), errs = 0, started = false, sheet = null;
   const save = () => A.store.set('music', prefs);
 
@@ -50,7 +91,7 @@
     $('#pSub').textContent = loading ? 'Loading the song…' : started ? (prefs.repeat ? 'On repeat' : prefs.shuffle ? 'Shuffling. Tap to pick a song' : 'Tap to pick a song') : 'Tap to pick a song';
     $('#pPlay').innerHTML = A.icon(playing ? 'pause' : 'play', 20);
     $('#pPlay').setAttribute('aria-label', playing ? 'Pause' : 'Play');
-    if (sheet) $$('.track', sheet.el).forEach(b => { const on = +b.dataset.i === ti && started; b.classList.toggle('on', on); b.parentNode.classList.toggle('on', on); b.parentNode.classList.toggle('off', skipped(+b.dataset.i)); b.classList.toggle('playing', on && playing); b.querySelector('.n').innerHTML = on ? '<span class="eq"><i></i><i></i><i></i></span>' : (+b.dataset.i + 1); });
+    if (sheet) paintSheet();
   }
   function play() { if (!audio.src) setTrack(ti); started = true; loading = audio.readyState < 3; const p = audio.play(); if (p && p.catch) p.catch(() => { loading = false; paint(); }); paint(); }
   function next(step) { const j = after(ti, step || 1); if (prefs.shuffle && (step || 1) > 0) { played.push(ti); if (played.length > TRACKS.length - 3) played.shift(); queued = -1; } setTrack(j); play(); }
@@ -66,27 +107,82 @@
     if (++errs >= TRACKS.length) { started = false; paint(); A.ui.toast('Music needs an internet connection.'); return; }
     next(1);
   });
-  audio.addEventListener('timeupdate', () => { if (audio.duration) $('#pFill').style.width = (audio.currentTime / audio.duration * 100).toFixed(2) + '%'; });
+  audio.addEventListener('timeupdate', () => {
+    if (!audio.duration) return;
+    $('#pFill').style.width = (audio.currentTime / audio.duration * 100).toFixed(2) + '%';
+    if (sheet && !seeking) { const el = sheet.el; $('#muSeek', el).value = Math.round(audio.currentTime / audio.duration * 1000); $('#muCur', el).textContent = mmss(audio.currentTime); $('#muDur', el).textContent = mmss(audio.duration); }
+  });
 
+  /* ----- the Music sheet: now playing on top, then the songs, like a music app ----- */
+  const artist = i => TRACKS[i][1].indexOf('USAF ') === 0 ? 'U.S. Air Force Band' : 'Kevin MacLeod';
+  const HUES = [352, 150, 38, 212, 284, 14];
+  const hueOf = i => { const s = TRACKS[i][1]; let h = 0; for (let k = 0; k < s.length; k++) h = (h * 31 + s.charCodeAt(k)) >>> 0; return HUES[h % HUES.length]; };
+  const art = (i, big) => '<span class="mu-art' + (big ? ' big' : '') + '" style="--h:' + hueOf(i) + '"' + (big ? ' id="muArt"' : '') + '><b>' + A.esc(TRACKS[i][0].charAt(0)) + '</b></span>';
+  const mmss = s => { s = isFinite(s) && s > 0 ? Math.floor(s) : 0; return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); };
+  const SHUFFLE_ICON = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h3.5c3 0 4.5 2 6 5s3 5 6 5H21M3 17h3.5c1.4 0 2.6-.6 3.6-1.6M13.5 8.6C14.5 7.6 15.7 7 17 7h4"/><path d="M18.5 4.5 21 7l-2.5 2.5M18.5 14.5 21 17l-2.5 2.5"/></svg>';
+  const EQ = '<span class="eq"><i></i><i></i><i></i></span>';
+  const LISTS = [['all', 'All songs'], ['up', 'Upbeat'], ['calm', 'Calm']];
+  let seeking = false;
+  function prev() { if (audio.currentTime > 3) { audio.currentTime = 0; return; } const j = after(ti, -1); setTrack(j); play(); }
+  function paintSheet() {
+    if (!sheet) return;
+    const el = sheet.el, playing = !audio.paused && started;
+    if (el.dataset.ti !== String(ti)) {
+      el.dataset.ti = ti;
+      $('.mu-now', el).style.setProperty('--h', hueOf(ti)); $('#muArt', el).style.setProperty('--h', hueOf(ti)); $('#muArt b', el).textContent = TRACKS[ti][0].charAt(0);
+      $('#muTitle', el).textContent = TRACKS[ti][0]; $('#muArtist', el).textContent = artist(ti);
+      $('#muSeek', el).value = 0; $('#muCur', el).textContent = '0:00'; $('#muDur', el).textContent = '0:00';
+    }
+    $('#muEye', el).textContent = loading ? 'Loading' : playing ? 'Now playing' : started ? 'Paused' : 'Up next';
+    $('#mPlay', el).innerHTML = A.icon(playing ? 'pause' : 'play', 28); $('#mPlay', el).setAttribute('aria-label', playing ? 'Pause' : 'Play');
+    $('#mShuffle', el).classList.toggle('on', !!prefs.shuffle); $('#mShuffle', el).setAttribute('aria-pressed', !!prefs.shuffle);
+    $('#mRepeat', el).classList.toggle('on', !!prefs.repeat); $('#mRepeat', el).setAttribute('aria-pressed', !!prefs.repeat);
+    $$('.mu-chips button', el).forEach(b => b.classList.toggle('on', b.dataset.list === (prefs.list || 'all')));
+    $$('.mu-row', el).forEach(r => {
+      const i = +r.dataset.i, on = i === ti && started;
+      r.classList.toggle('on', on); r.classList.toggle('off', hidden(i));
+      r.querySelector('.mu-n').innerHTML = on ? (playing ? EQ : '&#9658;') : r.dataset.n;
+      r.querySelector('.mu-hide').innerHTML = A.icon(hidden(i) ? 'eye' : 'x', 17);
+    });
+  }
   function openSheet() {
     sheet = A.ui.sheet({
-      title: 'Music',
-      html: '<label class="switch"><span class="s-text"><b>Shuffle</b><small>Plays the songs in a different order each time</small></span><input type="checkbox" id="mShuffle"' + (prefs.shuffle ? ' checked' : '') + '></label>' +
-        '<label class="switch"><span class="s-text"><b>Repeat this song</b><small>Off plays the next one when a song ends</small></span><input type="checkbox" id="mRepeat"' + (prefs.repeat ? ' checked' : '') + '></label>' +
-        '<div class="row gap" style="min-height:44px">' + A.icon('music', 20) + '<input type="range" id="mVol" min="0" max="1" step="0.01" value="' + prefs.vol + '" style="flex:1;accent-color:#e9c46a" aria-label="Volume"></div>' +
-        '<p class="muted small" style="margin:2px 0 6px">Tap a song to play it. Tap its x to skip it on this ' + App.dev + '.</p>' +
-        '<div class="tracks two">' + TRACKS.map((t, i) => '<div class="trk"><button class="track" data-i="' + i + '"><span class="n">' + (i + 1) + '</span><span class="t">' + A.esc(t[0]) + '</span></button><button class="trk-x" data-x="' + i + '" aria-label="Skip or bring back ' + A.esc(t[0]) + '">' + A.icon('x', 15) + '</button></div>').join('') + '</div>' +
-        '<p class="muted" style="margin-top:8px;font-size:12px">Music by Kevin MacLeod (incompetech.com), Creative Commons Attribution 4.0. Band carols by the United States Air Force Bands, public domain.</p>',
+      title: 'Music', cls: 'mu-sheet',
+      html: '<div class="mu"><div class="mu-now" style="--h:' + hueOf(ti) + '">' + art(ti, true) +
+          '<div class="mu-meta"><div class="mu-eyebrow" id="muEye">Up next</div><div class="mu-title" id="muTitle"></div><div class="mu-artist" id="muArtist"></div></div>' +
+          '<div class="mu-seek"><span id="muCur">0:00</span><input type="range" id="muSeek" min="0" max="1000" value="0" aria-label="Place in the song"><span id="muDur">0:00</span></div>' +
+          '<div class="mu-ctl"><button class="mu-b sm" id="mShuffle" aria-label="Shuffle">' + SHUFFLE_ICON + '</button><button class="mu-b" id="mPrev" aria-label="Previous song">' + A.icon('skipb', 24) + '</button>' +
+            '<button class="mu-b big" id="mPlay" aria-label="Play"></button><button class="mu-b" id="mNext" aria-label="Next song">' + A.icon('skipf', 24) + '</button>' +
+            '<button class="mu-b sm" id="mRepeat" aria-label="Repeat this song">' + A.icon('repeat', 20) + '</button></div>' +
+          '<div class="mu-vol">' + A.icon('music', 18) + '<input type="range" id="mVol" min="0" max="1" step="0.01" value="' + prefs.vol + '" aria-label="Volume"></div></div>' +
+        '<div class="mu-chips" role="group" aria-label="Songs to play">' + LISTS.map(l => '<button data-list="' + l[0] + '">' + l[1] + '</button>').join('') + '</div>' +
+        '<div class="mu-list"></div>' +
+        '<p class="muted small">Tap a song to play it. Tap the x on a song to hide it on this ' + App.dev + '.</p>' +
+        '<p class="muted" style="font-size:12px">Music by Kevin MacLeod (incompetech.com), Creative Commons Attribution 4.0. Band carols by the United States Air Force Bands, public domain.</p></div>',
       onMount(el) {
-        $$('.track', el).forEach(b => b.onclick = () => { prefs.on = true; delete prefs.skip[TRACKS[+b.dataset.i][1]]; save(); setTrack(+b.dataset.i); play(); });
-        $$('.trk-x', el).forEach(b => b.onclick = () => { const i = +b.dataset.x, k = TRACKS[i][1]; if (prefs.skip[k]) delete prefs.skip[k]; else { prefs.skip[k] = 1; if (i === ti && started && !audio.paused) next(1); } save(); paint(); });
-        $('#mShuffle', el).onchange = e => { prefs.shuffle = e.target.checked; queued = -1; save(); paint(); A.ui.toast(prefs.shuffle ? 'Shuffle is on.' : 'Shuffle is off.'); };
-        $('#mRepeat', el).onchange = e => { prefs.repeat = e.target.checked; audio.loop = prefs.repeat; save(); paint(); };
+        const renderList = () => {
+          const ids = TRACKS.map((t, i) => i).filter(inList);
+          $('.mu-list', el).innerHTML = ids.map((i, j) => '<div class="mu-row" data-i="' + i + '" data-n="' + (j + 1) + '"><button class="mu-main" data-play="' + i + '" aria-label="Play ' + A.esc(TRACKS[i][0]) + '"><span class="mu-n"></span>' + art(i) +
+            '<span class="mu-tt"><b>' + A.esc(TRACKS[i][0]) + '</b><i>' + artist(i) + '</i></span></button><button class="mu-hide" data-hide="' + i + '" aria-label="Hide or bring back ' + A.esc(TRACKS[i][0]) + '"></button></div>').join('');
+          $$('.mu-main', el).forEach(b => b.onclick = () => { const i = +b.dataset.play; prefs.on = true; delete prefs.skip[TRACKS[i][1]]; save(); setTrack(i); play(); });
+          $$('.mu-hide', el).forEach(b => b.onclick = () => { const i = +b.dataset.hide, k = TRACKS[i][1]; if (prefs.skip[k]) delete prefs.skip[k]; else { prefs.skip[k] = 1; if (i === ti && started && !audio.paused) next(1); } save(); paint(); });
+        };
+        renderList();
+        $$('.mu-chips button', el).forEach(b => b.onclick = () => { prefs.list = b.dataset.list; queued = -1; save(); renderList(); paint(); });
+        $('#mPlay', el).onclick = () => { if (audio.paused) { prefs.on = true; play(); } else { prefs.on = false; audio.pause(); } save(); };
+        $('#mNext', el).onclick = () => { prefs.on = true; save(); next(1); };
+        $('#mPrev', el).onclick = () => { prefs.on = true; save(); prev(); };
+        $('#mShuffle', el).onclick = () => { prefs.shuffle = !prefs.shuffle; queued = -1; save(); paint(); A.ui.toast(prefs.shuffle ? 'Shuffle is on.' : 'Shuffle is off.'); };
+        $('#mRepeat', el).onclick = () => { prefs.repeat = !prefs.repeat; audio.loop = prefs.repeat; save(); paint(); };
         $('#mVol', el).oninput = e => { prefs.vol = +e.target.value; audio.volume = prefs.vol; save(); };
+        const seek = $('#muSeek', el);
+        seek.oninput = () => { seeking = true; $('#muCur', el).textContent = mmss(audio.duration * seek.value / 1000); };
+        seek.onchange = () => { if (audio.duration) audio.currentTime = audio.duration * seek.value / 1000; seeking = false; };
       },
-      onClose() { sheet = null; }
+      onClose() { sheet = null; seeking = false; }
     });
     paint();
+    if (audio.duration) { $('#muDur', sheet.el).textContent = mmss(audio.duration); }
   }
 
   A.music = {

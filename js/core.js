@@ -543,6 +543,7 @@ window.App = (function () {
     ui.sheet({
       title: 'Settings', cls: 'set',
       html: (App.tour ? '<label class="switch"><span class="s-text"><b>Bigger text</b><small data-keep>Makes the words larger. Only on this device.</small></span><input type="checkbox" id="setBig"' + (App.tour.big() ? ' checked' : '') + '></label>' : '') +
+        '<label class="switch"><span class="s-text"><b>8-bit look</b><small data-keep>Pixel letters, buttons and ornaments, like an old video game. Only on this device.</small></span><input type="checkbox" id="setPx"' + (raw.get('eightbit', false) ? ' checked' : '') + '></label>' +
         (App.remind && App.remind.native ? '<label class="switch"><span class="s-text"><b>Reminders</b><small data-keep>A nudge when the day\'s advent door is ready, a few gift reminders, Santa on Christmas Eve, and one thank-you on December 26 with a way to support the app. Only on this device.</small></span><input type="checkbox" id="setRemind"' + (App.remind.on() ? ' checked' : '') + '></label>' : '') +
         (App.tour ? '<button class="btn sm block" id="setTour" style="margin:4px 0 6px">' + App.icon('gift', 16) + 'How it works</button>' : '') +
         (App.lock && App.lock.on() && ME ? '<button class="btn sm block" id="setPin" style="margin:4px 0 6px">' + App.icon('lock', 16) + 'Your locks</button>' : '') +
@@ -560,6 +561,7 @@ window.App = (function () {
         mo('stNames', () => { App.cloud.peopleSheet(); ui.toast('Tap someone to pick what you call them.'); });
         const pb = $('#setPin', el); if (pb) pb.onclick = () => App.lock.optionsSheet();
         const bg = $('#setBig', el); if (bg) bg.onchange = e => App.tour.setBig(e.target.checked);
+        const px = $('#setPx', el); if (px) px.onchange = e => { raw.set('eightbit', !!e.target.checked); ui.toast(e.target.checked ? '8-bit look is on.' : '8-bit look is off.'); setTimeout(() => location.reload(), 500); };
         const tr = $('#setTour', el); if (tr) tr.onclick = () => App.tour.show();
         const rm = $('#setRemind', el); if (rm) rm.onchange = e => { const want = e.target.checked; App.remind.set(want).then(ok => { if (want && !ok) { rm.checked = false; ui.toast('Notifications are off for this app. Turn them on in Settings, then try again.'); } else ui.toast(want ? 'Reminders are on.' : 'Reminders are off.'); }); };
         $$('.bg-opt', el).forEach(b => b.onclick = () => { App.scene.setBackground(b.dataset.bg); $$('.bg-opt', el).forEach(x => x.classList.toggle('on', x === b)); });

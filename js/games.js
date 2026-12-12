@@ -1,6 +1,8 @@
 /* Under the Tree: mini games: hub, leaderboards, Present Catch, Memory Match, Gift Tower.
-   Present Catch, Memory Match and Gift Tower are drawn only with the CC0 pixel pack in assets/games/pixel/ (Holiday Expansion Set
+   Present Catch, Memory Match and Gift Tower are drawn with the CC0 pixel pack in assets/games/pixel/ (Holiday Expansion Set
    by ZomBCool, https://opengameart.org/content/holiday-expansion-set). Tap Santa (js/scene.js) uses the same pack.
+   A few extra pictures are drawn by hand in the same style (HAND below): snowman, candy cane, gingerbread man, stocking, bell,
+   star, bauble, wreath, a lump of coal, and the pixel hearts.
    Scores live in App.store under 'games':
      { catch: { Name: 42 }, memory: { Name: { moves: 18, time: 41 } }, stack: { Name: 17 } }
    Test hooks (still frames, sample scores, nothing is saved):
@@ -84,18 +86,33 @@
 }
 
 /* ---------- leaderboards ---------- */
-.gm-lb{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px 28px}
-.gm-lb h3{font-family:var(--display);font-size:18px;font-weight:600;color:#fff;margin-bottom:6px;padding-bottom:6px;border-bottom:1px solid var(--line2)}
-.gm-lb ol{list-style:none;display:flex;flex-direction:column;gap:1px}
-.gm-lb li{display:flex;align-items:center;gap:10px;min-height:40px;padding:4px 10px 4px 8px;border-radius:10px}
-.gm-lb li.me{background:var(--surface2)}
-.gm-rank{width:22px;flex:none;font-weight:600;font-size:14px;color:var(--dim);font-variant-numeric:tabular-nums}
-.gm-lb li.top .gm-rank{color:var(--gold)}
-.gm-n{flex:1;min-width:0;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.gm-lb li b{display:flex;align-items:baseline;gap:5px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
-.gm-lb li b i{font-style:normal;font-weight:500;font-size:12.5px;color:var(--muted)}
-.gm-lb li em{font-style:normal;font-size:13px;color:var(--dim)}
-.gm-lb li.none .gm-n{opacity:.55}
+.gm-lb{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:24px 26px;align-items:start}
+.sb{padding:8px;border-radius:16px;background:linear-gradient(180deg,#3d4f7a,#1f2e4e 55%,#16223c);box-shadow:0 8px 22px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.25)}
+.sb-in{position:relative;border-radius:10px;overflow:hidden;background:#05080f;border:2px solid #0a1020;box-shadow:inset 0 0 28px rgba(0,0,0,.9)}
+.sb-h{position:relative;text-align:center;padding:12px 10px 18px;background:linear-gradient(180deg,#b3182e,#7d1020);border-bottom:3px solid var(--gold)}
+.sb-t{font:16px/1.25 'Pixel 5x7',var(--font);letter-spacing:1px;color:#ffe9a8;text-transform:uppercase;text-shadow:2px 2px 0 #3c0a14}
+.sb-s{margin-top:5px;font-size:11px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:#ffc9d0}
+.sb-bulbs{position:absolute;left:10px;right:10px;bottom:5px;height:7px;background:radial-gradient(circle at 3.5px 3.5px,#ff7a8a 0 2.4px,transparent 3px) 0 0/24px 7px repeat-x,radial-gradient(circle at 3.5px 3.5px,#ffd34d 0 2.4px,transparent 3px) 8px 0/24px 7px repeat-x,radial-gradient(circle at 3.5px 3.5px,#5af0a4 0 2.4px,transparent 3px) 16px 0/24px 7px repeat-x;animation:sb-bulb 1.2s steps(1) infinite}
+@keyframes sb-bulb{50%{filter:brightness(.55)}}
+.sb ol{list-style:none;padding:8px 8px 10px;display:flex;flex-direction:column;gap:5px}
+.sb li{display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:46px;padding:4px 8px 4px 6px;border-radius:6px;background:rgba(255,255,255,.04)}
+.sb li.me{background:rgba(90,240,164,.1);box-shadow:inset 0 0 0 2px rgba(90,240,164,.6)}
+.sb-rk{display:grid;place-items:center;width:30px;height:30px;border-radius:5px;background:#0e1830;border:2px solid #27396a;font:16px/1 'Pixel 5x7',var(--font);color:#8fa3c7}
+.sb li.m-g .sb-rk{background:#f6d155;border-color:#fff3bb;color:#4a3300;box-shadow:0 0 12px rgba(246,209,85,.65)}
+.sb li.m-s .sb-rk{background:#d5dbe8;border-color:#fff;color:#27324e}
+.sb li.m-b .sb-rk{background:#d08a4a;border-color:#f3c397;color:#3a1f08}
+.sb-n{font:16px/1 'Pixel 5x7',var(--font);letter-spacing:1px;text-transform:uppercase;color:#e4e9f6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sb li.m-g .sb-n{color:#ffe9a8;text-shadow:0 0 8px rgba(255,200,90,.55)}
+.sb-v{display:flex;align-items:center;gap:10px}
+.sb-c{display:flex;align-items:center;gap:3px}
+.sb-c u{display:grid;place-items:center;min-width:22px;height:34px;padding:0 1px;text-decoration:none;background:#1a1206;border:2px solid #3d2c0c;border-radius:4px;font:24px/1 'Pixel 5x7',var(--font);color:#ffbf3c;text-shadow:0 0 9px rgba(255,185,60,.8)}
+.sb li.m-g .sb-c u{color:#ffe08a;border-color:#7a5a14;text-shadow:0 0 11px rgba(255,210,100,.95)}
+.sb-c s{text-decoration:none;font:24px/1 'Pixel 5x7',var(--font);color:#ffbf3c;text-shadow:0 0 9px rgba(255,185,60,.8)}
+.sb-c i{font-style:normal;font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:#7d8db0;margin-left:3px}
+.sb li.none{background:none}
+.sb li.none .sb-n{opacity:.4}
+.sb li.none .sb-v i{font-style:normal;font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:#53628a}
+@media (prefers-reduced-motion:reduce){.sb-bulbs{animation:none}}
 
 /* ---------- game frame + HUD ---------- */
 .gm-frame{flex:1;min-height:0;min-width:0;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:8px;padding-bottom:6px}
@@ -113,6 +130,7 @@
 .gm-lives{display:flex;gap:4px}
 .gm-lives span{display:grid;place-items:center;color:var(--red)}
 .gm-lives svg{fill:currentColor}
+.gm-lives .px-heart{display:block;width:27px;height:27px}
 .gm-lives span.off{color:#3b4b6a}
 .gm-lives span.off svg{fill:none}
 .gm-lives span.gm-lost{animation:gm-lost .45s ease-out}
@@ -276,6 +294,39 @@ body #chaseDone{height:36px;padding:0 16px;background:rgba(255,255,255,.12);colo
     twinkle: [R(264, 72, 8, 8), R(264, 88, 8, 8)],
     brick: [R(176, 0, 16, 16), R(192, 0, 16, 16)]
   };
+  /* ---- pictures drawn by hand in the pack's style. Each row is a string, one letter per pixel, colors in HP. ---- */
+  const HP = {"K":"#2a1a33","W":"#ffffff","w":"#c9d8f0","R":"#d7263d","r":"#8e1426","G":"#2f9e5f","g":"#1b6a40","Y":"#f6d155","y":"#b98a1f","O":"#ee8a3a","B":"#7a4a2a","b":"#a8703f","P":"#f6a9bb","N":"#4a86e8","n":"#2a56a8","S":"#bfe3ff","T":"#e8b87a","t":"#b9824a","k":"#12131a","c":"#3b3f50","C":"#6d7389","L":"#a9b2cc","e":"#16233f","E":"#46577d"};
+  const HAND = {
+    snowman: ["................",".....KKKKKK.....","....KRRRRRRK....","....KRrRRRRK....","...KKKKKKKKKK...","....KWWWWWwK....","....KWKWWKwK....","....KWWOOWwK....","....KWWWWWwK....","...KGGGGGGGGK...","..KWWWWWWWWWwK..","BBKWWWWKKWWWwKBB","..KWWWWWWWWWwK..","..KWWWWKKWWWwK..","...KWWWWWWWwK...","....KKKKKKKK...."],
+    candycane: ["........KK......","......KKRWKK....",".....KRRWWRRK...","....KRRWWRRWWK..","....KRWWKKWWRK..","...KRWWK..KRRWK.","...KWWRK..KRWWK.","...KWRRK.KRWWK..","...KRRWKKRWWRK..","...KRWWK.KKKK...","...KWWRK........","...KWRRK........","...KRRWK........","...KRWWK........","...KWWRK........","....KKK........."],
+    gingerbread: ["................","....KKKKKKKK....","...KTTTTTTTTK...","...KTTKTTKTTK...","...KTTTTTTTTK...","...KTTTRRTTTK...","....KTTTTTTK....","..KKKKTTTTKKKK..",".KTTTTWTTWTTTTK.",".KTTTTTTTTTTTTK.","..KKKKTTTTKKKK..","....KTTWWTTK....","...KTTTKKTTTK...","...KTTK..KTTK...","...KTTK..KTTK...","....KK....KK...."],
+    stocking: ["................","...KKKKKKKKK....","...KWWWWWWWK....","...KWwWwWwWK....","...KKKKKKKKK....","...KRRRRRRRK....","...KRRRRRRrK....","...KRRRRRRrK....","...KRRRRRRrK....","...KRRRRRRrK....","...KRRRRRRrKKKK.",".KKKRRRRRRrGGRK.",".KRRGGRRRRRGGrK.",".KRRGGRRRRRGGrK.","..KRRRRRRRRrrK..","...KKKKKKKKKK..."],
+    bell: ["................",".......KK.......","......KYYK......",".....KYYYYK.....","....KYWYYYyK....","....KYWYYYyK....","....KYWYYYyK....","...KYYWYYYYyK...","...KYYYYYYYyK...","..KYYYYYYYYyyK..","..KYYYYYYYYyyK..",".KKKKKKKKKKKKKK.",".KyyyyyyyyyyyyK.","..KKKKKKKKKKKK..",".......KKK......",".......RRK......"],
+    star: [".......K........","......KWK.......","......KYK.......",".....KYYYK......",".....KYYYK......",".KKKKKYYYKKKKK..","KYWYYYYYYYYYyyK.",".KYYYYYYYYYyyK..","..KKYYYYYYyKK...","...KYYYYYyyK....","...KYYYYyyyK....","...KYYYKyyyK....","...KYYK.KyyK....","..KYKK...KKyK...","...K.......K....","................"],
+    ornament: ["................",".......KK.......","......KKKK......",".....KYYYYK.....","....KRyyyyRK....","...KRRRRRRRRK...","..KRRWWRRRRRRK..","..KRRWRRRRRRRK..",".KRRRRRRRRRRRrK.",".KYYYYYYYYYYYYK.","..KyyyyyyyyyyK..","..KRRRRRRRrrrK..","..KRRRRRRrrrrK..","...KRRRRrrrrK...","....KKRrrrKK....","......KKKK......"],
+    wreath: [".....KKKKKK.....","...KKgGGGgGKK...","..KGGGgGGGgGGK..",".KGgGGRgGGGgGGK.",".KGGgGGGgGGRgGK.","KgGGGgKKKKGGGgGK","KGgRGK....KGGGgK","KGGgGK....KgGGGK","KGGGgK....KGgGGK","KgGGGK....KGRgGK","KGgKRRKKKKRRKGgK",".KGKRRRKKRRRKGK.",".KGGKRRRRRRKgGK.","..KGGKKRRKKGGK..","...KKKRKKRKKK...",".....KRKKKRK...."],
+    coal0: ["....KKK....","..KKCCcKK..",".KCCLCcccK.","KCCCCcckccK","KCcccckkccK","KccccccckcK","KkcccccckkK",".KkccccckK.","..KKkkkKK..","....KKK...."],
+    coal1: ["....KKK....","..KKCCcKK..",".KCWWCcccK.","KCCCWcckccK","KCcccckkccK","KcccccccLcK","KkcccccckkK",".KkccccckK.","..KKkkkKK..","....KKK...."],
+    heart: [".KK...KK.","KRRK.KRRK","KRWRKRRRK","KRWRRRRrK","KRRRRRRrK",".KRRRRrK.","..KRRrK..","...KRK...","....K...."],
+    heartOff: [".EE...EE.","EeeE.EeeE","EeeeEeeeE","EeeeeeeeE","EeeeeeeeE",".EeeeeeE.","..EeeeE..","...EeE...","....E...."]
+  };
+  const HAND_CV = {};
+  function hand(name) {                         /* one picture as a small canvas, drawn once and kept */
+    if (HAND_CV[name]) return HAND_CV[name];
+    const rows = HAND[name], cv = document.createElement('canvas'); cv.width = rows[0].length; cv.height = rows.length;
+    const g = cv.getContext('2d');
+    rows.forEach((r, y) => { for (let x = 0; x < r.length; x++) { const c = HP[r[x]]; if (c) { g.fillStyle = c; g.fillRect(x, y, 1, 1); } } });
+    return (HAND_CV[name] = cv);
+  }
+  /* the hearts on screen: the same pixels as an SVG, so they stay sharp at any size */
+  const HEART_SVG = {};
+  function pxHeart(on) {
+    const key = on ? 'heart' : 'heartOff';
+    if (HEART_SVG[key]) return HEART_SVG[key];
+    const rows = HAND[key]; let r = '';
+    rows.forEach((row, y) => { for (let x = 0; x < row.length; x++) { const c = HP[row[x]]; if (c) r += '<rect x="' + x + '" y="' + y + '" width="1" height="1" fill="' + c + '"/>'; } });
+    return (HEART_SVG[key] = '<svg class="px-heart" viewBox="0 0 ' + rows[0].length + ' ' + rows.length + '" shape-rendering="crispEdges" aria-hidden="true" focusable="false">' + r + '</svg>');
+  }
   const CITY_TOP = 72, HOUSE_TOP = 95;     /* the first row of the skyline and of the roofs in their 320 x 180 pictures */
   /* stamp one sprite at whole art pixels; flip mirrors it */
   function pix(g, im, r, x, y, flip) {
@@ -369,23 +420,28 @@ body #chaseDone{height:36px;padding:0 16px;background:rgba(255,255,255,.12);colo
     return tileMarkup('<button type="button" class="gm-tile" data-santa aria-label="Play Tap Santa">', '</button>', 'santa', 'Tap Santa', SANTA_HOW,
       mine ? String(mine) : null, top && { name: top, v: String(best[top]) }, me);
   }
+  /* scoreboards: a dark panel with a red header and Christmas bulbs; every row has a rank plate, a name and a lit score window */
+  const sbDigits = s => String(s).split('').map(c => /\d/.test(c) ? '<u>' + c + '</u>' : '<s>' + esc(c) + '</s>').join('');
+  function sbRow(i, name, cells, me) {
+    const none = !cells, tier = i === 0 ? 'm-g' : i === 1 ? 'm-s' : i === 2 ? 'm-b' : '';
+    return '<li class="' + (none ? 'none' : tier) + (me ? ' me' : '') + '"><span class="sb-rk">' + (none ? '-' : i + 1) + '</span><span class="sb-n">' + esc(name) + '</span><span class="sb-v">' +
+      (none ? '<i>no score</i>' : cells.map(c => '<span class="sb-c">' + sbDigits(c[0]) + (c[1] ? '<i>' + c[1] + '</i>' : '') + '</span>').join('')) + '</span></li>';
+  }
+  function sbBoard(title, sub, rows, rest, me) {
+    return '<section class="sb"><div class="sb-in"><header class="sb-h"><div class="sb-t">' + title + '</div>' + (sub ? '<div class="sb-s">' + sub + '</div>' : '') + '<div class="sb-bulbs" aria-hidden="true"></div></header><ol>' +
+      rows.map((r, i) => sbRow(i, r.name, r.cells, r.name === me)).join('') + rest.map(n => sbRow(0, n, null, n === me)).join('') + '</ol></div></section>';
+  }
   function boardsHTML() {
     const me = A.me();
     return '<div class="gm-lb">' + GAMES.map(g => (g.boards || [null]).map(bd => {
       const rows = bd ? ranked(g).slice().sort((p, q) => bd.val(p.v) - bd.val(q.v)) : ranked(g), rest = A.names.filter(n => !rows.some(r => r.name === n));
-      return '<section><h3>' + g.name + (bd ? ', ' + bd.label : '') + '</h3><ol>' +
-        rows.map((r, i) => '<li class="' + (i ? '' : 'top') + (r.name === me ? ' me' : '') + '"><span class="gm-rank">' + (i + 1) + '</span><span class="gm-n">' + esc(r.name) + '</span><b>' + (bd ? bd.fmt(r.v) : g.long(r.v)) + '</b></li>').join('') +
-        rest.map(n => '<li class="none' + (n === me ? ' me' : '') + '"><span class="gm-rank"></span><span class="gm-n">' + esc(n) + '</span><em>No score</em></li>').join('') +
-        '</ol></section>';
+      return sbBoard(g.name, bd ? bd.label : g.lead, rows.map(r => ({ name: r.name, cells: (bd || g).sb(r.v) })), rest, me);
     }).join('')).join('') + santaBoard(me) + '</div>';
   }
   /* the Santa chase on the home screen keeps its own scores; they belong on this board too */
   function santaBoard(me) {
     const best = A.store.get('santaBest', {}) || {}, rows = A.names.filter(n => n === me || !(A.privacy && A.privacy.hidesScores(n))).map(n => ({ name: n, v: +best[n] || 0 })).filter(r => r.v > 0).sort((p, q) => q.v - p.v), rest = A.names.filter(n => !rows.some(r => r.name === n));
-    return '<section><h3>Tap Santa</h3><ol>' +
-      rows.map((r, i) => '<li class="' + (i ? '' : 'top') + (r.name === me ? ' me' : '') + '"><span class="gm-rank">' + (i + 1) + '</span><span class="gm-n">' + esc(r.name) + '</span><b>' + r.v + '<i>presents</i></b></li>').join('') +
-      rest.map(n => '<li class="none' + (n === me ? ' me' : '') + '"><span class="gm-rank"></span><span class="gm-n">' + esc(n) + '</span><em>No score</em></li>').join('') +
-      '</ol></section>';
+    return sbBoard('Tap Santa', 'most presents', rows.map(r => ({ name: r.name, cells: [[String(r.v), 'presents']] })), rest, me);
   }
   let sheet = null;
   function openBoards() {
@@ -415,7 +471,7 @@ body #chaseDone{height:36px;padding:0 16px;background:rgba(255,255,255,.12);colo
   /* ================= Present Catch ================= */
   /* Every picture comes from the CC0 pixel pack. The world is drawn at the pack's own size on a small
      offscreen canvas, then blown up by a whole number with smoothing off, so each pixel stays a sharp square.
-     kinds: 0 present (+1), 1 star (+5), 2 the brown dud (costs a heart), 3 tree (wins a heart back) */
+     kinds: 0 present (+1), 1 star (+5), 2 a lump of coal (costs a heart), 3 tree (wins a heart back) */
   function mountCatch(root, game) {
     const me = A.me();
     let best = bestOf(game, me) || 0;
@@ -432,7 +488,7 @@ body #chaseDone{height:36px;padding:0 16px;background:rgba(255,255,255,.12);colo
     const world = document.createElement('canvas'), wg = world.getContext('2d');
     const scoreEl = $('[data-score]', root), bestEl = $('[data-best]', root), livesEl = $('[data-lives]', root);
     const hint = (A.canHover ? 'Move the mouse or use the arrow keys.' : 'Drag anywhere to slide Santa.') +
-      '<br>A miss or the brown dud costs a heart.<br>Stars are worth 5. A tree wins a heart back.';
+      '<br>A miss or a lump of coal costs a heart.<br>Stars are worth 5. A tree wins a heart back.';
     /* W, H: the stage in css pixels. k: device pixels per art pixel. LW, LH: the world in art pixels. */
     let W = 0, H = 0, dpr = 1, k = 4, LW = 0, LH = 0, oy = 0, groundY = 0, santaTop = 0, mouthY = 0, lo = .1, hi = .9, left = 0, IM = null;
     let raf = 0, last = 0, alive = true, lay = null, drag = null, quiet = false;
@@ -440,7 +496,7 @@ body #chaseDone{height:36px;padding:0 16px;background:rgba(255,255,255,.12);colo
     const later = (fn, ms) => { const id = setTimeout(() => { const i = timers.indexOf(id); if (i >= 0) timers.splice(i, 1); if (alive) fn(); }, ms); timers.push(id); };
     const clearTimers = () => { timers.forEach(clearTimeout); timers.length = 0; };
     const CW = 11, DW = 7;                 /* how far from Santa's middle a present, a star or a tree still counts, and a dud */
-    const HALF = [6, 4, 6, 8], WID = [10, 8, 10, 16], SLEIGH_Y = 6, DROP_Y = 20;
+    const HALF = [6, 4, 6, 8], WID = [10, 8, 11, 16], SLEIGH_Y = 6, DROP_Y = 20;
 
     function measure() {
       const w = stage.clientWidth, h = stage.clientHeight;
@@ -476,7 +532,7 @@ body #chaseDone{height:36px;padding:0 16px;background:rgba(255,255,255,.12);colo
     }
     function hudLives(lost, gained) {
       if (quiet) return;
-      livesEl.innerHTML = [0, 1, 2].map(i => '<span class="' + (i < S.lives ? '' : 'off') + (i === lost ? ' gm-lost' : i === gained ? ' gm-gain' : '') + '">' + A.icon('heart', 19) + '</span>').join('');
+      livesEl.innerHTML = [0, 1, 2].map(i => '<span class="' + (i < S.lives ? '' : 'off') + (i === lost ? ' gm-lost' : i === gained ? ' gm-gain' : '') + '">' + pxHeart(i < S.lives) + '</span>').join('');
     }
     function setLayer(html, dim, cls) { clearLayer(); lay = document.createElement('div'); lay.className = 'gm-layer' + (dim ? ' dim' : '') + (cls ? ' ' + cls : ''); lay.innerHTML = html; stage.appendChild(lay); return lay; }
     function clearLayer() { if (lay) { lay.remove(); lay = null; } }
@@ -530,6 +586,11 @@ body #chaseDone{height:36px;padding:0 16px;background:rgba(255,255,255,.12);colo
       if (S.fx.length > 40) return;
       for (let i = 0; i < n; i++) S.fx.push({ k: 'spark', x: x + SPARK_AT[i][0], y: y + SPARK_AT[i][1], t: -i * .045, life: .4 });
     }
+    /* coal does not explode: it lands in a puff of dust */
+    function dust(x, by) {
+      if (S.fx.length > 40) return;
+      S.fx.push({ k: 'smoke', x, y: by, t: 0, life: .5 }, { k: 'smoke', x: x - 5, y: by + 2, t: -.08, life: .5 }, { k: 'smoke', x: x + 5, y: by + 1, t: -.14, life: .5 });
+    }
     function boom(x, by) {
       if (S.fx.length > 40) return;
       S.fx.push({ k: 'boom', x, y: by, t: 0, life: .46 }, { k: 'smoke', x, y: by, t: -.14, life: .5 });
@@ -557,7 +618,7 @@ body #chaseDone{height:36px;padding:0 16px;background:rgba(255,255,255,.12);colo
     function hitDud(i) {
       S.items.splice(i, 1); S.lost.dud++;
       S.hurt = .55; S.shake = A.reduced ? 0 : .3;
-      boom(S.x * LW, santaTop + 13);
+      dust(S.x * LW, santaTop + 13);
       loseHeart();
     }
     function missed(it) {
@@ -609,7 +670,8 @@ body #chaseDone{height:36px;padding:0 16px;background:rgba(255,255,255,.12);colo
             /* a present that lands on the roof costs a heart. A star or a tree that gets away costs nothing */
             S.items.splice(i, 1);
             if (it.kind === 0 && S.mode === 'play') missed(it);
-            else if (it.kind === 0 || it.kind === 2) boom(ix, groundY + 1);
+            else if (it.kind === 0) boom(ix, groundY + 1);
+            else if (it.kind === 2) dust(ix, groundY + 1);
             else sparks(ix, groundY - 4, 1);
           }
         }
@@ -621,7 +683,7 @@ body #chaseDone{height:36px;padding:0 16px;background:rgba(255,255,255,.12);colo
     function drawItem(g, it) {
       const w = WID[it.kind], h = HALF[it.kind] * 2, x = it.x * LW - w / 2, y = it.y * LH - h / 2;
       if (it.kind === 0) pix(g, IM.sheet, SPR.gift[it.v], x, y, Math.floor(S.clock * 3 + it.ph) % 2 === 1);
-      else if (it.kind === 2) pix(g, IM.sheet, Math.floor(S.clock * 7 + it.ph) % 2 ? SPR.flash : SPR.dud, x, y);      /* blinks brown and white */
+      else if (it.kind === 2) g.drawImage(hand(Math.floor(S.clock * 7 + it.ph) % 2 ? 'coal1' : 'coal0'), Math.round(x), Math.round(y) + 1);      /* a lump of coal, its glint blinking */
       else if (it.kind === 1) pix(g, IM.sheet, SPR.twinkle[Math.floor(S.clock * 8 + it.ph) % 2], x, y);
       else pix(g, IM.sheet, SPR.tree[Math.floor(S.clock * 5 + it.ph) % 4], x, y);
     }
@@ -818,11 +880,17 @@ body #chaseDone{height:36px;padding:0 16px;background:rgba(255,255,255,.12);colo
     sleigh: { name: 'sleigh', fr: [R(6, 2, 20, 14)] },
     deer: { name: 'reindeer', fr: [0, 16, 32, 48].map(x => R(x, 16, 16, 16)), fps: 8 },
     fire: { name: 'fire', fr: [0, 16, 32, 48].map(x => R(x, 48, 16, 16)), fps: 6 },
-    blue: { name: 'blue present', fr: [SPR.gift[2]] },
-    purple: { name: 'purple present', fr: [SPR.gift[6]] },
-    green: { name: 'green present', fr: [SPR.gift[3]] }
+    present: { name: 'present', fr: [SPR.gift[3]] },
+    snowman: { name: 'snowman', hand: 'snowman', fr: [0] },
+    candycane: { name: 'candy cane', hand: 'candycane', fr: [0] },
+    gingerbread: { name: 'gingerbread man', hand: 'gingerbread', fr: [0] },
+    stocking: { name: 'stocking', hand: 'stocking', fr: [0] },
+    bell: { name: 'bell', hand: 'bell', fr: [0] },
+    star: { name: 'gold star', hand: 'star', fr: [0] },
+    ornament: { name: 'ornament', hand: 'ornament', fr: [0] },
+    wreath: { name: 'wreath', hand: 'wreath', fr: [0] }
   };
-  const MEM_IDS = Object.keys(MEM);
+  const MEM_IDS = Object.keys(MEM), MEM_PAIRS = 8;       /* fourteen pictures in the box, and every game deals eight of them */
   const MC = { w: 24, h: 30, gap: 4, pad: 3 };      /* one card, the gap between cards and the margin round them, all in art pixels */
   const C_TABLE = '#12244a', C_FELT = '#17306a', C_SHADE = '#091328', C_CREAM = '#f2ead8', C_CREAM_D = '#cdbf9e', C_RED = '#a3162a', C_RED_D = '#7d1020', C_GOLD = '#e9c46a';
   /* the navy table: flat, with a faint dotted weave */
@@ -847,8 +915,9 @@ body #chaseDone{height:36px;padding:0 16px;background:rgba(255,255,255,.12);colo
       g.fillStyle = C_GOLD; [[-4, -4], [3, -4], [-4, 3], [3, 3]].forEach(d => g.fillRect(W / 2 + d[0], H / 2 + d[1], 1, 1));
     } else {
       box(gold ? C_GOLD : C_CREAM_D, C_CREAM, gold ? 2 : 1);
-      const r = MEM[ic].fr[fi % MEM[ic].fr.length];
-      pix(g, im.sheet, r, Math.round((W - r[2]) / 2), Math.round((H - r[3]) / 2));
+      const m = MEM[ic], r = m.fr[fi % m.fr.length];
+      if (m.hand) { const h = hand(m.hand); g.drawImage(h, Math.round((W - h.width) / 2), Math.round((H - h.height) / 2)); }
+      else pix(g, im.sheet, r, Math.round((W - r[2]) / 2), Math.round((H - r[3]) / 2));
     }
     return (C[key] = cv);
   }
@@ -963,7 +1032,7 @@ body #chaseDone{height:36px;padding:0 16px;background:rgba(255,255,255,.12);colo
 
     function deal(order) {
       let picks = order;
-      if (!picks) { const p = A.shuffle(MEM_IDS); picks = A.shuffle(p.concat(p)); }
+      if (!picks) { const p = A.shuffle(MEM_IDS).slice(0, MEM_PAIRS); picks = A.shuffle(p.concat(p)); }
       deck = picks.map(ic => ({ ic, up: false, done: false, gold: false, fa: null, pop: 0, no: 0 }));
       winT = 0; fxs.length = 0; hov = press = -1; dealT = quick ? 0 : performance.now();
       grid.innerHTML = deck.map((c, i) => '<button class="gm-card" data-i="' + i + '" aria-label="' + label(c, i) + '"></button>').join('');
@@ -1056,7 +1125,7 @@ body #chaseDone{height:36px;padding:0 16px;background:rgba(255,255,255,.12);colo
       IM = im; layout();
     });
     if (DEMO) {
-      deal(['tree', 'sleigh', 'green', 'santa', 'fire', 'tree', 'blue', 'deer', 'purple', 'green', 'sleigh', 'blue', 'deer', 'fire', 'purple', 'santa']);
+      deal(['tree', 'sleigh', 'snowman', 'santa', 'fire', 'tree', 'candycane', 'deer', 'bell', 'snowman', 'sleigh', 'candycane', 'deer', 'fire', 'bell', 'santa']);
       const all = DEMO === 'over';
       deck.forEach((c, i) => { if (all || ['tree', 'sleigh', 'fire'].indexOf(c.ic) >= 0) c.done = c.gold = true; else if (i === 3 || i === 8) c.up = true; mark(i); });
       moves = all ? 12 : 7; movesEl.textContent = moves; timeEl.textContent = all ? '0:38' : '0:23';
@@ -1384,17 +1453,17 @@ body #chaseDone{height:36px;padding:0 16px;background:rgba(255,255,255,.12);colo
 
   /* ================= the games ================= */
   const GAMES = [
-    { id: 'catch', name: 'Present Catch', icon: 'gift', how: 'Catch the presents. Dodge the brown dud.',
+    { id: 'catch', name: 'Present Catch', icon: 'gift', how: 'Catch the presents. Dodge the coal.',
       valid: v => typeof v === 'number' && isFinite(v) && v > 0, better: (a, b) => a > b,
-      short: v => String(v), tile: v => String(v), long: v => String(v), mount: mountCatch },
+      short: v => String(v), tile: v => String(v), long: v => String(v), sb: v => [[String(v), 'presents']], lead: 'most presents', mount: mountCatch },
     { id: 'memory', name: 'Memory Match', icon: 'gmcards', how: 'Flip cards and find all eight pairs.',
       valid: v => !!v && typeof v === 'object' && v.moves > 0 && v.time > 0, better: (a, b) => a.moves < b.moves || (a.moves === b.moves && a.time < b.time),
       short: v => v.moves + ' moves, ' + clock(v.time), tile: v => v.moves + '<i>moves</i>' + clock(v.time), long: v => v.moves + ' moves<i>' + clock(v.time) + '</i>', mount: mountMemory,
-      boards: [{ key: 'moves', label: 'fewest moves', won: 'Fewest moves yet', val: v => v.moves, fmt: v => v.moves + '<i>moves</i>' },
-        { key: 'time', label: 'fastest time', won: 'Fastest time yet', val: v => v.time, fmt: v => clock(v.time) }] },
+      boards: [{ key: 'moves', label: 'fewest moves', won: 'Fewest moves yet', val: v => v.moves, fmt: v => v.moves + '<i>moves</i>', sb: v => [[String(v.moves), 'moves']] },
+        { key: 'time', label: 'fastest time', won: 'Fastest time yet', val: v => v.time, fmt: v => clock(v.time), sb: v => [[clock(v.time), '']] }] },
     { id: 'stack', name: 'Gift Tower', icon: 'gmstack', how: 'Drop each present. Stack them high.',
       valid: v => typeof v === 'number' && isFinite(v) && v > 0, better: (a, b) => a > b,
-      short: v => String(v), tile: v => String(v), long: v => v + ' high', mount: mountStack }
+      short: v => String(v), tile: v => String(v), long: v => v + ' high', sb: v => [[String(v), 'high']], lead: 'tallest tower', mount: mountStack }
   ];
 
   /* ================= page ================= */
