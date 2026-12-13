@@ -197,7 +197,7 @@
   function timeSheet(opts) {
     opts = opts || {};
     A.ui.sheet({
-      title: 'For grown-ups',
+      title: 'When Santa reaches your city',
       html: '<div class="ga"><div id="gaGate"><p class="ga-p">This changes when Santa reaches your city on the tracker. To open it, hold the button for 3 seconds.</p>' +
         '<button class="ga-hold" id="gaHold" type="button"><i></i><span>Hold for 3 seconds</span></button></div>' +
         '<div id="gaMain" hidden><p class="ga-p">Santa reaches your city at</p>' +
@@ -270,9 +270,7 @@
             (eve ? '' : '<button class="btn block tk-play" id="tkPlay" type="button">' + A.icon('sleigh', 18) + '<span>Watch a practice flight</span></button>') +
             '<p class="sf-foot" data-keep>' + (eve ? 'He visits while everyone is asleep, so the tracker follows bedtime around the world.' :
               'Santa flies on December 24, and the tracker follows bedtime around the world. The practice flight shows how his night goes.') +
-              (A.pass && A.pass.how() === 'included' ? ' The tracker is unlocked for your group.' : '') + '</p>' +
-            '<button class="tk-ga" id="tkGa" type="button">' + A.icon('clock', 15) + 'For grown-ups</button>';
-          const ga = $('#tkGa', el); if (ga) ga.onclick = () => { close(); setTimeout(() => timeSheet({ back: true }), 380); };
+              (A.pass && A.pass.how() === 'included' ? ' The tracker is unlocked for your group.' : '') + '</p>';
           const draw = () => {
             let at = null;
             if (sim) {

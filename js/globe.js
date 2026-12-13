@@ -952,6 +952,7 @@
     .gl-pill em{font-style:normal;font-weight:700;color:#fff0bd;letter-spacing:0;font-size:12.5px}
     @keyframes gl-blink{0%,100%{opacity:1}50%{opacity:.3}}
     .gl-ga{justify-self:end;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:rgba(255,233,176,.8);background:rgba(8,16,40,.5);border:1px solid rgba(233,196,106,.45);opacity:.65}
+    .gl-ga-gap{justify-self:end;width:40px;height:40px}
     .gl-ga:hover,.gl-ga:focus-visible{opacity:1}
     .gl-ga svg{width:19px;height:19px}
     /* a stop you tapped, as one line under the top pill */
@@ -1035,7 +1036,7 @@
       '<div class="gl-lbs"></div><div class="gl-say" id="glSay">Ho ho ho!</div>' +
       '<div class="gl-top"><button class="gl-b red gl-x" id="glX" type="button" aria-label="Close">' + A.icon('x', 22) + '</button>' +
         '<span class="gl-pill ' + (eve ? 'live' : 'prac') + '">' + (eve ? '<i></i>LIVE' : 'Practice flight<em id="glClock"></em>') + '</span>' +
-        '<button class="gl-ga" id="glGa" type="button" aria-label="For grown-ups: when Santa passes your city" title="For grown-ups">' + A.icon('clock', 19) + '</button></div>' +
+        '<span class="gl-ga-gap" aria-hidden="true"></span></div>' +
       '<div class="gl-pick" id="glPick"><b id="glPickT"></b><span id="glPickS"></span><button type="button" id="glPickX" aria-label="Close">' + A.icon('x', 16) + '</button></div>' +
       '<div class="gl-hint" id="glHint"></div>' +
       '<div class="gl-ctl">' +
@@ -1089,7 +1090,6 @@
     /* ----- buttons ----- */
     const on = (el, ev, fn) => el && el.addEventListener(ev, fn);
     on($('#glX'), 'click', () => ctx.close());
-    on($('#glGa'), 'click', () => ctx.grownup && ctx.grownup());
     on($('#glFollow'), 'click', () => { ui.hint('Following Santa'); ui.hooks.follow(); });
     on($('#glMe'), 'click', () => { ui.hint('Your city'); ui.hooks.me(); });
     on($('#glReset'), 'click', () => { ui.hint('Whole Earth'); ui.hooks.reset(); });

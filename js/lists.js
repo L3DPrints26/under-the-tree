@@ -413,7 +413,7 @@
           if (rec.santa) arr.forEach(x => { if (x.id !== rec.id) x.santa = false; });
           if (rec.top && A.data.order(who).length) lists[who].order = [rec.id].concat(A.data.order(who).filter(x => x !== rec.id));
           const i = arr.findIndex(x => x.id === rec.id); if (i >= 0) arr[i] = rec; else arr.push(rec);
-          A.data.save(); close(); A.refresh(); if (!editing && arr.length === 1 && A.fx && A.fx.confetti) A.fx.confetti(window.innerWidth / 2, window.innerHeight * .4, 70); A.ui.toast(editing ? 'Saved.' : who === A.me() ? 'Added to your list.' : 'Added to ' + A.poss(who) + ' list.');
+          A.data.save(); close(); A.refresh(); if (!editing && A.rate) A.rate.maybe(); if (!editing && arr.length === 1 && A.fx && A.fx.confetti) A.fx.confetti(window.innerWidth / 2, window.innerHeight * .4, 70); A.ui.toast(editing ? 'Saved.' : who === A.me() ? 'Added to your list.' : 'Added to ' + A.poss(who) + ' list.');
         };
         const del = $('#fDel', el);
         if (del) del.onclick = () => A.ui.confirm('Take "' + it.name + '" off your list?', 'Take it off', true).then(ok => {

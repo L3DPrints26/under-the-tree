@@ -28,6 +28,31 @@
           }
         }
       }
+    },
+    "survey": {
+      ".read": false,
+      "$id": {
+        ".write": "auth != null && newData.exists() && !data.exists()",
+        ".validate": "newData.hasChildren(['src', 'note', 't', 'plat', 'v'])",
+        "src": {
+          ".validate": "newData.isString() && newData.val().matches(/^(friend|youtube|tiktok|instagram|appstore|web|school|other)$/)"
+        },
+        "note": {
+          ".validate": "newData.isString() && newData.val().length <= 60 && (newData.val() === '' || newData.parent().child('src').val() === 'other')"
+        },
+        "t": {
+          ".validate": "newData.isNumber()"
+        },
+        "plat": {
+          ".validate": "newData.isString() && (newData.val() === 'web' || newData.val() === 'ios')"
+        },
+        "v": {
+          ".validate": "newData.isString() && newData.val().length <= 12"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
     }
   }
 }

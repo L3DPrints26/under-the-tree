@@ -17,8 +17,9 @@
     .pv-b .switch{min-height:46px;padding:4px 0}
     .pv-b .switch small{color:#f1e2b7}
     .pv-b .switch+.switch{border-top:1px solid rgba(255,255,255,.14)}
+    .pv-note{font-size:13px;line-height:1.45;color:var(--muted);padding:0 4px}
     .pv-link{margin-top:6px;font-size:13.5px;font-weight:600;color:#ffe9a8;text-decoration:underline}
-    @media (orientation:landscape) and (max-height:480px){.pv{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:start}.pv-b li{font-size:12.5px}}
+    @media (orientation:landscape) and (max-height:480px){.pv{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:start}.pv-b li{font-size:12.5px}.pv-note{grid-column:1/-1}}
   `);
   const all = () => A.store.get('privacy', {}) || {};
   const get = n => Object.assign({ online: true, scores: true }, all()[n]);
@@ -33,7 +34,8 @@
         '<div class="pv-b pick"><h3>' + A.icon('sliders', 20) + 'You choose</h3>' +
           '<label class="switch"><span class="s-text"><b>Show when I am online</b><small>The green dot on your ornament</small></span><input type="checkbox" id="pvOn"' + (p.online ? ' checked' : '') + '></label>' +
           '<label class="switch"><span class="s-text"><b>Show my scores</b><small>On the game and Santa leaderboards</small></span><input type="checkbox" id="pvSc"' + (p.scores ? ' checked' : '') + '></label>' +
-          (A.features && A.features.picks ? '<button class="pv-link" id="pvPicks">Choose who can see my picks</button>' : '') + '</div></div>',
+          (A.features && A.features.picks ? '<button class="pv-link" id="pvPicks">Choose who can see my picks</button>' : '') + '</div>' +
+        '<p class="pv-note">The app asks once, in a pop-up, how you heard about it. That answer is anonymous. No name or group goes with it, nobody in your group sees it, and it is only used to learn how people find the app.</p></div>',
       onMount(el, close) {
         $('#pvOn', el).onchange = e => set('online', e.target.checked);
         $('#pvSc', el).onchange = e => set('scores', e.target.checked);

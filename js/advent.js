@@ -623,6 +623,7 @@
     const art = App.illus ? App.illus(t[0], 150) : App.icon(t[0], 110);
     App.ui.sheet({
       title: 'December ' + day, cls: 'adv-day-sheet',
+      onClose() { if (App.rate) App.rate.maybe(); },          /* a door was opened and enjoyed: a good moment for Apple's review prompt (iPhone app only) */
       html: '<div class="adv-day"><div class="adv-day-stage"><i class="adv-rays"></i><div class="adv-thing">' + art + '</div>' +
         '<span class="adv-kept" title="Saved in My things">' + App.icon('check', 17) + '</span></div>' +
         '<div class="adv-day-main"><h3 class="adv-name">' + esc(t[1]) + '</h3><p class="adv-line">' + esc(LINES[day] || '') + '</p>' +

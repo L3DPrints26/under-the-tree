@@ -14,7 +14,7 @@
   };
   const SDK = 'https://www.gstatic.com/firebasejs/10.14.1/firebase-';
   /* kept on this device only */
-  const NOSYNC = { me: 1, adventJokes: 1, adventJokes2: 1, claims: 1, dirty: 1, pup: 1, music: 1, groups: 1, group: 1, seeded: 1, hidden: 1 };
+  const NOSYNC = { me: 1, adventJokes: 1, adventJokes2: 1, claims: 1, dirty: 1, pup: 1, music: 1, groups: 1, group: 1, seeded: 1, hidden: 1, use: 1, heardDone: 1, heardAsk: 1, heardQ: 1, rate: 1 };
   /* saved two levels deep, so two people changing different parts at the same moment both win */
   const DEEP = { santa: 1, games: 1, history: 1, msgs: 1 };
   const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -515,7 +515,8 @@
     });
   }
 
-  A.cloud = { status, synced: () => gotFirst, create, join, leave, welcome, createSheet, moreKindsSheet, joinSheet, groupSheet, peopleSheet, addPersonSheet, dropPhoto, invite: () => { const g = groups().find(x => x.id === A.space()); if (g) invite(g.id, g.name); }, groups, pretty, inviteLink, shareIcons: SHARE_ICONS };
+  /* database(): the same signed-in connection, for the one-time "how did you hear about us" answer (heard.js) */
+  A.cloud = { status, synced: () => gotFirst, database: () => start().then(() => db), create, join, leave, welcome, createSheet, moreKindsSheet, joinSheet, groupSheet, peopleSheet, addPersonSheet, dropPhoto, invite: () => { const g = groups().find(x => x.id === A.space()); if (g) invite(g.id, g.name); }, groups, pretty, inviteLink, shareIcons: SHARE_ICONS };
 
   /* opened from an invite link */
   A.cloud.pendingJoin = (() => { const m = /^#\/join\/([A-Za-z0-9-]+)/.exec(location.hash); if (!m) return ''; try { history.replaceState(null, '', location.pathname + location.search + '#/'); } catch (e) {} return cleanCode(m[1]); })();

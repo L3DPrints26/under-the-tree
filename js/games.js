@@ -385,6 +385,7 @@ body #chaseDone{height:36px;padding:0 16px;background:rgba(255,255,255,.12);colo
 
   /* ================= panels shared by the games ================= */
   function endPanel(title, big, unit, res, note) {
+    if (A.rate) A.rate.maybe();          /* a round just ended: a good moment for Apple's own review prompt (iPhone app only) */
     const lines = (res.isBest ? '<div class="gm-note">' + (res.label || 'New best') + '</div>' : '') + (res.leads ? '<div class="gm-note">Family champion</div>' : '');
     return '<div class="gm-panel" role="dialog" aria-label="' + title + '"><div class="gm-ptitle">' + title + '</div>' +
       '<div class="gm-big">' + big + '</div><div class="gm-unit">' + unit + '</div>' +
