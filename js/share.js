@@ -9,7 +9,7 @@
   const A = window.App, cap = window.Capacitor, $ = A.$, $$ = A.$$, esc = A.esc, raw = A.store.raw;
   const inApp = !!(cap && cap.isNativePlatform && cap.isNativePlatform());
   const STORE = 'https://apps.apple.com/app/id6836867384', WEB = 'https://l3dprints26.github.io/under-the-tree/';
-  const REVIEW = STORE + '?action=write-review', YT = 'https://www.youtube.com/@GamerCrafter-15';
+  const REVIEW = STORE + '?action=write-review', YT = 'https://www.youtube.com/@GamerCrafterYT';
 
   const SVG = {
     share: '<svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3.500M8 7l4-4 4 4M7 10.500H6a1.500 1.500 0 0 0-1.500 1.500v7A1.500 1.500 0 0 0 6 20.500h12a1.500 1.500 0 0 0 1.500-1.500v-7a1.500 1.500 0 0 0-1.500-1.500h-1"/></svg>',
