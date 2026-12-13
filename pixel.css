@@ -170,3 +170,239 @@ input[type=range]{accent-color:var(--gold)}
   .h1,h1,.phead .ttl .h1{font-size:24px}
   .count-num{font-size:96px!important}
 }
+
+/* ================= the Advent calendar page (#/advent): the doors, the path across the top, the door sheets, My things =================
+   The page's own css is injected later than this file, so these rules start with html.eightbit to win. Pixel font only on the title,
+   door numbers, names, buttons and big numbers; the little notes stay in the normal font. */
+html.eightbit .adv-title{font-family:var(--pf)!important;font-weight:400;font-size:24px;line-height:1.2;text-overflow:clip;text-shadow:2px 2px 0 rgba(0,0,0,.55)}
+@container (max-width:419px){html.eightbit .adv-title{font-size:16px}html.eightbit .adv-pz-st{display:none}}
+@container (min-aspect-ratio:3/2) and (max-height:430px){html.eightbit .adv-title{font-size:16px}html.eightbit .adv-pz-st{display:none}}
+@container (min-aspect-ratio:5/4) and (max-width:879px){html.eightbit .adv-title{font-size:16px}}
+html.eightbit .adv-status i{border-radius:0;width:6px;height:6px}
+/* My things button */
+html.eightbit .adv-pz{background:var(--f)!important;gap:8px;padding:0 8px}
+html.eightbit .adv-pz svg.trophy{color:var(--gold)}
+html.eightbit .adv-pz-st i{width:27px;height:27px;background:#ffe6a0;box-shadow:0 0 0 2px #050a1c;clip-path:none}
+html.eightbit .adv-pz-st i svg{width:21px;height:21px}
+html.eightbit .adv-pz-n{font-family:var(--pf);font-weight:400;font-size:16px;line-height:1;min-width:24px;padding:5px 5px 4px;background:#f2c94c;color:#3a2606;box-shadow:0 0 0 2px #3a2606,inset -2px -2px 0 0 #b9861c}
+html.eightbit .adv-pz.bump{animation:none}
+/* the streak chip: a square badge */
+html.eightbit .adv-streak{height:28px;padding:0 10px 0 6px;color:var(--muted);background:#16224d;
+  box-shadow:0 -2px 0 0 #4a63b0,0 2px 0 0 #4a63b0,-2px 0 0 0 #4a63b0,2px 0 0 0 #4a63b0,0 -4px 0 0 #000,0 4px 0 0 #000,-4px 0 0 0 #000,4px 0 0 0 #000}
+html.eightbit .adv-streak b{font-family:var(--pf);font-weight:400;font-size:16px;color:#fff}
+html.eightbit .adv-streak.on{color:#ffe9a8;background:#5a1a26;box-shadow:0 -2px 0 0 #e9c46a,0 2px 0 0 #e9c46a,-2px 0 0 0 #e9c46a,2px 0 0 0 #e9c46a,0 -4px 0 0 #000,0 4px 0 0 #000,-4px 0 0 0 #000,4px 0 0 0 #000}
+html.eightbit .adv-streak svg,html.eightbit .adv-streak.on svg{filter:none}
+html.eightbit .adv-streak:not(.on) svg{filter:grayscale(1) opacity(.6)}
+/* the path: a flat rail, square stops, a hat that hops in two steps */
+html.eightbit .adv-rail{height:4px;margin-top:-2px;background:#2a3f78;box-shadow:0 0 0 2px #000}
+html.eightbit .adv-rail b{background:#f2c94c;box-shadow:none;transition:width 1.5s steps(25,end)}
+html.eightbit .adv-stops i{width:6px;height:6px;background:#6a7fb8;box-shadow:none}
+html.eightbit .adv-stops i.on{background:#ffd86b;box-shadow:0 0 0 2px #000}
+html.eightbit .adv-stops i.wait{background:#0c2a25;box-shadow:inset 0 0 0 2px #fff,0 0 0 2px #000}
+html.eightbit .adv-stops i.today{width:10px;height:10px}
+html.eightbit .adv-stops i.today.wait{animation:adv-stop8 1s steps(1) infinite}
+@keyframes adv-stop8{0%{background:#0c2a25}50%{background:#ffd86b}}
+html.eightbit .adv-stops i.end,html.eightbit .adv-stops i.end.on{background:none;box-shadow:none;width:auto;height:auto}
+html.eightbit .adv-stops i.end svg{filter:grayscale(1) opacity(.55)}
+html.eightbit .adv-stops i.end.on svg{filter:none}
+html.eightbit .adv-hat{filter:drop-shadow(2px 2px 0 rgba(0,0,0,.6));transition:left 1.5s steps(25,end),opacity .5s steps(2)}
+html.eightbit .adv-hat svg{animation:adv-hop8 .8s steps(1) infinite}
+html.eightbit .adv-hat.go svg{animation:adv-hop8 .3s steps(1) infinite}
+@keyframes adv-hop8{0%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+/* the board: a flat green card in a light frame; doors are flat colors with a bevel and a dashed edge */
+html.eightbit .adv-board{background:repeating-conic-gradient(#0e2f29 0 25%,#103630 0 50%) 0 0/16px 16px;
+  box-shadow:0 -2px 0 0 #e9c46a,0 2px 0 0 #e9c46a,-2px 0 0 0 #e9c46a,2px 0 0 0 #e9c46a,0 -4px 0 0 #000,0 4px 0 0 #000,-4px 0 0 0 #000,4px 0 0 0 #000,6px 8px 0 0 rgba(0,0,0,.4)}
+html.eightbit .adv-cell{box-shadow:var(--sh)}
+html.eightbit .adv-face,html.eightbit .adv-gold .adv-face{background:var(--c1);
+  box-shadow:inset 3px 3px 0 0 rgba(255,255,255,.3),inset -3px -3px 0 0 rgba(0,0,0,.32)}
+html.eightbit .adv-face::before{inset:max(5px,calc(var(--u)*.07));border:2px dashed var(--perf);opacity:.6;box-shadow:none}
+html.eightbit .adv-locked .adv-face::after{background:rgba(6,14,26,.34)}
+html.eightbit .adv-open .adv-face::after{background:linear-gradient(90deg,rgba(0,0,0,.45) 0 40%,rgba(0,0,0,.2) 40% 100%)}
+html.eightbit .adv-open .adv-face{box-shadow:inset -3px 0 0 0 rgba(255,255,255,.4),inset 0 3px 0 0 rgba(255,255,255,.2),inset 0 -3px 0 0 rgba(0,0,0,.3)}
+html.eightbit .adv-num{--nf:max(16px,round(down,calc(var(--u)*.42),8px))}
+html.eightbit .adv-face .adv-num,html.eightbit .adv-c2 .adv-face .adv-num,html.eightbit .adv-d25 .adv-face .adv-num{font-family:var(--pf);font-weight:400;font-size:var(--nf);line-height:1;letter-spacing:0;
+  background:none;-webkit-background-clip:border-box;background-clip:border-box;color:var(--ink)!important;filter:none;text-shadow:min(4px,calc(var(--nf)/8)) min(4px,calc(var(--nf)/8)) 0 rgba(0,0,0,.4)!important}
+html.eightbit .adv-c2 .adv-face .adv-num,html.eightbit .adv-d25 .adv-face .adv-num{text-shadow:min(4px,calc(var(--nf)/8)) min(4px,calc(var(--nf)/8)) 0 rgba(0,0,0,.18)!important}
+html.eightbit .adv-motif{opacity:1}
+html.eightbit .adv-hinge{border-radius:0;width:max(4px,calc(var(--u)*.05));background:#e9c46a;box-shadow:inset -2px 0 0 0 #b9861c,2px 2px 0 0 rgba(0,0,0,.4)}
+/* the fairy lights over the board: square bulbs on a thin wire, no glow */
+html.eightbit .adv-board::before{top:-6px;height:12px;filter:none;
+  background:linear-gradient(90deg,#ff5a6c 0 6px,transparent 6px) 0 2px/68px 8px repeat-x,linear-gradient(90deg,#ffd166 0 6px,transparent 6px) 17px 2px/68px 8px repeat-x,linear-gradient(90deg,#3ee6a0 0 6px,transparent 6px) 34px 2px/68px 8px repeat-x,linear-gradient(90deg,#5aa2ff 0 6px,transparent 6px) 51px 2px/68px 8px repeat-x,linear-gradient(#0a1f1a,#0a1f1a) 0 0/100% 2px no-repeat}
+/* inside: warm, flat */
+html.eightbit .adv-in{background:#fcdf93;color:#7c2a12;box-shadow:inset 0 0 0 2px #7a4a15,inset 0 4px 0 0 rgba(92,44,6,.35)}
+html.eightbit .adv-in::after{background:linear-gradient(90deg,rgba(70,28,4,.5) 0 12%,rgba(70,28,4,.26) 12% 28%,rgba(70,28,4,.1) 28% 44%,rgba(70,28,4,0) 44%)}
+html.eightbit .adv-in-art svg.illus{filter:drop-shadow(3px 3px 0 rgba(80,30,0,.3))}
+html.eightbit .adv-in-n{font-family:var(--pf);font-weight:400;font-size:16px;opacity:.8}
+html.eightbit .adv-opening .adv-in{animation:adv-light8 .5s steps(3) both}
+@keyframes adv-light8{0%{filter:brightness(2.2)}60%{filter:brightness(1.5)}100%{filter:none}}
+html.eightbit .adv-opening .adv-in-art svg{animation:adv-pop8 .5s steps(4) .2s both}
+@keyframes adv-pop8{from{transform:translateY(10px);opacity:0}to{transform:none;opacity:1}}
+html.eightbit .adv-opening .adv-door{animation:adv-swing8 .6s steps(6,end) both}
+@keyframes adv-swing8{from{transform:rotateY(0)}to{transform:rotateY(-70deg)}}
+html.eightbit .adv-door{transition:none}
+html.eightbit .adv-flash{display:none}
+html.eightbit .adv-fx i{border-radius:0;background:var(--c)}
+/* today's door: a blinking gold frame, a short hop */
+html.eightbit .adv-today::before,html.eightbit .adv-today.adv-ready::after{inset:-5px;border:2px solid var(--gold)}
+html.eightbit .adv-today.adv-ready::after{inset:-9px;animation:adv-pulse8 1.2s steps(1) infinite}
+@keyframes adv-pulse8{0%{opacity:1}50%{opacity:0}}
+html.eightbit .adv-today.adv-ready{animation:none}
+html.eightbit .adv-today.adv-ready .adv-face{box-shadow:inset 3px 3px 0 0 rgba(255,255,255,.4),inset -3px -3px 0 0 rgba(0,0,0,.32)}
+html.eightbit .adv-today.adv-ready .adv-3d{animation:adv-hopdoor8 3.4s steps(1) infinite}
+@keyframes adv-hopdoor8{0%,60%,80%,100%{transform:none}66%,72%{transform:translateY(-4px)}}
+html.eightbit .adv-today.adv-ready:active .adv-3d,html.eightbit .adv-today.adv-ready:hover .adv-3d{animation:none}
+/* door 25: flat gold bands, a hard frame, a plain bar of light and plus-shaped sparkles */
+html.eightbit .adv-cell.adv-d25{box-shadow:0 -2px 0 0 #fff2b8,0 2px 0 0 #fff2b8,-2px 0 0 0 #fff2b8,2px 0 0 0 #fff2b8,0 -4px 0 0 #3a2606,0 4px 0 0 #3a2606,-4px 0 0 0 #3a2606,4px 0 0 0 #3a2606}
+html.eightbit .adv-d25 .adv-face{background:linear-gradient(180deg,#fff0b0 0 14%,#f6cf5a 14% 44%,#e8b02c 44% 76%,#c58a17 76% 100%)}
+html.eightbit .adv-d25.adv-locked .adv-face::after{background:rgba(60,35,0,.1)}
+html.eightbit .adv-shine::before{left:-30%;width:14%;transform:none;background:rgba(255,255,255,.4);animation:adv-shine8 3.2s steps(12) infinite}
+@keyframes adv-shine8{0%,40%{left:-30%}100%{left:130%}}
+html.eightbit .adv-shine i{clip-path:polygon(37.5% 0,62.5% 0,62.5% 37.5%,100% 37.5%,100% 62.5%,62.5% 62.5%,62.5% 100%,37.5% 100%,37.5% 62.5%,0 62.5%,0 37.5%,37.5% 37.5%);animation:adv-twinkle8 1.6s steps(1) infinite}
+@keyframes adv-twinkle8{0%,60%,100%{opacity:0}30%{opacity:1}}
+/* what was behind the door */
+html.eightbit .adv-rays{display:none}
+html.eightbit .adv-thing{inset:10%;background:#ffeab0;animation:none;box-shadow:0 -2px 0 0 #3a2606,0 2px 0 0 #3a2606,-2px 0 0 0 #3a2606,2px 0 0 0 #3a2606,inset 4px 4px 0 0 #fffbe0,inset -4px -4px 0 0 #d49a30,6px 8px 0 0 rgba(0,0,0,.4)}
+html.eightbit .adv-thing svg{filter:drop-shadow(4px 4px 0 rgba(70,30,0,.3));animation:adv-pop8 .4s steps(4) .05s both}
+html.eightbit .adv-kept{background:#1f9d62;box-shadow:0 -2px 0 0 #03180e,0 2px 0 0 #03180e,-2px 0 0 0 #03180e,2px 0 0 0 #03180e,inset 2px 2px 0 0 #74e6ae,inset -2px -2px 0 0 #0f5c39;animation:adv-pop8 .3s steps(3) .4s both}
+html.eightbit .adv-name{font-family:var(--pf);font-weight:400;font-size:24px;line-height:1.25;text-shadow:3px 3px 0 rgba(0,0,0,.5)}
+@media (max-width:480px){html.eightbit .adv-name{font-size:24px}}
+html.eightbit .adv-act{--f:#2c4082;--hi:#6a84d6;--lo:#18265a;--o:#050a1c;--t:#fff;background:var(--f)!important;color:var(--t);border:0;font-family:var(--pf);font-weight:400;font-size:16px;text-transform:uppercase;padding:0 14px 0 10px;
+  box-shadow:0 -2px 0 0 var(--o),0 2px 0 0 var(--o),-2px 0 0 0 var(--o),2px 0 0 0 var(--o),inset 2px 2px 0 0 var(--hi),inset -2px -4px 0 0 var(--lo)}
+html.eightbit .adv-act[data-a="kind"]{--f:#1f9d62;--hi:#74e6ae;--lo:#0f5c39;--o:#03180e}
+html.eightbit .adv-act[data-a="kind"] svg{color:#fff}
+html.eightbit .adv-act.on{--f:#f2c94c;--hi:#fff2ad;--lo:#b9861c;--o:#3a2606;--t:#3a2606}
+html.eightbit .adv-act.on svg{color:#3a2606}
+html.eightbit .adv-act:active{transform:translateY(2px);box-shadow:0 -2px 0 0 var(--o),0 2px 0 0 var(--o),-2px 0 0 0 var(--o),2px 0 0 0 var(--o),inset 2px 2px 0 0 var(--lo),inset -2px -2px 0 0 var(--hi)}
+html.eightbit .adv-more{transition:none}
+html.eightbit .adv-fact{background:#16224d;border:0;margin:12px 4px 4px;box-shadow:0 -2px 0 0 #3b4f8f,0 2px 0 0 #3b4f8f,-2px 0 0 0 #3b4f8f,2px 0 0 0 #3b4f8f,0 -4px 0 0 #000,0 4px 0 0 #000,-4px 0 0 0 #000,4px 0 0 0 #000}
+html.eightbit .adv-shut{text-decoration:underline;text-underline-offset:3px}
+/* "Do something kind" panel and its picker */
+html.eightbit .sv{margin:12px 4px 4px;background:#16224d;border:0;box-shadow:0 -2px 0 0 var(--a1),0 2px 0 0 var(--a1),-2px 0 0 0 var(--a1),2px 0 0 0 var(--a1),0 -4px 0 0 #000,0 4px 0 0 #000,-4px 0 0 0 #000,4px 0 0 0 #000}
+html.eightbit .sv-ic{background:var(--a1);box-shadow:0 -2px 0 0 #000,0 2px 0 0 #000,-2px 0 0 0 #000,2px 0 0 0 #000,inset 2px 2px 0 0 rgba(255,255,255,.4),inset -2px -2px 0 0 rgba(0,0,0,.3)}
+html.eightbit .sv-title{font-family:var(--pf);font-weight:400;font-size:16px;line-height:1.3;text-transform:uppercase}
+html.eightbit .sv-chip,html.eightbit .sv-chip.k,html.eightbit .sv-chip.hook{background:#24366f;color:#fff;box-shadow:0 -2px 0 0 #050a1c,0 2px 0 0 #050a1c,-2px 0 0 0 #050a1c,2px 0 0 0 #050a1c}
+html.eightbit .sv-chip.hook{background:#4a3a10;color:var(--gold)}
+html.eightbit .sv-tab,html.eightbit .sv-card{border:0;background:#16224d;box-shadow:0 -2px 0 0 #3b4f8f,0 2px 0 0 #3b4f8f,-2px 0 0 0 #3b4f8f,2px 0 0 0 #3b4f8f}
+html.eightbit .sv-tab{font-family:var(--pf);font-weight:400;font-size:16px;text-transform:uppercase}
+html.eightbit .sv-tab.on{background:#f2c94c;color:#3a2606;box-shadow:0 -2px 0 0 #3a2606,0 2px 0 0 #3a2606,-2px 0 0 0 #3a2606,2px 0 0 0 #3a2606}
+html.eightbit .sv-card.on{box-shadow:0 -2px 0 0 var(--gold),0 2px 0 0 var(--gold),-2px 0 0 0 var(--gold),2px 0 0 0 var(--gold)}
+/* My things (the shelf) */
+html.eightbit .pz-count{font-family:var(--pf);font-weight:400;font-size:48px;text-shadow:3px 3px 0 rgba(0,0,0,.55)}
+html.eightbit .pz-count small{font-family:var(--font,inherit);font-size:16px;font-weight:500;text-shadow:none}
+html.eightbit .pz-bar{height:16px;background:#0a1236;box-shadow:0 -2px 0 0 #4a63b0,0 2px 0 0 #4a63b0,-2px 0 0 0 #4a63b0,2px 0 0 0 #4a63b0;margin:0 2px}
+html.eightbit .pz-bar b{background:repeating-linear-gradient(90deg,#f2c94c 0 6px,transparent 6px 8px);box-shadow:none}
+html.eightbit .pz-say{background:#16224d;border:0;box-shadow:0 -2px 0 0 #3b4f8f,0 2px 0 0 #3b4f8f,-2px 0 0 0 #3b4f8f,2px 0 0 0 #3b4f8f,0 -4px 0 0 #000,0 4px 0 0 #000,-4px 0 0 0 #000,4px 0 0 0 #000;margin:4px 4px 18px}
+html.eightbit .pz-year{font-family:var(--pf);font-weight:400;font-size:16px;margin:22px 0 12px;text-transform:uppercase}
+html.eightbit .pz-year small{font-family:var(--font,inherit);text-transform:none}
+html.eightbit .pz-case{background:#0f2447;box-shadow:0 -2px 0 0 #3b4f8f,0 2px 0 0 #3b4f8f,-2px 0 0 0 #3b4f8f,2px 0 0 0 #3b4f8f,0 -4px 0 0 #000,0 4px 0 0 #000,-4px 0 0 0 #000,4px 0 0 0 #000;margin:0 4px}
+html.eightbit .pz-row::after{height:12px;background:linear-gradient(#f2d37a 0 4px,#b2263a 4px 8px,#6e0f1c 8px 12px);box-shadow:0 4px 0 0 rgba(0,0,0,.45)}
+html.eightbit .pz-slot{font-family:var(--pf);font-size:16px;color:rgba(255,255,255,.4)}
+html.eightbit .pz-slot:not(.got){margin:12%;border:2px dashed rgba(255,255,255,.3)}
+html.eightbit .pz-slot.got svg{filter:drop-shadow(0 4px 0 rgba(0,0,0,.45));animation:pz-in8 .4s steps(4) calc(var(--i)*45ms) both}
+html.eightbit .pz-slot.got::before{inset:8%;background:rgba(255,226,140,.18);box-shadow:inset 0 0 0 2px rgba(255,226,140,.3)}
+html.eightbit .pz-slot.sel svg{animation:pz-jig8 .4s steps(2)}
+@keyframes pz-in8{from{transform:translateY(-12px);opacity:0}to{transform:none;opacity:1}}
+@keyframes pz-jig8{0%{transform:none}50%{transform:translateY(-6px)}100%{transform:none}}
+html.eightbit .pz-strip svg{filter:drop-shadow(2px 2px 0 rgba(0,0,0,.5))}
+/* the square-corner rule above cannot reach ::before and ::after, so the advent and Santa pages and their sheets say it again */
+html.eightbit .adv *::before,html.eightbit .adv *::after,html.eightbit .adv::before,html.eightbit .adv::after,html.eightbit .pz-sheet *::before,html.eightbit .pz-sheet *::after,html.eightbit .adv-day-sheet *::before,html.eightbit .adv-day-sheet *::after,
+html.eightbit .ss *::before,html.eightbit .ss *::after{border-radius:0!important}
+
+/* ================= Secret Santa (#/santa): the steps, the name tiles, the big hold button, the organizer sheets =================
+   Like the Advent page, these start with html.eightbit because the page's own css is injected after this file. */
+html.eightbit .ss-sub{font-size:13px}
+/* steps: numbered square badges on a flat rail */
+html.eightbit .ss-step i{width:28px;height:28px;border:0;font-family:var(--pf);font-weight:400;font-size:16px;color:var(--dim);background:#0a1236;
+  box-shadow:0 -2px 0 0 #3b4f8f,0 2px 0 0 #3b4f8f,-2px 0 0 0 #3b4f8f,2px 0 0 0 #3b4f8f}
+html.eightbit .ss-step.on i{background:#f2c94c;color:#3a2606;box-shadow:0 -2px 0 0 #3a2606,0 2px 0 0 #3a2606,-2px 0 0 0 #3a2606,2px 0 0 0 #3a2606,inset 2px 2px 0 0 #fff2ad,inset -2px -2px 0 0 #b9861c}
+html.eightbit .ss-step.done i{background:#1f9d62;color:#fff;box-shadow:0 -2px 0 0 #03180e,0 2px 0 0 #03180e,-2px 0 0 0 #03180e,2px 0 0 0 #03180e,inset 2px 2px 0 0 #74e6ae,inset -2px -2px 0 0 #0f5c39}
+html.eightbit .ss-bar{height:4px;background:#2a3f78}
+html.eightbit .ss-bar.done{background:#1f9d62}
+/* name tiles: a blue frame, a gold one when picked; the name in the pixel font */
+html.eightbit .ss-tile{border:0;background:#12204a;transition:none;
+  box-shadow:0 -2px 0 0 #3b4f8f,0 2px 0 0 #3b4f8f,-2px 0 0 0 #3b4f8f,2px 0 0 0 #3b4f8f}
+html.eightbit .ss-tile.on,html.eightbit .ss-tierow .ss-tile.hot{background:#1b2c63;border:0;
+  box-shadow:0 -2px 0 0 #f2c94c,0 2px 0 0 #f2c94c,-2px 0 0 0 #f2c94c,2px 0 0 0 #f2c94c}
+html.eightbit .ss-tierow .ss-tile.win{background:#f2c94c;color:#3a2606;transform:none;
+  box-shadow:0 -2px 0 0 #3a2606,0 2px 0 0 #3a2606,-2px 0 0 0 #3a2606,2px 0 0 0 #3a2606,inset 2px 2px 0 0 #fff2ad,inset -2px -2px 0 0 #b9861c}
+html.eightbit .ss-pl.on{background:#12204a;border:0;box-shadow:0 -2px 0 0 #3b4f8f,0 2px 0 0 #3b4f8f,-2px 0 0 0 #3b4f8f,2px 0 0 0 #3b4f8f}
+html.eightbit .ss-pl:not(.on){background:transparent;border:2px dashed rgba(255,255,255,.28);box-shadow:none}
+html.eightbit button.ss-tile:active{transform:translateY(2px)}
+html.eightbit .ss-n{font-family:var(--pf);font-weight:400;font-size:16px;line-height:1.25;text-transform:uppercase}
+html.eightbit .ss-tick{background:#f2c94c;color:#3a2606;transition:none;box-shadow:0 -2px 0 0 #3a2606,0 2px 0 0 #3a2606,-2px 0 0 0 #3a2606,2px 0 0 0 #3a2606}
+html.eightbit .ss-pl .ss-tick{background:#1f9d62;color:#fff;box-shadow:0 -2px 0 0 #03180e,0 2px 0 0 #03180e,-2px 0 0 0 #03180e,2px 0 0 0 #03180e}
+/* when a row is short (many people), the picture shrinks so the name always fits under it */
+html.eightbit .ss-grid .ss-tile{container-type:size}
+html.eightbit .ss-grid .ss-tile .avatar{--size:clamp(24px,min(56cqw,100cqh - 26px),92px)!important}
+/* the little avatars that show who voted or peeked: wrap instead of running over the text */
+html.eightbit .ss-prog,html.eightbit .ss-peek{flex-wrap:wrap;row-gap:6px}
+html.eightbit .ss-dots{flex-wrap:wrap}
+html.eightbit .ss-dot i{box-shadow:0 0 0 2px #0f1b33}
+html.eightbit .ss-fact+.ss-fact{border-left:2px solid rgba(255,255,255,.14)}
+/* the crown, the sitting-out badge, the big headline */
+html.eightbit .ss-crowned i{background:#f2c94c;box-shadow:0 -2px 0 0 #3a2606,0 2px 0 0 #3a2606,-2px 0 0 0 #3a2606,2px 0 0 0 #3a2606,inset 2px 2px 0 0 #fff2ad,inset -2px -2px 0 0 #b9861c}
+html.eightbit .ss-badge{border:0;background:#12204a;box-shadow:0 -2px 0 0 #3b4f8f,0 2px 0 0 #3b4f8f,-2px 0 0 0 #3b4f8f,2px 0 0 0 #3b4f8f}
+html.eightbit .ss-big{font-size:24px;line-height:1.3;text-shadow:3px 3px 0 rgba(0,0,0,.5)}
+@media (min-width:700px){html.eightbit .ss-big{font-size:32px}}
+/* the big "hold to see" button: a stepped red disc inside a round rail that fills while you hold */
+html.eightbit .ss-ring circle{stroke-width:4}
+html.eightbit .ss-ring .t{stroke:#2a3f78}
+html.eightbit .ss-ring .p{stroke-linecap:butt}
+html.eightbit .ss-face{clip-path:var(--circle)}
+html.eightbit .ss-idle{background:#c8203a;box-shadow:inset 8px 8px 0 0 rgba(255,255,255,.2),inset -8px -8px 0 0 rgba(0,0,0,.28);transition:none}
+html.eightbit .ss-hold.arm .ss-idle{transform:none;background:#a3162a}
+html.eightbit .ss-idle b{font-family:var(--pf);font-weight:400;font-size:max(16px,round(down,calc(var(--d)*.1),8px));line-height:1.3;text-transform:uppercase}
+html.eightbit .ss-shown{background:var(--c2,#3b4f8f)}
+html.eightbit .ss-shown::before{content:"";position:absolute;inset:6px;background:#0a1429;clip-path:var(--circle);z-index:-1}
+html.eightbit .ss-shown>b{font-family:var(--pf);font-weight:400;font-size:max(16px,round(down,calc(var(--d)*.13),8px));line-height:1.2;text-transform:uppercase}
+html.eightbit .ss-hold.shown .ss-shown{animation:none}
+html.eightbit .ss-hold:focus-visible{outline:4px solid var(--gold)}
+html.eightbit .ss-meta .chip{box-shadow:0 -2px 0 0 var(--o),0 2px 0 0 var(--o),-2px 0 0 0 var(--o),2px 0 0 0 var(--o),inset 2px 2px 0 0 var(--hi),inset -2px -4px 0 0 var(--lo)!important}
+/* sheets: the list rows, the picker buttons, the "people without phones" rows, the plan */
+html.eightbit .ss-row{border-bottom:2px solid rgba(255,255,255,.12);transition:none}
+html.eightbit .ss-row:active{background:rgba(255,255,255,.06)}
+html.eightbit .ss-ri{background:#1b2c63;box-shadow:0 -2px 0 0 #3b4f8f,0 2px 0 0 #3b4f8f,-2px 0 0 0 #3b4f8f,2px 0 0 0 #3b4f8f;margin:2px}
+html.eightbit .ss-row.dz .ss-ri{background:#4a1626;box-shadow:0 -2px 0 0 #8a2c46,0 2px 0 0 #8a2c46,-2px 0 0 0 #8a2c46,2px 0 0 0 #8a2c46}
+html.eightbit .ss-np{border:0;background:#12204a;margin:10px 2px 0;width:calc(100% - 4px);transition:none;
+  box-shadow:0 -2px 0 0 #3b4f8f,0 2px 0 0 #3b4f8f,-2px 0 0 0 #3b4f8f,2px 0 0 0 #3b4f8f}
+html.eightbit .ss-np.arm{transform:none;background:#16285a}
+html.eightbit .ss-np.on{background:#1b2c63;box-shadow:0 -2px 0 0 #f2c94c,0 2px 0 0 #f2c94c,-2px 0 0 0 #f2c94c,2px 0 0 0 #f2c94c}
+html.eightbit .ss-np-p b{font-family:var(--pf);font-weight:400;font-size:16px;text-transform:uppercase}
+html.eightbit .ss-q{--f:#2c4082;--hi:#6a84d6;--lo:#18265a;--o:#050a1c;--t:#fff;background:var(--f)!important;color:var(--t);border:0;border-radius:0;transition:none;
+  font-family:var(--pf);font-weight:400;font-size:16px;text-transform:uppercase;margin:2px;
+  box-shadow:0 -2px 0 0 var(--o),0 2px 0 0 var(--o),-2px 0 0 0 var(--o),2px 0 0 0 var(--o),inset 2px 2px 0 0 var(--hi),inset -2px -4px 0 0 var(--lo)}
+html.eightbit .ss-q.on{--f:#f2c94c;--hi:#fff2ad;--lo:#b9861c;--o:#3a2606;--t:#3a2606}
+html.eightbit .ss-q:active{transform:translateY(2px)}
+html.eightbit .ss-quick{gap:10px}
+html.eightbit .ss-money i{font-family:var(--pf);font-style:normal;font-weight:400;font-size:16px}
+html.eightbit .ss-who>span{border:0;background:#1b2c63;box-shadow:0 -2px 0 0 #3b4f8f,0 2px 0 0 #3b4f8f,-2px 0 0 0 #3b4f8f,2px 0 0 0 #3b4f8f;margin:2px;padding-left:4px}
+html.eightbit .ss-info>div{border-bottom:2px solid rgba(255,255,255,.12)}
+html.eightbit .ss-info>div:last-child{border-bottom:0}
+/* very short name tiles (a long list on a small screen): the picture moves to the left edge and the name stays centered, so nothing gets cut */
+@container (max-height:49px){
+  html.eightbit .ss-grid .ss-tile .avatar{--size:24px!important;position:absolute;left:8px;top:50%;transform:translateY(-50%)}
+  html.eightbit .ss-grid .ss-tile .ss-n{padding:0 36px}
+}
+@container (max-height:49px) and (max-width:130px){
+  html.eightbit .ss-grid .ss-tile .avatar{display:none}
+  html.eightbit .ss-grid .ss-tile .ss-n{padding:0}
+}
+/* people who asked their device for less motion: the stepped animations above stay off too */
+@media (prefers-reduced-motion:reduce){
+  html.eightbit .adv-shine::before,html.eightbit .adv-shine i,html.eightbit .adv-thing svg,html.eightbit .adv-kept,html.eightbit .adv-hat svg,html.eightbit .adv-hat.go svg,html.eightbit .adv-stops i.today.wait,
+  html.eightbit .adv-today.adv-ready::after,html.eightbit .adv-today.adv-ready .adv-3d,html.eightbit .adv-opening .adv-door,html.eightbit .adv-opening .adv-in,html.eightbit .adv-opening .adv-in-art svg,
+  html.eightbit .pz-slot.got svg,html.eightbit .pz-slot.sel svg{animation:none}
+  html.eightbit .adv-hat,html.eightbit .adv-rail b{transition:none}
+}
+
+/* the Santa "hold to see" button: no round rail behind it (only the gold fill that shows while you hold) */
+html.eightbit .ss-ring .t{stroke:transparent}
+html.eightbit .ss-ring .p{stroke-width:6;stroke:var(--gold)}
+
+/* the tab that is open: no big colored block. Gold icon and label, a gold marker on the edge, a faint plate behind it. */
+html.eightbit .tab.on{color:var(--gold);background:rgba(242,201,76,.1)}
+html.eightbit .tab.on svg{background:none!important;box-shadow:none!important;color:var(--gold)!important;filter:drop-shadow(2px 2px 0 rgba(0,0,0,.55))}
+html.eightbit .tab.on::before{display:block!important;content:"";position:absolute;top:0;left:50%;width:28px;height:4px;border-radius:0;background:var(--gold);transform:translateX(-50%);box-shadow:0 2px 0 0 #3a2606}
+@media (orientation:landscape) and (min-width:560px){
+  html.eightbit .tab.on::before{top:50%;left:0;width:4px;height:32px;transform:translateY(-50%);box-shadow:2px 0 0 0 #3a2606}
+}
