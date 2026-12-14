@@ -10,6 +10,15 @@
      2026-12-14: the choir and U.S. military band songs were taken out (the owner did not like them) and more instrumentals were added. */
   const KM = 'Kevin MacLeod';
   const K = (t, k, f, g) => ({ t: t, k: k, f: f, g: g.split(' '), by: KM, lic: 'cc', inc: k });
+  /* songs from other makers: by = who made it (short, shown under the title), cr = the full credit for About the music, lic = key into LIC, src = the page the recording came from */
+  const X = (t, k, f, g, by, lic, src, cr) => ({ t: t, k: k, f: f, g: g.split(' '), by: by, lic: lic, src: src, cr: cr || by });
+  const LIC = {
+    cc: ['Creative Commons Attribution 4.0', 'https://creativecommons.org/licenses/by/4.0/'],
+    cc3: ['Creative Commons Attribution 3.0', 'https://creativecommons.org/licenses/by/3.0/'],
+    sa: ['Creative Commons Attribution-ShareAlike 4.0', 'https://creativecommons.org/licenses/by-sa/4.0/'],
+    c0: ['CC0 public domain', 'https://creativecommons.org/publicdomain/zero/1.0/'],
+    pd: ['Public domain', 'https://commons.wikimedia.org/wiki/Commons:Licensing']
+  };
   const TRACKS = [
     K('Jingle Bells', 'Jingle Bells', 'jingle-bells', 'classic upbeat instrumental'), K('Deck the Halls', 'Deck the Halls A', 'deck-the-halls-a', 'classic chill instrumental'),
     K('Silent Night', 'Silent Night', 'silent-night', 'classic chill instrumental'), K('O Holy Night', 'Oh Holy Night', 'oh-holy-night', 'classic chill instrumental'),
@@ -47,7 +56,37 @@
     K('Clear Air', 'Clear Air', 'clear-air', 'chill guitar instrumental'),
     K('Midnight Tale', 'Midnight Tale', 'midnight-tale', 'chill guitar instrumental'),
     K('Morning', 'Morning', 'morning', 'chill guitar instrumental'),
-    K('Brightly Fancy', 'Brightly Fancy', 'brightly-fancy', 'upbeat guitar instrumental')
+    K('Brightly Fancy', 'Brightly Fancy', 'brightly-fancy', 'upbeat guitar instrumental'),
+    /* NEW2_BEGIN */
+    X('Away in a Manger', 'Away in a Manger', 'away-in-a-manger', 'classic chill', 'Audionautix', 'cc', 'https://audionautix.com', 'Jason Shaw (audionautix.com)'),
+    X('Joy to the World', 'Joy to the World', 'joy-to-the-world', 'classic upbeat', 'Audionautix', 'cc', 'https://audionautix.com', 'Jason Shaw (audionautix.com)'),
+    X('Carol of the Bells', 'Carol of the Bells', 'carol-of-the-bells', 'classic upbeat', 'Audionautix', 'cc', 'https://audionautix.com', 'Jason Shaw (audionautix.com)'),
+    X('I Saw Three Ships', 'I Saw Three Ships', 'i-saw-three-ships', 'classic upbeat', 'Audionautix', 'cc', 'https://audionautix.com', 'Jason Shaw (audionautix.com)'),
+    X('Hark! The Herald Angels Sing', 'Hark! The Herald Angels Sing', 'hark-herald-edm', 'upbeat', 'Audionautix', 'cc', 'https://audionautix.com', 'Jason Shaw (audionautix.com)'),
+    X('God Rest Ye Merry Gentlemen', 'God Rest Ye Merry Gentlemen', 'god-rest-ye', 'classic chill', 'Pracchia-78', 'pd', 'https://commons.wikimedia.org/wiki/File:Anonimo_-_God_Rest_Ye_Merry_Gentlemen.ogg', 'Pracchia-78 (synthesizer arrangement on Wikimedia Commons)'),
+    X('Good King Wenceslas', 'Good King Wenceslas', 'good-king-wenceslas', 'classic chill', 'Pracchia-78', 'pd', 'https://commons.wikimedia.org/wiki/File:Anonimo_-_Good_King_Wenceslas_-_per_pianoforte.ogg', 'Pracchia-78 (synthesizer arrangement on Wikimedia Commons)'),
+    X('Ding Dong Merrily on High', 'Ding Dong Merrily on High', 'ding-dong-merrily', 'classic upbeat', 'Pracchia-78', 'pd', 'https://commons.wikimedia.org/wiki/File:Anonimo_-_Ding_Dong_Merrily_on_High.ogg', 'Pracchia-78 (synthesizer arrangement on Wikimedia Commons)'),
+    X('Coventry Carol', 'Coventry Carol', 'coventry-carol', 'classic chill', 'Pracchia-78', 'pd', 'https://commons.wikimedia.org/wiki/File:Anonimo_-_Coventry_Carol.ogg', 'Pracchia-78 (synthesizer arrangement on Wikimedia Commons; soundfont Evanessence2 by Cose Vidal, CC BY-SA 3.0)'),
+    X('The Twelve Days of Christmas', 'The Twelve Days of Christmas', 'twelve-days', 'classic upbeat', 'Pracchia-78', 'pd', 'https://commons.wikimedia.org/wiki/File:Anonimo_-_Twelve_Days_of_Christmas.ogg', 'Pracchia-78 (synthesizer arrangement on Wikimedia Commons)'),
+    X('We Three Kings', 'We Three Kings', 'we-three-kings', 'classic chill', 'Pracchia-78', 'pd', 'https://commons.wikimedia.org/wiki/File:John_Henry_Hopkins_-_We_Three_Kings_of_Orient_Are.ogg', 'Pracchia-78 (synthesizer arrangement on Wikimedia Commons)'),
+    X('I Heard the Bells on Christmas Day', 'I Heard the Bells on Christmas Day', 'i-heard-the-bells', 'classic chill', 'Pracchia-78', 'pd', 'https://commons.wikimedia.org/wiki/File:John_Baptiste_Calkin_-_I_Heard_the_Bells_on_Christmas_Day.ogg', 'Pracchia-78 (synthesizer arrangement on Wikimedia Commons)'),
+    X('O Come, O Come, Emmanuel', 'O Come, O Come, Emmanuel', 'chem-emmanuel', 'classic chill', 'Chemist Plays', 'cc3', 'https://commons.wikimedia.org/wiki/File:Veni,_veni,_Emmanuel_(O_Come,_O_Come,_Emmanuel)_-_Chemist_Plays.opus', 'Chemist Plays (synthesized version)'),
+    X('The First Noel', 'The First Noel', 'hww-first-nowell', 'classic chill', 'Hymns Without Words', 'sa', 'https://commons.wikimedia.org/wiki/File:HWW_The_first_Nowell.ogg', 'Richard MS Irwin (hymnswithoutwords.com)'),
+    X('The Holly and the Ivy', 'The Holly and the Ivy', 'hww-holly', 'classic chill', 'Hymns Without Words', 'sa', 'https://commons.wikimedia.org/wiki/File:HWW_The_holly_and_the_ivy.ogg', 'Richard MS Irwin (hymnswithoutwords.com)'),
+    X('Once in Royal David\'s City', 'Once in Royal David\'s City', 'hww-royal-david', 'classic chill', 'Hymns Without Words', 'sa', 'https://commons.wikimedia.org/wiki/File:HWW_Once_in_royal_Davids_City.ogg', 'Richard MS Irwin (hymnswithoutwords.com)'),
+    X('Angels from the Realms of Glory', 'Angels from the Realms of Glory', 'hww-angels-realms', 'classic chill', 'Hymns Without Words', 'sa', 'https://commons.wikimedia.org/wiki/File:HWW_Angels_from_the_realms_of_glory.ogg', 'Richard MS Irwin (hymnswithoutwords.com)'),
+    X('Auld Lang Syne', 'Auld Lang Syne', 'bart-auld-lang-syne', 'classic chill', 'John Bartmann', 'cc', 'https://commons.wikimedia.org/wiki/File:John_Bartmann_-_Auld_Lang_Syne.ogg', 'John Bartmann'),
+    X('Waltz of the Flowers', 'Waltz of the Flowers', 'waltz-flowers', 'classic upbeat', 'Pracchia-78', 'pd', 'https://commons.wikimedia.org/wiki/File:Pyotr_Ilyich_Tchaikovsky_Valzer_dei_fiori.ogg', 'Pracchia-78 (synthesizer arrangement on Wikimedia Commons)'),
+    X('Trepak (Russian Dance)', 'Trepak (Russian Dance)', 'milman-trepak', 'classic upbeat', 'Philip Milman', 'cc3', 'https://commons.wikimedia.org/wiki/File:Tchaikovsky_-_Nutcracker_Suite_-_Russian_Dance_-_Philip_Milman_-_Lud_and_Schlatts_Musical_Emporium.wav', 'Philip Milman, conducting (Lud and Schlatt\'s Musical Emporium)'),
+    K('Jazz Brunch', 'Jazz Brunch', 'jazz-brunch', 'upbeat jazz'),
+    K('Backbay Lounge', 'Backbay Lounge', 'backbay-lounge', 'chill jazz'),
+    K('Crinoline Dreams', 'Crinoline Dreams', 'crinoline-dreams', 'chill jazz'),
+    K('Study And Relax', 'Study And Relax', 'study-and-relax', 'chill jazz'),
+    K('Sidewalk Shade', 'Sidewalk Shade', 'sidewalk-shade', 'upbeat jazz'),
+    K('In Your Arms', 'In Your Arms', 'in-your-arms', 'chill jazz'),
+    K('Poppers and Prosecco', 'Poppers and Prosecco', 'poppers-and-prosecco', 'upbeat jazz'),
+    K('Airport Lounge', 'Airport Lounge', 'airport-lounge', 'chill jazz')
+    /* NEW2_END */
     /* NEW_TRACKS */
   ];
   /* a kind of music only gets a chip while it has songs */
@@ -123,7 +162,7 @@
 .mu-row{display:flex;align-items:center;gap:0;border-radius:12px;min-height:56px}
 .mu-row:hover{background:rgba(255,255,255,.06)}
 .mu-main{flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:6px 4px 6px 6px;text-align:left;border-radius:12px}
-.mu-n{width:22px;text-align:center;color:var(--dim);font-size:13px;font-variant-numeric:tabular-nums;flex:none;display:grid;place-items:center}
+.mu-n{width:22px;white-space:nowrap;text-align:center;color:var(--dim);font-size:13px;font-variant-numeric:tabular-nums;flex:none;display:grid;place-items:center}
 .mu-tt{display:flex;flex-direction:column;min-width:0;flex:1;gap:1px}
 .mu-tt b{font-weight:600;font-size:15px;line-height:1.2;color:#fff;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .mu-tt i{font-style:normal;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -163,7 +202,7 @@ html.eightbit .mu-bar .mu-vn i,html.eightbit .mu-tools button,html.eightbit .mu-
 html.eightbit .mu-strip{padding:6px 16px}
 html.eightbit .mu-chips button{height:40px;border-radius:0!important}
 html.eightbit .mu-chips button.my{background:var(--surface2)}
-@media (max-width:420px){.mu-main{gap:8px;padding-right:0}.mu-n{width:16px}.mu-art.big{width:92px;height:92px}.mu-art.big b{font-size:42px}.mu-title{font-size:19px}.mu-pb{min-width:0;padding:0 12px}}
+@media (max-width:420px){.mu-main{gap:8px;padding-right:0}.mu-n{width:20px}.mu-art.big{width:92px;height:92px}.mu-art.big b{font-size:42px}.mu-title{font-size:19px}.mu-pb{min-width:0;padding:0 12px}}
 @media (max-width:360px){.mu-tools button svg{display:none}.mu-tools button{padding:0 8px}.mu-pb .bl{display:none}.mu-pb{width:40px;padding:0}}
 html.eightbit .mu-pb .bl{font-size:8px}
 @media (max-width:420px){html.eightbit .mu-pb .bl{display:none}html.eightbit .mu-pb{width:44px;padding:0;min-width:0}}
@@ -336,9 +375,9 @@ html.eightbit .mu-pb .bl{font-size:8px}
     setTrack(prefs.shuffle ? ord[Math.floor(Math.random() * ord.length)] : ord[0]); play();
   }
   function creditsHtml() {
-    const row = t => '<li><b>' + A.esc(t.t) + '</b> — ' + A.esc(t.by) + '. Creative Commons Attribution 4.0. <a href="https://incompetech.com/music/royalty-free/music.html" target="_blank" rel="noopener">incompetech.com</a></li>';
+    const row = t => { const l = LIC[t.lic] || LIC.cc; return '<li><b>' + A.esc(t.t) + '</b> — ' + A.esc(t.cr || t.by) + '. <a href="' + l[1] + '" target="_blank" rel="noopener">' + l[0] + '</a>. <a href="' + (t.src || 'https://incompetech.com/music/royalty-free/music.html') + '" target="_blank" rel="noopener">' + (t.src ? 'source' : 'incompetech.com') + '</a></li>'; };
     return '<details class="mu-cr"><summary>About the music</summary>' +
-      '<p>Music by Kevin MacLeod (<a href="https://incompetech.com" target="_blank" rel="noopener">incompetech.com</a>), licensed under Creative Commons Attribution 4.0 (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">creativecommons.org/licenses/by/4.0</a>). The recordings here were trimmed, faded and made the same loudness.</p>' +
+      '<p>Music by Kevin MacLeod (<a href="https://incompetech.com" target="_blank" rel="noopener">incompetech.com</a>), licensed under Creative Commons Attribution 4.0 (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">creativecommons.org/licenses/by/4.0</a>). Songs by other makers are named below with their license and where they came from (music by <a href="https://audionautix.com" target="_blank" rel="noopener">audionautix.com</a>, Hymns Without Words, John Bartmann, Philip Milman, Mystery Mammal and others who shared their recordings). The recordings here were trimmed, faded and made the same loudness.</p>' +
       '<ul>' + TRACKS.map(row).join('') + '</ul></details>';
   }
   const noun = n => n + (n === 1 ? ' song' : ' songs');

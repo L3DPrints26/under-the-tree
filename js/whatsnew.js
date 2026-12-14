@@ -56,7 +56,7 @@
     { k: 'pixel', n: 2, lay: 'three', shots: ['board', 'hub', 'tower'], eye: 'Games', t: 'Games in pixel art',
       p: 'All four games are redrawn in pixel art, and each game card has a pixel picture.', chip: 'Scoreboards with glowing LED digits' },
     { k: 'music', n: 3, lay: 'one', shots: ['music'], eye: 'Music', t: 'A new music sheet',
-      p: 'The current song on top, a seek bar, shuffle and repeat, and a picture for every song. Pick a kind of music, or make your own lists.', chip: '45 songs, all at the same volume' },
+      p: 'The current song on top, a seek bar, shuffle and repeat, and a picture for every song. Pick a kind of music, or make your own lists.', chip: '73 songs, all at the same volume' },
     { k: 'eight', n: 1, lay: 'pair', shots: ['home', 'home8'], eye: '8-bit look', t: 'An optional 8-bit look',
       p: 'Turn it on in Settings for pixel letters, buttons and ornaments, like an old video game.' },
     { k: 'adv', n: 2, lay: 'two', shots: ['advent8', 'santa8'], eye: '8-bit look', t: 'Advent and Secret Santa, too', long: 1,
