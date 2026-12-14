@@ -47,6 +47,9 @@
 .mu-art b{position:relative;font:600 22px/1 var(--display);color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.4)}
 .mu-art.big{width:132px;height:132px;border-radius:14px;box-shadow:0 14px 30px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.18)}
 .mu-art.big b{font-size:60px}
+.mu-art.has::before{display:none}
+.mu-art .sa,.p-art .sa{position:absolute;inset:0;width:100%;height:100%;display:block}
+.p-art.has{position:relative;overflow:hidden;background:#0b1530;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
 .mu-now{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 18px;align-items:center;padding:16px;border-radius:18px;background:linear-gradient(180deg,hsl(var(--h,352) 46% 27%),var(--surface2) 95%)}
 .mu-now .mu-art.big{grid-row:1 / span 2}
 .mu-eyebrow{font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,255,255,.62);margin-bottom:4px}
@@ -87,6 +90,7 @@
     const playing = !audio.paused && started;
     $('#player').classList.toggle('playing', playing && !loading);
     $('#player').classList.toggle('loading', loading);
+    paintPlayerArt();
     $('#pTitle').textContent = started ? TRACKS[ti][0] : 'Christmas music';
     $('#pSub').textContent = loading ? 'Loading the song…' : started ? (prefs.repeat ? 'On repeat' : prefs.shuffle ? 'Shuffling. Tap to pick a song' : 'Tap to pick a song') : 'Tap to pick a song';
     $('#pPlay').innerHTML = A.icon(playing ? 'pause' : 'play', 20);
@@ -116,8 +120,23 @@
   /* ----- the Music sheet: now playing on top, then the songs, like a music app ----- */
   const artist = i => TRACKS[i][1].indexOf('USAF ') === 0 ? 'U.S. Air Force Band' : 'Kevin MacLeod';
   const HUES = [352, 150, 38, 212, 284, 14];
-  const hueOf = i => { const s = TRACKS[i][1]; let h = 0; for (let k = 0; k < s.length; k++) h = (h * 31 + s.charCodeAt(k)) >>> 0; return HUES[h % HUES.length]; };
-  const art = (i, big) => '<span class="mu-art' + (big ? ' big' : '') + '" style="--h:' + hueOf(i) + '"' + (big ? ' id="muArt"' : '') + '><b>' + A.esc(TRACKS[i][0].charAt(0)) + '</b></span>';
+  /* each song has its own picture (js/songart.js, loaded after the page); the glow around it takes the picture's main color.
+     Until that file is here, or if a song has no picture, the colored tile with its first letter shows instead. */
+  const pic = i => { const sa = A.songart; return sa && sa.has(TRACKS[i][0]) ? sa.get(TRACKS[i][0]) : ''; };
+  const hueOf = i => {
+    const sa = A.songart, p = sa && sa.hue(TRACKS[i][0]); if (p != null) return p;
+    const s = TRACKS[i][1]; let h = 0; for (let k = 0; k < s.length; k++) h = (h * 31 + s.charCodeAt(k)) >>> 0; return HUES[h % HUES.length];
+  };
+  const fillArt = (node, i) => { const p = pic(i); node.classList.toggle('has', !!p); node.innerHTML = p || '<b>' + A.esc(TRACKS[i][0].charAt(0)) + '</b>'; };
+  const art = (i, big) => { const p = pic(i); return '<span class="mu-art' + (big ? ' big' : '') + (p ? ' has' : '') + '" style="--h:' + hueOf(i) + '"' + (big ? ' id="muArt"' : '') + '>' + (p || '<b>' + A.esc(TRACKS[i][0].charAt(0)) + '</b>') + '</span>'; };
+  /* the little art in the mini player shows the song once one is playing (and is redone only when the song changes) */
+  let pArtKey = '';
+  function paintPlayerArt() {
+    const k = started && A.songart && A.songart.has(TRACKS[ti][0]) ? String(ti) : 'icon';
+    if (k === pArtKey) return;
+    pArtKey = k; const a = $('#pArt'); if (!a) return;
+    if (k === 'icon') { a.classList.remove('has'); a.innerHTML = A.icon('music', 18); } else { a.classList.add('has'); a.innerHTML = pic(ti); }
+  }
   const mmss = s => { s = isFinite(s) && s > 0 ? Math.floor(s) : 0; return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); };
   const SHUFFLE_ICON = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h3.5c3 0 4.5 2 6 5s3 5 6 5H21M3 17h3.5c1.4 0 2.6-.6 3.6-1.6M13.5 8.6C14.5 7.6 15.7 7 17 7h4"/><path d="M18.5 4.5 21 7l-2.5 2.5M18.5 14.5 21 17l-2.5 2.5"/></svg>';
   const EQ = '<span class="eq"><i></i><i></i><i></i></span>';
@@ -129,7 +148,7 @@
     const el = sheet.el, playing = !audio.paused && started;
     if (el.dataset.ti !== String(ti)) {
       el.dataset.ti = ti;
-      $('.mu-now', el).style.setProperty('--h', hueOf(ti)); $('#muArt', el).style.setProperty('--h', hueOf(ti)); $('#muArt b', el).textContent = TRACKS[ti][0].charAt(0);
+      $('.mu-now', el).style.setProperty('--h', hueOf(ti)); $('#muArt', el).style.setProperty('--h', hueOf(ti)); fillArt($('#muArt', el), ti);
       $('#muTitle', el).textContent = TRACKS[ti][0]; $('#muArtist', el).textContent = artist(ti);
       $('#muSeek', el).value = 0; $('#muCur', el).textContent = '0:00'; $('#muDur', el).textContent = '0:00';
     }
@@ -200,6 +219,12 @@
       document.addEventListener('pointerdown', first, true);
       A.on('me', () => { if (prefs.on && !started) play(); });
     },
-    pause() { audio.pause(); }
+    pause() { audio.pause(); },
+    /* js/songart.js calls this when the pictures have arrived: swap the letter tiles for them */
+    art() {
+      pArtKey = '';
+      if (sheet) { const el = sheet.el; $$('.mu-row', el).forEach(r => { const a = r.querySelector('.mu-art'); if (a) a.outerHTML = art(+r.dataset.i); }); el.dataset.ti = ''; $('.mu-now', el).style.setProperty('--h', hueOf(ti)); }
+      paint();
+    }
   };
 })();

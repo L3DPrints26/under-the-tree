@@ -5,7 +5,9 @@
    Nothing here is sent anywhere. The device only remembers which pop-ups it already showed and the hour a grown-up chose.
    On Christmas Eve it is hard to miss: a big banner on the home page, a pop-up the first time the app is opened that day,
    and a gentle one a few hours before he reaches your city. What it says about "your city" is worked out from your clock.
-   A grown-up can move the hour he reaches this device's city (8 pm to 3 am, default 11 pm); the whole night shifts with it. */
+   A grown-up can move the hour he reaches this device's city (8 pm to 3 am, default 11 pm); the whole night shifts with it.
+   Free and paid: on Christmas Eve everybody gets a very plain view (words and a thin bar). The Santa tracker pass (js/pass.js) adds the 3D globe,
+   the practice flight and tracking on any day. */
 (function () {
   'use strict';
   const A = window.App, $ = A.$, esc = A.esc;
@@ -91,6 +93,18 @@
     .tk-ld span{font-size:13.5px;color:var(--muted)}
     .tk-ld-bar{width:min(240px,64vw);height:5px;border-radius:5px;background:rgba(255,255,255,.16);overflow:hidden}
     .tk-ld-bar i{display:block;height:100%;width:6%;border-radius:5px;background:linear-gradient(90deg,#c99a2e,#ffe9a6);transition:width .35s}
+    /* the free Christmas Eve view: words and one thin flat bar, nothing else */
+    .tk-bare{padding:10px 0 2px;text-align:center}
+    .tk-bare-big{font-family:var(--display);font-weight:600;font-size:clamp(30px,10vw,42px);line-height:1.12;color:#fff}
+    .tk-bare-city{margin-top:10px;font-family:var(--display);font-weight:600;font-size:clamp(19px,5.6vw,24px);line-height:1.2;color:var(--gold)}
+    .tk-bare-next{margin:6px 0 0;font-size:15px;line-height:1.4;color:var(--muted)}
+    .tk-bare-bar{height:4px;margin:20px 0 22px;background:rgba(255,255,255,.18);overflow:hidden}
+    .tk-bare-bar i{display:block;height:100%;width:0;background:var(--gold)}
+    .tk-bare .sf-foot{margin:12px auto 0;max-width:36ch}
+    html.eightbit .tk-bare-big{font-family:var(--pf);font-weight:400;font-size:24px;line-height:1.3}
+    html.eightbit .tk-bare-city{font-family:var(--pf);font-weight:400;font-size:16px;line-height:1.4;text-transform:uppercase}
+    html.eightbit .tk-bare-bar{height:8px;background:rgba(255,255,255,.14);box-shadow:0 0 0 2px #000}
+    @media (min-width:420px){html.eightbit .tk-bare-big{font-size:32px}}
     .tk-note{margin:0 0 12px;padding:9px 12px;border-radius:12px;background:rgba(233,196,106,.12);border:1px solid rgba(233,196,106,.35);font-size:13px;line-height:1.35;text-align:center;color:#ffe9b0}
   `);
 
@@ -139,7 +153,8 @@
     return n >= new Date(y, 11, 24) && n < new Date(y, 11, 25, 12);
   }
 
-  /* Christmas Eve is free for everyone. Any other day needs the pass (see pass.js), or a group that is included. */
+  /* Christmas Eve is free for everyone, but only as the plain view (bare() below). Everything else (the 3D globe, the practice flight,
+     any other day) needs the pass (see pass.js), or a group that is included. open() says whether there is anything to see without buying. */
   const FREE_EVE = true;
   const open = () => (FREE_EVE && live()) || !!(A.pass && A.pass.has());
 
@@ -149,11 +164,29 @@
      failed load, the phone asks for less motion) the flat sky below is used instead and says so in one line. */
   const VQ = (document.currentScript && (document.currentScript.src.match(/\?v=\d+/) || [''])[0]) || '';
   const GBASE = 'assets/globe/', LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-  const addScript = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('load failed: ' + src)); document.head.appendChild(s); });
+  /* Everything that can go wrong with the globe has a short code (shown on the simple view, so the owner can read it to us):
+     script (a file would not load), texture (an Earth picture), model (the sleigh), webgl (this device cannot draw 3D), shader (a drawing
+     program was refused), render (the first frame failed), context (the phone took the 3D drawing away), timeout (too slow), version
+     (the two files do not match), setup (anything else). Slow is treated differently from broken: a file that fails is asked for once
+     more, a file that is only slow is waited for up to a limit. */
+  const bad = (code, msg) => { const e = new Error(msg || code); e.code = code; return e; };
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const addQ = (u, k) => u + (u.indexOf('?') < 0 ? '?' : '&') + 'r=' + k;           /* a different address, so the retry is not answered from a bad cached copy */
+  function addScript(src, ms) {
+    const once = url => new Promise((ok, no) => {
+      const sc = document.createElement('script'); let t = 0, done = false;
+      const end = (f, v) => { if (done) return; done = true; clearTimeout(t); f(v); };
+      t = setTimeout(() => end(no, bad('timeout', 'script timed out: ' + src)), ms || 20000);
+      sc.onload = () => end(ok); sc.onerror = () => { sc.remove(); end(no, bad('script', 'script failed: ' + src)); };
+      sc.src = url; document.head.appendChild(sc);
+    });
+    return once(src).catch(e => e.code === 'timeout' ? Promise.reject(e) : wait(700).then(() => once(addQ(src, 1))));
+  }
   let gload = null, glOK = null;
   function loadGlobe() {
     if (!gload) {
-      gload = (window.THREE ? Promise.resolve() : addScript(GBASE + 'three.min.js' + VQ)).then(() => A.globe ? 0 : addScript('js/globe.js' + VQ)).then(() => { if (!A.globe) throw new Error('globe missing'); return A.globe; });
+      gload = (window.THREE ? Promise.resolve() : addScript(GBASE + 'three.min.js' + VQ, 25000).then(() => { if (!window.THREE) throw bad('script', 'three missing'); }))
+        .then(() => A.globe ? 0 : addScript('js/globe.js' + VQ, 20000)).then(() => { if (!A.globe) throw bad('script', 'globe missing'); return A.globe; });
       gload.catch(() => { gload = null; });
     }
     return gload;
@@ -231,38 +264,51 @@
     return '<div class="tk-sky">' + stars + '<div class="tk-earth"></div><div class="tk-track"></div><div class="tk-sled" id="tkSled">' + art + '</div><div class="tk-ends"><span>' + esc(STOPS[0][0]) + '</span><span>' + esc(STOPS[STOPS.length - 1][0]) + '</span></div></div>';
   }
 
+  /* Who sees what.  With the pass (bought in the app, or a group that is included): the 3D globe, the practice flight and tracking on
+     any day.  Without it: on Christmas Eve only a very plain view (words and one thin bar, bare()), and every other day just the offer (locked()). */
+  const owned = () => !!(A.pass && A.pass.has());
+  const kindNow = () => owned() ? 'full' : live() ? 'bare' : 'locked';
+  /* the sentence under the simple view when the globe cannot be shown, with the reason code the owner can read to us */
+  const failNote = (code, what) => 'The 3D globe ' + (what || 'could not load') + ' (code: ' + code + '), so this is the simple view.';
+  const LIMIT = 50000;          /* the most time the globe gets to get ready (scripts and pictures) before the simple view takes over */
+
   function sheet() {
-    let timer = 0, sim = 0, dead = false, mode = '', glc = null;
+    let timer = 0, sim = 0, dead = false, mode = '', glc = null, tLim = 0, tSlow = 0, gave = false;
     A.ui.sheet({
       title: 'Santa tracker',
       html: '<div id="tkBody"></div>',
       onMount(el, close) {
         const body = $('#tkBody', el);
-        const show = () => { if (dead) return; clearInterval(timer); sim = 0; drop(); open() ? full() : locked(); };
-        const drop = () => { if (glc) { try { glc.destroy(); } catch (e) { console.error(e); } glc = null; } };
+        const show = () => { if (dead) return; clearInterval(timer); sim = 0; drop(); const k = kindNow(); k === 'full' ? full() : k === 'bare' ? bare() : locked(); };
+        const drop = () => { clearTimeout(tLim); clearTimeout(tSlow); if (glc) { try { glc.destroy(); } catch (e) { console.error(e); } glc = null; } };
 
-        /* the tracker itself: Christmas Eve, or any day with the pass. A live 3D globe if this device can; if not, the flat sky. */
+        /* the tracker itself, with the pass: a live 3D globe if this device can; if not, the flat sky. */
         function full() {
-          mode = 'full';
-          const why = A.reduced ? 'Your device asks for less motion, so this is the simple view.' : !canGL() ? 'The 3D globe does not work on this device, so this is the simple view.' : (LOCAL && A.qs.has('debug') && A.qs.get('gl') === 'off') ? 'The 3D globe is switched off, so this is the simple view.' : '';
+          mode = 'full'; gave = false;
+          const why = A.reduced ? 'Your device asks for less motion, so this is the simple view.' : !canGL() ? failNote('webgl', 'does not work on this device') : (LOCAL && A.qs.has('debug') && A.qs.get('gl') === 'off') ? 'The 3D globe is switched off, so this is the simple view.' : '';
           if (why) return plain(why);
           el.classList.add('tkg');
           body.innerHTML = '<div class="tk-ld" id="tkLd"><button class="tk-ld-x" data-close type="button" aria-label="Close">' + A.icon('x', 22) + '</button>' +
             '<div class="tk-ld-orb"></div><b>Getting the globe ready</b><div class="tk-ld-bar"><i id="tkLdBar"></i></div><span>Earth images: NASA</span></div>';
           const bar = $('#tkLdBar', el), ld = $('#tkLd', el);
+          /* the globe could not be shown (or stopped): the simple view, with the reason */
+          const giveUp = (code, what) => { if (gave || dead) return; gave = true; drop(); plain(failNote(code, what)); };
           const ctx = {
-            stops: STOPS, arrival, state, span, launch: LAUNCH, home: HOME, eve: live(), model: 'santa.glb', base: GBASE, v: VQ,
+            stops: STOPS, arrival, state, span, launch: LAUNCH, home: HOME, eve: live(), model: 'santa.glb', base: GBASE, v: VQ, script: addScript,
             close, grownup: () => { close(); setTimeout(() => timeSheet({ back: true }), 380); }, progress: f => { if (bar) bar.style.width = Math.round(10 + f * 90) + '%'; },
-            fail: note => { if (!dead) { drop(); plain(note || 'The 3D globe stopped, so this is the simple view.'); } }
+            fail: code => giveUp(code || 'stopped', 'stopped')
           };
           if (bar) setTimeout(() => { bar.style.width = '12%'; }, 30);
+          tLim = setTimeout(() => giveUp('timeout'), LIMIT);
+          tSlow = setTimeout(() => { const sp = $('#tkLd span', el); if (sp) sp.textContent = 'Still working. A slow connection can take a little longer.'; }, 9000);
           loadGlobe().then(() => { if (bar) bar.style.width = '30%'; return A.globe.mount(body, ctx); }).then(c => {
-            if (dead || mode !== 'full') { c.destroy(); return; }
+            clearTimeout(tLim); clearTimeout(tSlow);
+            if (dead || gave || mode !== 'full') { c.destroy(); return; }
             glc = c; setTimeout(() => { if (ld) { ld.classList.add('out'); setTimeout(() => ld.remove(), 700); } }, 500);
-          }, err => { console.warn('globe:', err && err.message); if (!dead) plain('The 3D globe could not load, so this is the simple view.'); });
+          }, err => { console.warn('globe:', err && err.code, err && err.message); giveUp((err && err.code) || 'setup'); });
         }
 
-        /* the flat sky: the practice flight is a 45 second run along a line */
+        /* the flat sky: the practice flight is a 45 second run along a line (for pass owners whose device cannot show the globe) */
         function plain(note) {
           mode = 'full'; const eve = live(); el.classList.remove('tkg');
           body.innerHTML = (note ? '<p class="tk-note">' + esc(note) + '</p>' : '') + '<div class="tk-hero" id="tkHero">' + A.icon('home', 28) + '<b id="tkHome"></b><small id="tkHomeSub"></small></div>' + skyHTML() +
@@ -285,28 +331,49 @@
             $('#tkSub', el).textContent = s.sub;
             $('#tkHome', el).textContent = s.homeText;
             $('#tkHomeSub', el).textContent = s.homeSub;
-                      };
+          };
           const setBtn = () => { const p = $('#tkPlay', el); if (p) { p.querySelector('span').textContent = sim ? 'Stop the practice flight' : 'Watch a practice flight'; p.classList.toggle('on', !!sim); } clearInterval(timer); timer = setInterval(draw, sim ? 700 : 15000); };
           const p = $('#tkPlay', el);
           if (p) p.onclick = () => { sim = sim ? 0 : Date.now(); setBtn(); draw(); };
           draw(); setBtn();
         }
 
-        /* no pass yet: show what it is, and how to get it */
-        function locked() {
-          mode = 'locked'; el.classList.remove('tkg'); const can = A.pass && A.pass.canBuy();
-          body.innerHTML = skyHTML() +
-            '<div class="tk-card"><h3>Follow Santa any day</h3>' +
-            '<p>On Christmas Eve the tracker is free for everyone. With the pass you can follow Santa all season, and watch a practice flight whenever you want.</p>' +
+        /* Christmas Eve without the pass: the barest view there is. No picture, no sleigh, no globe; where he is, what is next, how far along, and the way to the pass. */
+        function bare() {
+          mode = 'bare'; el.classList.remove('tkg');
+          body.innerHTML = '<div class="tk-bare"><div class="tk-bare-big" id="tkBBig"></div><div class="tk-bare-city" id="tkBCity"></div><p class="tk-bare-next" id="tkBNext"></p>' +
+            '<div class="tk-bare-bar" id="tkBBar" role="progressbar" aria-label="How far along Santa is tonight" aria-valuemin="0" aria-valuemax="100"><i id="tkBFill"></i></div>' +
+            '<button class="btn primary block" id="tkGet" type="button">Get the 3D globe</button>' +
+            '<p class="sf-foot" data-keep>The Santa tracker pass adds the 3D globe, a practice flight and tracking on any day.</p></div>';
+          const draw = () => {
+            const big = $('#tkBBig', el); if (!big) return;
+            const s = state(), pct = Math.round(s.at * 100);
+            big.textContent = s.phase === 'flying' ? 'Stop ' + s.done + ' of ' + s.total : s.phase === 'before' ? 'Not yet' : 'All ' + s.total + ' stops done';
+            $('#tkBCity', el).textContent = s.title; $('#tkBNext', el).textContent = s.sub;
+            $('#tkBFill', el).style.width = pct + '%'; $('#tkBBar', el).setAttribute('aria-valuenow', pct);
+          };
+          $('#tkGet', el).onclick = () => offer(true);
+          draw(); clearInterval(timer); timer = setInterval(draw, 15000);
+        }
+
+        /* the pass, and how to get it: in the iPhone app the real buy button (through App.pass), on the website a note that it is in the app.
+           withBack: reached from the simple Christmas Eve view, so there is a way back to it */
+        function offerHTML(withBack) {
+          const can = A.pass && A.pass.canBuy();
+          return '<div class="tk-card"><h3>' + (withBack ? 'Get the 3D globe' : 'Follow Santa any day') + '</h3>' +
+            '<p>' + (withBack ? 'The Santa tracker pass adds the 3D globe, a practice flight you can watch whenever you want, and tracking on any day.' :
+              'The Santa tracker pass gives you the 3D globe, a practice flight you can watch whenever you want, and tracking on any day. On Christmas Eve everyone can follow Santa for free in a simple view.') + '</p>' +
             (can ? '<button class="btn primary block" id="tkBuy" type="button">Unlock Santa tracker</button><button class="btn ghost block" id="tkRestore" type="button">I already bought it</button>' +
                    '<p class="sf-foot" data-keep>One time. Paid through your Apple Account. Nothing renews.</p>'
                  : '<p class="tk-web">You can unlock it in the iPhone or iPad app.</p><a class="btn primary block" href="https://apps.apple.com/us/app/under-the-tree-christmas-list/id6836867384" target="_blank" rel="noopener">Open the App Store</a>') +
-            '</div>';
-          $('#tkSled', el).style.left = '6%';
-          if (!can) return;
-          const buy = $('#tkBuy', el), rest = $('#tkRestore', el);
+            (withBack ? '<button class="btn ghost block" id="tkBack" type="button">Not now</button>' : '') + '</div>';
+        }
+        function wireOffer() {
+          const buy = $('#tkBuy', el), rest = $('#tkRestore', el), back = $('#tkBack', el);
+          if (back) back.onclick = () => bare();
+          if (!buy) return;
           A.pass.price().then(p => { if (!dead && p && buy.isConnected) buy.textContent = 'Unlock for ' + p; });
-          const busy = on => { buy.disabled = rest.disabled = on; body.classList.toggle('tk-busy', on); };
+          const busy = on => { buy.disabled = rest.disabled = on; if (back) back.disabled = on; body.classList.toggle('tk-busy', on); };
           buy.onclick = () => {
             busy(true);
             A.pass.buy().then(r => {
@@ -323,12 +390,25 @@
             }, () => { if (dead) return; busy(false); A.ui.toast('Could not check right now. Try again in a moment.'); });
           };
         }
+        /* from the simple view: the offer by itself, no sky picture */
+        function offer() {
+          mode = 'bare'; el.classList.remove('tkg'); clearInterval(timer);
+          body.innerHTML = offerHTML(true);
+          wireOffer();
+        }
+        /* any other day, no pass: the sky and the offer */
+        function locked() {
+          mode = 'locked'; el.classList.remove('tkg');
+          body.innerHTML = skyHTML() + offerHTML(false);
+          $('#tkSled', el).style.left = '6%';
+          wireOffer();
+        }
 
         show();
         /* the answer from Apple and the groups can arrive a moment after the sheet opens (for example, a group that is included) */
-        if (A.pass) A.pass.ready().then(() => { if (!dead && !sim && !body.classList.contains('tk-busy') && (mode === 'full') !== open()) show(); });
+        if (A.pass) A.pass.ready().then(() => { if (!dead && !sim && !body.classList.contains('tk-busy') && mode !== kindNow()) show(); });
       },
-      onClose() { dead = true; clearInterval(timer); if (glc) { try { glc.destroy(); } catch (e) { console.error(e); } glc = null; } }
+      onClose() { dead = true; clearInterval(timer); clearTimeout(tLim); clearTimeout(tSlow); if (glc) { try { glc.destroy(); } catch (e) { console.error(e); } glc = null; } }
     });
   }
 

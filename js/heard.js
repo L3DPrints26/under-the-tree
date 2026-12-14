@@ -82,8 +82,8 @@
     if (document.querySelector('#santaShield.on')) return 'Santa hold';
     if (document.hidden) return 'app not in front';
     const f = document.activeElement; if (f && /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName)) return 'typing';
-    /* never on the same day as the review nudge or the support pop-up */
-    if (sameDay((raw.get('rate', null) || {}).at) || sameDay((raw.get('support', null) || {}).shownAt)) return 'another pop-up today';
+    /* never on the same day as the review nudge, the support pop-up or the "What's new" list */
+    if (sameDay((raw.get('rate', null) || {}).at) || sameDay((raw.get('support', null) || {}).shownAt) || sameDay(raw.get('wnShown', 0))) return 'another pop-up today';
     return '';
   }
 

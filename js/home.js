@@ -8,8 +8,9 @@
     #page.page-home{position:relative;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
     .home-tools{display:flex;gap:8px;margin:0 0 6px}
     .ht{position:relative;flex:1;display:flex;align-items:center;justify-content:center;gap:7px;min-width:0;min-height:38px;padding:0 8px;border-radius:13px;background:rgba(12,24,50,.74);border:1px solid var(--line2);color:#e8eefb;font-weight:600;font-size:13.5px;white-space:nowrap;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+    .home-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:0 8px}
     .ht span{min-width:0;overflow:hidden;text-overflow:ellipsis}
-    @media (max-width:380px){.ht{gap:5px;padding:0 6px;font-size:12.5px}.ht svg{width:16px;height:16px;flex:none}}
+    @media (max-width:430px){.ht{gap:5px;padding:0 6px;font-size:12.5px}.ht svg{width:16px;height:16px;flex:none}}
     @media (max-width:340px){.home-tools{gap:6px}.ht{padding:0 4px;font-size:12px}.ht svg{display:none}}
     .ht:active{transform:scale(.97)}
     .ht[aria-pressed=true]{background:linear-gradient(#274a86,#16305f);border-color:var(--gold);color:#fff;box-shadow:0 0 0 1px rgba(245,208,122,.35),0 0 18px rgba(160,200,255,.35)}
@@ -75,12 +76,13 @@
         <div class="count${xmasDay ? ' merry' : ''}">${xmasDay
           ? '<span class="count-num">Merry Christmas</span><span class="count-unit">Go open something.</span>'
           : '<span class="count-num">0</span><span class="count-unit">days until Christmas</span><span class="count-sub"><span><b>00</b> hr</span><span><b>00</b> min</span><span><b>00</b> sec</span></span>'}${A.tracker ? A.tracker.chipHTML() : ''}${A.reveal ? A.reveal.chipHTML() : ''}</div>
-        ${A.prizes ? A.prizes.strip() : ''}<div class="tree-area">${rows.map((r, ri) => `<div class="g-row">${garland(ri, w, gh)}<div class="orns" style="margin-top:${(-gh * .5).toFixed(0)}px">${r.map((n, i) => orn(n, lens[ri * per + i] * h, ri * per + i, size)).join('')}</div></div>`).join('')}</div>${A.share ? A.share.button() : ''}`;
+        ${A.prizes ? A.prizes.strip() : ''}<div class="tree-area">${rows.map((r, ri) => `<div class="g-row">${garland(ri, w, gh)}<div class="orns" style="margin-top:${(-gh * .5).toFixed(0)}px">${r.map((n, i) => orn(n, lens[ri * per + i] * h, ri * per + i, size)).join('')}</div></div>`).join('')}</div><div class="home-chips">${A.whatsnew ? A.whatsnew.chip() : ''}${A.share ? A.share.button() : ''}</div>`;
       tick(true); clearInterval(timer); timer = setInterval(tick, 1000);
       $$('.orn', root).forEach(b => b.onclick = () => A.go('#/list/' + encodeURIComponent(b.dataset.name)));
       if (A.reveal) A.reveal.wire(root);
       if (A.tracker) A.tracker.wire(root);
       const sup = $('#hmSup', root); if (sup) sup.onclick = () => A.share.support();
+      const nw = $('#hmNew', root); if (nw) nw.onclick = () => A.whatsnew.show();
       $('#fxBg', root).onclick = bgSheet;
       $('#fxSet', root).onclick = () => A.ui.settings();
       $('#fxSnow', root).onclick = e => { const on = A.scene && A.scene.blizzard ? A.scene.blizzard() : false; e.currentTarget.setAttribute('aria-pressed', on ? 'true' : 'false'); };

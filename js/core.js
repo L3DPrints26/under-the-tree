@@ -553,11 +553,12 @@ window.App = (function () {
         (App.cloud && App.space() ? '<button class="set-row" id="stNames">' + App.icon('tag', 20) + '<span>What I call people</span></button>' : '') +
         (App.safety ? '<button class="set-row" id="stSafe">' + App.icon('hand', 20) + '<span>Safety and rules</span></button>' : '') +
         (App.tracker && App.tracker.timeSheet ? '<button class="set-row" id="stSanta">' + App.icon('clock', 20) + '<span>When Santa reaches your city</span></button>' : '') +
+        (App.whatsnew ? '<button class="set-row" id="stNew">' + App.icon('sparkle', 20) + '<span>What\'s new</span></button>' : '') +
         '<button class="set-row" id="stAbout">' + App.icon('tree', 20) + '<span>About and what is new</span>' + (App.start && App.start.unseen() ? '<em>New</em>' : '') + '</button>' +
         (App.tips && App.tips.available() ? '<button class="set-row" id="stTip">' + App.icon('heart', 20) + '<span>Tip the dev</span></button>' : '') + '</div>',
       onMount(el, close) {
         const mo = (id, fn) => { const x = $('#' + id, el); if (x) x.onclick = () => { close(); fn(); }; };
-        mo('stPriv', () => App.privacy.sheet()); mo('stSafe', () => App.safety.sheet()); mo('stSanta', () => App.tracker.timeSheet()); mo('stAbout', () => App.go('#/start')); mo('stTip', () => App.tips.sheet());
+        mo('stPriv', () => App.privacy.sheet()); mo('stSafe', () => App.safety.sheet()); mo('stSanta', () => App.tracker.timeSheet()); mo('stNew', () => App.whatsnew.show()); mo('stAbout', () => App.go('#/start')); mo('stTip', () => App.tips.sheet());
         mo('stNames', () => { App.cloud.peopleSheet(); ui.toast('Tap someone to pick what you call them.'); });
         const pb = $('#setPin', el); if (pb) pb.onclick = () => App.lock.optionsSheet();
         const bg = $('#setBig', el); if (bg) bg.onchange = e => App.tour.setBig(e.target.checked);

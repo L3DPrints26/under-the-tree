@@ -58,8 +58,14 @@ canvas{image-rendering:pixelated;image-rendering:crisp-edges}
 .me-btn .avatar,.avatar{clip-path:var(--circle);box-shadow:none!important}
 
 /* ---- the home screen: pixel ornaments (drawn by js/pixel.js), a square gold cap, a steady bob instead of a sway ---- */
-.hang{animation:bob8 2.4s steps(2) infinite alternate!important}
-@keyframes bob8{from{transform:translateY(0)}to{transform:translateY(4px)}}
+/* The swing: a stepped pendulum. The thread, cap and ball move together, only by whole pixels (translate only: no rotate, no blur), along a small arc:
+   5 positions from -4 px to +4 px in 2 px steps, higher by 2 px at both ends. It lingers at the ends and passes the middle quickly, like a real pendulum.
+   One full swing (left, right and back) takes about 3 to 4 s; each ornament has its own length and start (--dur and --del from js/home.js), so they never move together. */
+.hang{animation:pend8 calc(var(--dur,4.8s)*.75) steps(1,end) var(--del,0s) infinite!important}
+@keyframes pend8{
+  0%{transform:translate(-4px,-2px)}19%{transform:translate(-2px,-1px)}30%{transform:translate(0,0)}39%{transform:translate(2px,-1px)}
+  50%{transform:translate(4px,-2px)}69%{transform:translate(2px,-1px)}80%{transform:translate(0,0)}89%{transform:translate(-2px,-1px)}100%{transform:translate(-4px,-2px)}}
+@media (prefers-reduced-motion:reduce){.hang{animation:none!important}}
 .thread{width:2px!important;background:#c79a3c!important}
 .cap{background:#e9c46a!important;box-shadow:var(--sh)!important;border:0!important;margin-bottom:0!important}
 .cap::before{border:2px solid #e9c46a!important;border-radius:0!important}
@@ -401,8 +407,97 @@ html.eightbit .ss-ring .p{stroke-width:6;stroke:var(--gold)}
 
 /* the tab that is open: no big colored block. Gold icon and label, a gold marker on the edge, a faint plate behind it. */
 html.eightbit .tab.on{color:var(--gold);background:rgba(242,201,76,.1)}
-html.eightbit .tab.on svg{background:none!important;box-shadow:none!important;color:var(--gold)!important;filter:drop-shadow(2px 2px 0 rgba(0,0,0,.55))}
+html.eightbit .tab.on svg{background:none;box-shadow:none!important;color:var(--gold)!important}
 html.eightbit .tab.on::before{display:block!important;content:"";position:absolute;top:0;left:50%;width:28px;height:4px;border-radius:0;background:var(--gold);transform:translateX(-50%);box-shadow:0 2px 0 0 #3a2606}
 @media (orientation:landscape) and (min-width:560px){
   html.eightbit .tab.on::before{top:50%;left:0;width:4px;height:32px;transform:translateY(-50%);box-shadow:2px 0 0 0 #3a2606}
 }
+
+/* ================= icons and logos: js/pixel.js turns every inline svg into a small bitmap of square dots =================
+   .pxw = waiting for its bitmap (hidden for a moment), .pxm = a one-color icon (a mask painted in the icon's text color, so hover and on/off colors just work),
+   .pxc = a logo or drawing in its own colors (a background picture). The svg itself stays in the page; only its smooth drawing is hidden. */
+html.eightbit svg.pxw{visibility:hidden}
+html.eightbit svg.pxm *,html.eightbit svg.pxc *{visibility:hidden!important}
+html.eightbit svg.pxc.pxc.pxc{background:var(--pxi) var(--pxo,0 0)/var(--pxs,100% 100%) no-repeat!important;image-rendering:crisp-edges;image-rendering:pixelated}
+html.eightbit svg.pxm.pxm.pxm{background:currentColor!important;-webkit-mask:var(--pxi) var(--pxo,0 0)/var(--pxs,100% 100%) no-repeat;mask:var(--pxi) var(--pxo,0 0)/var(--pxs,100% 100%) no-repeat;image-rendering:crisp-edges;image-rendering:pixelated}
+
+/* ================= everything soft becomes flat: gradients, glows, round bits, soft shadows (a graphics pass over every screen) ================= */
+html.eightbit *::before,html.eightbit *::after{border-radius:0!important}
+html.eightbit .sheet{background:var(--surface)!important}
+html.eightbit .ttl,html.eightbit .phead .ttl,html.eightbit .page>header,html.eightbit .page h1,html.eightbit .h1{text-shadow:2px 2px 0 rgba(0,0,0,.6)!important}
+html.eightbit .phead .ttl p,html.eightbit .count,html.eightbit .count-num,html.eightbit .count-unit,html.eightbit .count-sub{text-shadow:2px 2px 0 rgba(4,9,22,.85)!important}
+/* people: a flat disc in three tones (light top left, shade bottom right) with a stepped edge */
+html.eightbit .avatar{--bv:max(2px,round(down,calc(var(--size)*.08),2px));background:var(--c2)!important;
+  box-shadow:inset var(--bv) var(--bv) 0 0 var(--c1),inset calc(var(--bv)*-1) calc(var(--bv)*-1) 0 0 var(--c3)!important}
+html.eightbit .avatar b{font-family:var(--pf)!important;font-weight:400!important;font-size:max(8px,round(nearest,calc(var(--size)*.5),8px))!important;text-transform:uppercase;text-shadow:2px 2px 0 rgba(0,0,0,.4)!important}
+html.eightbit .avatar::after{right:6%!important;bottom:6%!important;box-shadow:0 0 0 2px #0b1730!important}
+html.eightbit .who-orn-b{clip-path:var(--circle);background:#e0a928!important;box-shadow:inset 4px 4px 0 0 #ffe08a,inset -4px -4px 0 0 #8a6208!important}
+html.eightbit .who-orn,html.eightbit .who-quiz,html.eightbit .mu-hero,html.eightbit .mu-sq,html.eightbit .mu-pill,html.eightbit .mu-join,html.eightbit .mu-c{border:0!important}
+html.eightbit .who-quiz{background:#c8203a!important;box-shadow:0 -2px 0 0 #2a040a,0 2px 0 0 #2a040a,-2px 0 0 0 #2a040a,2px 0 0 0 #2a040a,inset 2px 2px 0 0 #ff7d8e,inset -2px -4px 0 0 #7d0f20!important}
+html.eightbit .who-quiz.who-msg{background:#2a62c9!important;box-shadow:0 -2px 0 0 #050a1c,0 2px 0 0 #050a1c,-2px 0 0 0 #050a1c,2px 0 0 0 #050a1c,inset 2px 2px 0 0 #7fa6ee,inset -2px -4px 0 0 #16356f!important}
+html.eightbit .who-orn{background:#7d1727!important;box-shadow:0 -2px 0 0 #2a040a,0 2px 0 0 #2a040a,-2px 0 0 0 #2a040a,2px 0 0 0 #2a040a,inset 2px 2px 0 0 #b33247!important}
+html.eightbit .mu-sq{box-shadow:0 -2px 0 0 #000,0 2px 0 0 #000,-2px 0 0 0 #000,2px 0 0 0 #000,inset 2px 2px 0 0 rgba(255,255,255,.18),inset -2px -2px 0 0 rgba(0,0,0,.3)!important}
+html.eightbit .mu-hero{box-shadow:0 -2px 0 0 #3a2606,0 2px 0 0 #3a2606,-2px 0 0 0 #3a2606,2px 0 0 0 #3a2606,inset 2px 2px 0 0 #fff2ad,inset -2px -4px 0 0 #b9861c!important}
+html.eightbit .mu-pill,html.eightbit .mu-join{box-shadow:0 -2px 0 0 #000,0 2px 0 0 #000,-2px 0 0 0 #000,2px 0 0 0 #000,inset 2px 2px 0 0 rgba(255,255,255,.2),inset -2px -4px 0 0 rgba(0,0,0,.3)!important}
+html.eightbit .mu-c{clip-path:var(--circle);box-shadow:inset 3px 3px 0 0 rgba(255,255,255,.2),inset -3px -3px 0 0 rgba(0,0,0,.3)!important}
+/* the music player art and the song tiles */
+html.eightbit .p-art{clip-path:var(--circle);background:#f2c94c!important;box-shadow:inset 3px 3px 0 0 #fff2ad,inset -3px -3px 0 0 #b9861c!important}
+html.eightbit .mu-art{background:hsl(var(--h,352) 55% 34%)!important;box-shadow:var(--sh),inset 3px 3px 0 0 rgba(255,255,255,.22),inset -3px -3px 0 0 rgba(0,0,0,.28)!important}
+html.eightbit .mu-art b{text-shadow:2px 2px 0 rgba(0,0,0,.4)!important}
+html.eightbit .mu-now{background:hsl(var(--h,352) 40% 24%)!important}
+/* the support tiles, the group "tag", the jokes card, the people rail */
+html.eightbit .sp-t{background:var(--t)!important;border:0!important;transition:none;box-shadow:0 -2px 0 0 var(--b),0 2px 0 0 var(--b),-2px 0 0 0 var(--b),2px 0 0 0 var(--b)!important}
+html.eightbit .gp-tag{transform:none!important;box-shadow:none!important;filter:drop-shadow(4px 4px 0 rgba(0,0,0,.45))}
+html.eightbit .jk-card{box-shadow:0 -2px 0 0 #000,0 2px 0 0 #000,-2px 0 0 0 #000,2px 0 0 0 #000,6px 8px 0 0 rgba(0,0,0,.4)!important}
+html.eightbit .pp-rail{height:6px;background:#2a8a58!important;box-shadow:0 2px 0 0 #14573a!important}
+html.eightbit .wpic{background:var(--c2)!important}
+html.eightbit .fm-prev{background:var(--c2,#14307a)!important;box-shadow:var(--sh),inset 4px 4px 0 0 rgba(255,255,255,.22),inset -4px -4px 0 0 rgba(0,0,0,.25)!important}
+html.eightbit .sticky-acts{background:var(--surface)!important;box-shadow:0 -2px 0 0 #000}
+html.eightbit .gm-layer.gm-up{background:rgba(5,11,26,.78)!important}
+
+/* ---- the Santa tracker's buttons and labels that sit on top of the globe (the globe itself stays as it is) ---- */
+html.eightbit .tk-ld{background:#0a1530!important}
+html.eightbit .tk-ld-orb{clip-path:var(--circle);border:0!important;background:#d6283f!important;box-shadow:inset 6px 6px 0 0 #ff8793,inset -6px -6px 0 0 #650b1a!important;animation:none!important}
+html.eightbit .tk-ld-orb::before{background:#e9c46a!important}
+html.eightbit .tk-ld-bar,html.eightbit .tk-ld-bar i{height:8px;background-color:#2a3f78}
+html.eightbit .tk-ld-bar i{background:#f2c94c!important;transition:none}
+html.eightbit .gl-b{border:0!important;background:#1e3465!important;transition:none!important;
+  box-shadow:0 -2px 0 0 #e9c46a,0 2px 0 0 #e9c46a,-2px 0 0 0 #e9c46a,2px 0 0 0 #e9c46a,0 -4px 0 0 #000,0 4px 0 0 #000,-4px 0 0 0 #000,4px 0 0 0 #000,inset 3px 3px 0 0 #4d6cae,inset -3px -3px 0 0 #0a1531!important}
+html.eightbit .gl-b::before{background:#e9c46a!important;box-shadow:0 0 0 2px #000}
+html.eightbit .gl-b:active{transform:translateY(2px)!important}
+html.eightbit .gl-b.red{background:#d6283f!important;box-shadow:0 -2px 0 0 #ffd98a,0 2px 0 0 #ffd98a,-2px 0 0 0 #ffd98a,2px 0 0 0 #ffd98a,0 -4px 0 0 #000,0 4px 0 0 #000,-4px 0 0 0 #000,4px 0 0 0 #000,inset 3px 3px 0 0 #ff7f8b,inset -3px -3px 0 0 #650b1a!important}
+html.eightbit .gl.free .gl-fol{background:#f1cf70!important;box-shadow:0 -2px 0 0 #fff4cf,0 2px 0 0 #fff4cf,-2px 0 0 0 #fff4cf,2px 0 0 0 #fff4cf,0 -4px 0 0 #000,0 4px 0 0 #000,-4px 0 0 0 #000,4px 0 0 0 #000,inset 3px 3px 0 0 #fff3bd,inset -3px -3px 0 0 #b98a24!important}
+html.eightbit .gl-spd{border:0!important;background:#f2c94c!important;box-shadow:0 -2px 0 0 #3a2606,0 2px 0 0 #3a2606,-2px 0 0 0 #3a2606,2px 0 0 0 #3a2606,inset 2px 2px 0 0 #fff2ad,inset -2px -4px 0 0 #b9861c!important;font-family:var(--pf);font-weight:400;font-size:16px;text-transform:uppercase}
+html.eightbit .gl-pill{border:0!important;text-shadow:2px 2px 0 rgba(0,0,0,.5)!important;box-shadow:0 -2px 0 0 #3a2606,0 2px 0 0 #3a2606,-2px 0 0 0 #3a2606,2px 0 0 0 #3a2606,inset 2px 2px 0 0 rgba(255,255,255,.3),inset -2px -4px 0 0 rgba(0,0,0,.3)!important}
+html.eightbit .gl-pill.live{background:#c7293e!important}
+html.eightbit .gl-pill.prac{background:#24905d!important}
+html.eightbit .gl-pill i{animation:gb8 1.6s steps(2) infinite!important}
+html.eightbit .gl-say,html.eightbit .gl-pick,html.eightbit .gl-chip,html.eightbit .gl-ga,html.eightbit .gl-hint{border:0!important;box-shadow:0 -2px 0 0 #e9c46a,0 2px 0 0 #e9c46a,-2px 0 0 0 #e9c46a,2px 0 0 0 #e9c46a,0 -4px 0 0 #000,0 4px 0 0 #000,-4px 0 0 0 #000,4px 0 0 0 #000!important;transition:none!important}
+html.eightbit .gl-say{background:#fff6dc!important;box-shadow:0 -2px 0 0 #4a0c16,0 2px 0 0 #4a0c16,-2px 0 0 0 #4a0c16,2px 0 0 0 #4a0c16,4px 6px 0 0 rgba(0,0,0,.45)!important}
+html.eightbit .gl-pick,html.eightbit .gl-hint{background:#09112a!important}
+html.eightbit .gl-pick button{background:#24366f!important}
+html.eightbit .gl-name{font-family:var(--pf)!important;font-weight:400!important;font-size:24px!important;line-height:1.3;text-shadow:3px 3px 0 rgba(0,0,0,.7)!important}
+@media (min-width:520px){html.eightbit .gl-name,html.eightbit .gl-name.long{font-size:32px!important}}
+html.eightbit .gl-lb{font-family:var(--pf)!important;font-weight:400!important;font-size:16px!important;text-shadow:2px 0 #000,-2px 0 #000,0 2px #000,0 -2px #000!important}
+html.eightbit .gl-lb.cur,html.eightbit .gl-lb.next{font-size:16px!important}
+html.eightbit .gl-pill,html.eightbit .gl-chip,html.eightbit .gl-pick b{font-family:var(--pf)!important;font-weight:400!important;font-size:16px!important;text-transform:uppercase;letter-spacing:0!important}
+html.eightbit .gl-pill em,html.eightbit .gl-pick span{font-family:var(--pf);font-weight:400;font-size:16px}
+html.eightbit .gl-soft{font-style:normal}
+html.eightbit .gl-track{height:8px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.7) 0 8px,rgba(214,40,63,.8) 8px 16px)!important;box-shadow:0 0 0 2px #000!important}
+html.eightbit .gl-done{background:repeating-linear-gradient(90deg,#fff3c4 0 8px,#e6b13e 8px 16px)!important}
+html.eightbit .gl-bead::before{border-radius:0!important}
+html.eightbit .gl-bead.next::before{background:#d6283f!important;box-shadow:0 0 0 2px #050c20!important}
+html.eightbit .gl-mark{filter:none!important}
+html.eightbit .gl-mark i{background:#f0c24f!important}
+html.eightbit .gl-scrub input::-webkit-slider-thumb{border-radius:0!important;background:#e9c46a!important;box-shadow:0 0 0 2px #000!important;border:2px solid #fff!important}
+html.eightbit .gl-scrub input::-webkit-slider-runnable-track{border-radius:0!important;height:8px}
+
+/* ---- the "how it works" tour: flat card, stepped outline, no glow or tilted arrow ---- */
+html.eightbit .co-hole{box-shadow:0 0 0 9999px rgba(3,8,20,.84),0 0 0 4px #f5d07a,0 0 0 8px #000!important;transition:none!important}
+html.eightbit .co-hole.none{box-shadow:0 0 0 9999px rgba(3,8,20,.84)!important}
+html.eightbit .co-tip{background:#14284f!important;border:0!important;transition:none!important;
+  box-shadow:0 -4px 0 0 #f5d07a,0 4px 0 0 #f5d07a,-4px 0 0 0 #f5d07a,4px 0 0 0 #f5d07a,0 -8px 0 0 #000,0 8px 0 0 #000,-8px 0 0 0 #000,8px 0 0 0 #000,10px 14px 0 0 rgba(0,0,0,.45)!important}
+html.eightbit .co-tip::before{display:none!important}
+html.eightbit .co-tip h3{font-family:var(--pf)!important;font-weight:400!important;font-size:16px!important;line-height:1.4;letter-spacing:0}
+@media (min-width:480px){html.eightbit .co-tip h3{font-size:24px!important}}
+html.eightbit .co-step{font-family:var(--pf);font-weight:400;font-size:16px;text-transform:uppercase}

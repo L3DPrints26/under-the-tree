@@ -16,6 +16,12 @@
   const mix = (a, b, t) => a + (b - a) * t;
   const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
   const wrap180 = d => ((d % 360) + 540) % 360 - 180;
+  /* Every way the globe can fail carries a short code, so the note on the simple view can say why:
+     version (this file and tracker.js do not match), webgl (no 3D drawing), texture (an Earth picture), timeout (too slow),
+     shader (a drawing program was refused), render (the first frame failed), context (the phone took the 3D drawing away), setup (anything else here). */
+  const bad = (code, msg) => { const e = new Error(msg || code); e.code = code; return e; };
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const addQ = (u, k) => u + (u.indexOf('?') < 0 ? '?' : '&') + 'r=' + k;           /* a different address, so a retry is not answered from a bad cached copy */
 
   /* ============================== 1. route and sun math ============================== */
 
@@ -351,7 +357,14 @@
     r.addColorStop(0, 'rgba(255,250,225,1)'); r.addColorStop(0.18, 'rgba(255,226,140,.85)'); r.addColorStop(0.45, 'rgba(255,170,60,.28)'); r.addColorStop(1, 'rgba(255,150,40,0)');
     g.fillStyle = r; g.fillRect(0, 0, 128, 128); return new T.CanvasTexture(c);
   }
-  const loadTex = url => new Promise((res, rej) => new T.TextureLoader().load(url, res, undefined, () => rej(new Error('texture'))));
+  /* one Earth picture, with a time limit. A picture that fails is asked for once more after a moment; one that is only slow is not
+     (the caller moves on to the smaller picture instead). A picture that arrives after the time limit is thrown away. */
+  const loadTexOnce = (url, ms) => new Promise((res, rej) => {
+    let over = false;
+    const t = setTimeout(() => { over = true; rej(bad('timeout', 'texture timed out: ' + url)); }, ms);
+    new T.TextureLoader().load(url, tex => { clearTimeout(t); if (over) tex.dispose(); else res(tex); }, undefined, () => { clearTimeout(t); if (!over) rej(bad('texture', 'texture failed: ' + url)); });
+  });
+  const loadTex = (url, ms) => loadTexOnce(url, ms).catch(e => e.code === 'timeout' ? Promise.reject(e) : wait(600).then(() => loadTexOnce(addQ(url, 1), ms)));
 
   /* ============================== 5. mount: build everything, run it, take it all down ============================== */
 
@@ -359,31 +372,56 @@
   function mount(host, ctx) {
     return new Promise((resolve, reject) => {
       const stops = ctx.stops, n = stops.length;
-      if (COORDS.length !== n) return reject(new Error('stops changed'));
+      if (COORDS.length !== n) return reject(bad('version', 'stops changed'));
       if (ctx.launch > 0) LAUNCH = ctx.launch;
       if (ctx.home > 0) HOME = ctx.home;
       const route = buildRoute(stops, ctx.arrival), names = stops.map(s => s[0]);
       const homeOff = -new Date(route.tFirst).getTimezoneOffset() / 60, homeT = ctx.arrival(homeOff).getTime();
       const homePos = route.at(homeT, [0, 0, 0]), homeIdx = stops.findIndex(s => s[1] === homeOff);
-      let dead = false, raf = 0, renderer = null, canvas = null, scene, camera, world = {}, tex = [], onVis = null;
+      let dead = false, raf = 0, renderer = null, canvas = null, scene, camera, world = {}, tex = [], onVis = null, lostT = 0;
 
       /* ---------- the screen on top (see part 4 below) ---------- */
       const ui = buildUI(host, ctx, route, names, homeOff);
       canvas = ui.canvas;
 
-      const q = Math.min(innerWidth, innerHeight) >= 700 && !((navigator.deviceMemory || 8) < 4), big = q;
       let pr = Math.min(window.devicePixelRatio || 1, 2);
-      try {
-        renderer = new T.WebGLRenderer({ canvas, antialias: pr < 1.9, alpha: false, powerPreference: 'high-performance' });
-      } catch (e) { ui.destroy(); return reject(e); }
+      /* the 3D drawing context: the usual settings first, then plainer ones (some phones refuse "high performance" or smoothing) */
+      let lastErr = null;
+      [{ antialias: pr < 1.9, powerPreference: 'high-performance' }, { antialias: false }, { antialias: false, powerPreference: 'low-power' }].some(o => {
+        try { renderer = new T.WebGLRenderer(Object.assign({ canvas, alpha: false }, o)); return true; } catch (e) { lastErr = e; return false; }
+      });
+      if (!renderer) { ui.destroy(); return reject(bad('webgl', lastErr && lastErr.message)); }
       renderer.setClearColor(0x02050f, 1);
       renderer.setPixelRatio(pr);
       const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
 
-      Promise.all([
-        loadTex(ctx.base + (big ? 'earth-day-4k.jpg' : 'earth-day.jpg') + ctx.v).then(t => { ctx.progress(0.55); return t; }),
-        loadTex(ctx.base + (big ? 'earth-night-4k.jpg' : 'earth-night.jpg') + ctx.v).then(t => { ctx.progress(0.9); return t; })
-      ]).then(r => { if (dead) { r.forEach(t => t && t.dispose()); return; } ctx.progress(1); go(r[0], r[1]); }, e => { if (!dead) { teardown(); reject(e); } });
+      /* The Earth pictures. The big (4k) pair only on a roomy screen, with enough memory, a graphics chip that can hold it, and a
+         connection that is not slow or in data-saver mode; everything else gets the 2k pair. If the big pair fails or is too slow, the
+         2k pair is used instead. A pair counts only when both pictures arrive. */
+      const net = navigator.connection || {}, slowNet = !!(net.saveData || /^(slow-2g|2g|3g)$/.test(net.effectiveType || ''));
+      const big = Math.min(innerWidth, innerHeight) >= 700 && !((navigator.deviceMemory || 8) < 4) && !slowNet && renderer.capabilities.maxTextureSize >= 4096;
+      const tiers = (big ? [[['earth-day-4k.jpg', 'earth-night-4k.jpg'], 18000]] : []).concat([[['earth-day.jpg', 'earth-night.jpg'], big ? 25000 : 30000]]);
+      const loadPair = tier => {
+        const files = tiers[tier][0], got = []; let over = false;
+        return new Promise((res, rej) => {
+          const bail = e => { if (over) return; over = true; got.forEach(t => t && t.dispose()); rej(e); };
+          files.forEach((f, k) => loadTex(ctx.base + f + ctx.v, tiers[tier][1]).then(t => {
+            if (over) { t.dispose(); return; }
+            got[k] = t; ctx.progress(k ? 0.9 : 0.55); if (got[0] && got[1]) { over = true; res(got); }
+          }, bail));
+        });
+      };
+      const loadPictures = (tier) => loadPair(tier).catch(e => {
+        if (dead || tier + 1 >= tiers.length) throw e;
+        console.warn('globe: the big Earth pictures did not load (' + e.code + '), trying the smaller ones'); ctx.progress(0.3);
+        return loadPictures(tier + 1);
+      });
+
+      loadPictures(0).then(r => {
+        if (dead) { r.forEach(t => t && t.dispose()); return; }
+        ctx.progress(1);
+        try { go(r[0], r[1]); } catch (e) { console.error(e); if (!dead) { teardown(); reject(e.code ? e : bad('setup', e && e.message)); } }
+      }, e => { if (!dead) { teardown(); reject(e); } });
 
       /* ---------- build the world ---------- */
       function go(dayTex, nightTex) {
@@ -491,10 +529,64 @@
         const keyL = new T.DirectionalLight(0xfff0d8, 0.85), fillL = new T.HemisphereLight(0xb4c8ff, 0x4a3822, 0.6);
         scene.add(keyL, keyL.target, fillL);
         const sQ = new T.Quaternion(), sQ2 = new T.Quaternion(), sM = new T.Matrix4(), sR = new T.Vector3(), AX = new T.Vector3(1, 0, 0), AZ = new T.Vector3(0, 0, 1);
+        /* a plain sleigh and team made from simple shapes (about one unit long, nose along +z, like the real model once it is scaled),
+           for when the real file cannot be loaded or is slow to arrive */
+        function simpleSleigh() {
+          const g = new T.Group(), deer = [];
+          const lam = hex => new T.MeshLambertMaterial({ color: hex, emissive: new T.Color(hex).multiplyScalar(0.22) });
+          const red = lam(0xc4202f), gold = lam(0xe6b13e), brown = lam(0x7a4a26), tan = lam(0xc9a26b), white = lam(0xf7f1e4), skin = lam(0xf0b890), nose = lam(0xff3b3b), dark = lam(0x2a1a10), sack = lam(0xa8794a);
+          const part = (parent, geo, m, x, y, z, fn) => { const o = new T.Mesh(geo, m); o.position.set(x, y, z); if (fn) fn(o); parent.add(o); return o; };
+          const box = (w, h, d) => new T.BoxGeometry(w, h, d), ball = (r, a, b) => new T.SphereGeometry(r, a || 14, b || 10);
+          /* the sleigh: a body, a high back, two gold rails and runners that curl up at the front */
+          part(g, box(0.17, 0.065, 0.30), red, 0, 0.05, -0.30);
+          part(g, box(0.17, 0.11, 0.035), red, 0, 0.09, -0.455);
+          [-1, 1].forEach(s => {
+            part(g, box(0.012, 0.022, 0.30), gold, s * 0.088, 0.092, -0.30);
+            part(g, box(0.014, 0.014, 0.38), gold, s * 0.075, 0.0, -0.30);
+            part(g, box(0.014, 0.014, 0.07), gold, s * 0.075, 0.021, -0.095, o => { o.rotation.x = -0.6; });
+            part(g, box(0.01, 0.04, 0.012), gold, s * 0.075, 0.02, -0.42);
+            part(g, box(0.01, 0.04, 0.012), gold, s * 0.075, 0.02, -0.2);
+            part(g, box(0.004, 0.004, 0.64), gold, s * 0.05, 0.085, 0.07);          /* the reins */
+          });
+          /* Santa and his sack of presents */
+          part(g, ball(0.05), red, 0, 0.125, -0.32, o => { o.scale.y = 1.1; });
+          part(g, ball(0.027), skin, 0, 0.19, -0.31);
+          part(g, ball(0.026), white, 0, 0.176, -0.286, o => { o.scale.set(1, 0.9, 0.7); });
+          part(g, new T.CylinderGeometry(0.03, 0.03, 0.012, 14), white, 0, 0.207, -0.312);
+          part(g, new T.ConeGeometry(0.03, 0.06, 14), red, 0, 0.24, -0.318, o => { o.rotation.x = -0.28; });
+          part(g, ball(0.011, 10, 8), white, 0, 0.268, -0.336);
+          part(g, ball(0.062), sack, 0, 0.135, -0.455, o => { o.scale.set(1, 1.05, 0.9); });
+          /* five reindeer: Rudolph in front, two pairs behind him */
+          [[0, 0.44, true], [-0.052, 0.27], [0.052, 0.27], [-0.052, 0.10], [0.052, 0.10]].forEach((d, k) => {
+            const r = new T.Group(); r.position.set(d[0], 0.075, d[1]); g.add(r);
+            part(r, ball(1, 12, 10), brown, 0, 0, 0, o => { o.scale.set(0.026, 0.024, 0.058); });
+            part(r, ball(0.02), brown, 0, 0.03, 0.06);
+            part(r, ball(0.0085, 8, 6), d[2] ? nose : dark, 0, 0.026, 0.08);
+            [-1, 1].forEach(s => {
+              part(r, new T.CylinderGeometry(0.0022, 0.0022, 0.045, 5), tan, s * 0.011, 0.065, 0.056, o => { o.rotation.z = -s * 0.5; });
+              part(r, new T.CylinderGeometry(0.0018, 0.0018, 0.022, 5), tan, s * 0.026, 0.078, 0.056, o => { o.rotation.z = s * 0.7; });
+              part(r, new T.CylinderGeometry(0.003, 0.003, 0.04, 5), brown, s * 0.012, -0.03, 0.03, o => { o.rotation.x = 0.7; });
+            });
+            deer.push({ o: r, y: r.position.y, ph: k * 1.3, a: 0.006 });
+          });
+          return { g, deer };
+        }
+        const dropModel = m => m.traverse(o => { if (o.geometry) o.geometry.dispose(); const mt = o.material; if (mt) (Array.isArray(mt) ? mt : [mt]).forEach(x => x.dispose()); });
+        /* put a sleigh on Santa; how is true for the real one, or the reason code for the plain one (shown, small, in the credit line) */
+        function putModel(inner, deer, how) {
+          const old = santa.model; if (old) { santa.g.remove(old); dropModel(old); }
+          santa.g.add(inner); santa.deer = deer; santa.model = inner; ui.setCredit(how);
+        }
+        const loadScript = ctx.script || (src => new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = () => no(bad('script', 'load failed: ' + src)); document.head.appendChild(sc); }));
         function loadSanta() {
-          if (!ctx.model || (DEBUG && A.qs.get('glb') === 'off')) return;
-          const needLoader = () => T.GLTFLoader ? Promise.resolve() : new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = ctx.base + 'GLTFLoader.js' + ctx.v; sc.onload = ok; sc.onerror = () => no(new Error('loader')); document.head.appendChild(sc); });
-          needLoader().then(() => new Promise((ok, no) => new T.GLTFLoader().load(ctx.base + ctx.model + ctx.v, ok, undefined, () => no(new Error('model'))))).then(gltf => {
+          const standIn = why => { if (dead || santa.model) return; console.warn('sleigh model: using the plain sleigh (' + why + ')'); const s = simpleSleigh(); putModel(s.g, s.deer, why); };
+          if (!ctx.model || (DEBUG && A.qs.get('glb') === 'off')) return standIn('model');
+          const slow = setTimeout(() => standIn('timeout'), 15000);            /* too slow: the plain one stands in, and the real one still swaps in if it arrives later */
+          const url = ctx.base + ctx.model + ctx.v;
+          const needLoader = () => T.GLTFLoader ? Promise.resolve() : loadScript(ctx.base + 'GLTFLoader.js' + ctx.v).then(() => { if (!T.GLTFLoader) throw bad('script', 'GLTFLoader missing'); });
+          const readOnce = k => new Promise((ok, no) => new T.GLTFLoader().load(k ? addQ(url, k) : url, ok, undefined, () => no(bad('model', 'sleigh file failed'))));
+          needLoader().then(() => readOnce(0).catch(() => wait(700).then(() => readOnce(1)))).then(gltf => {
+            clearTimeout(slow);
             if (dead) return;
             const root = gltf.scene, seen = new Set();
             root.traverse(o => {
@@ -508,10 +600,10 @@
             ['Reindeer_Rudolph', 'Reindeer_1L', 'Reindeer_1R', 'Reindeer_2L', 'Reindeer_2R'].forEach(nm => { const o = root.getObjectByName(nm); if (o) { o.position.z = o.position.z * 0.86 - 0.35; o.scale.setScalar(1.22); } });
             const box = new T.Box3().setFromObject(root), size = box.getSize(new T.Vector3()), ctr = box.getCenter(new T.Vector3()), inner = new T.Group();
             root.position.sub(ctr); inner.add(root); inner.scale.setScalar(1 / Math.max(size.z, 1e-3));          /* one unit long, nose along +z */
-            santa.g.add(inner);
-            ['Reindeer_Rudolph', 'Reindeer_1L', 'Reindeer_1R', 'Reindeer_2L', 'Reindeer_2R'].forEach((nm, k) => { const o = root.getObjectByName(nm); if (o) santa.deer.push({ o, y: o.position.y, ph: k * 1.3 }); });
-            santa.model = inner; ui.setCredit(true);
-          }).catch(e => console.warn('sleigh model:', e && e.message));
+            const deer = [];
+            ['Reindeer_Rudolph', 'Reindeer_1L', 'Reindeer_1R', 'Reindeer_2L', 'Reindeer_2R'].forEach((nm, k) => { const o = root.getObjectByName(nm); if (o) deer.push({ o, y: o.position.y, ph: k * 1.3 }); });
+            putModel(inner, deer, true);
+          }).catch(e => { clearTimeout(slow); console.warn('sleigh model:', e && e.message); standIn(e && e.code || 'model'); });
         }
         loadSanta();
 
@@ -671,7 +763,7 @@
             santa.g.quaternion.copy(sQ); santa.g.scale.setScalar(L * fk + 1e-6);
             santa.g.position.copy(surf).addScaledVector(S, L * 0.17 + Math.sin(real * 2.1) * L * 0.02);
             santa.g.visible = true;
-            santa.deer.forEach(d => { d.o.position.y = d.y + Math.sin(real * 7 + d.ph) * 0.05; });
+            santa.deer.forEach(d => { d.o.position.y = d.y + Math.sin(real * 7 + d.ph) * (d.a || 0.05); });
             tmp.set(-0.7, 0.9, 0.55).applyQuaternion(camera.quaternion).multiplyScalar(4); keyL.position.copy(santa.g.position).add(tmp); keyL.target.position.copy(santa.g.position);
           } else {
             sHalo.scale.setScalar(px * (58 + 6 * pulse)); sHalo.material.opacity = 0.8; sCore.material.opacity = 0.95; sCore.scale.setScalar(px * 20);
@@ -865,8 +957,10 @@
         ui.clock = clock; ui.ready(mode);
 
         /* ---------- the loop ---------- */
-        const lost = e => { e.preventDefault(); if (!dead) ctx.fail('The 3D view stopped, so here is the simple one.'); };
+        /* a phone can take the 3D drawing away for a moment (another app, low memory): give it a few seconds to come back before giving up */
+        const lost = e => { e.preventDefault(); if (dead) return; clearTimeout(lostT); lostT = setTimeout(() => { if (!dead) ctx.fail('context'); }, 4000); };
         canvas.addEventListener('webglcontextlost', lost, false);
+        canvas.addEventListener('webglcontextrestored', () => { clearTimeout(lostT); lastTick = 0; }, false);
         onVis = () => { lastTick = 0; };
         document.addEventListener('visibilitychange', onVis);
         let first = true;
@@ -884,7 +978,12 @@
           }
           ui.frameMs = performance.now() - t0;
         }
-        const loop = ts => { if (dead) return; raf = requestAnimationFrame(loop); if (document.visibilityState !== 'hidden') tick(ts); };
+        let tickErrs = 0;
+        const loop = ts => {
+          if (dead) return; raf = requestAnimationFrame(loop);
+          if (document.visibilityState === 'hidden') return;
+          try { tick(ts); tickErrs = 0; } catch (e) { console.error(e); if (++tickErrs >= 5 && !dead) ctx.fail('render'); }
+        };
         raf = requestAnimationFrame(loop);
 
         /* what tracker.js holds on to */
@@ -894,6 +993,11 @@
           _t: { tick, clock, cam, fr, grab, route, scene, camera, renderer, ui, S, H, spawnBurst, hooks: () => ui.hooks, mode: () => mode, rig: () => tgt, layout, step(nn, ms) { for (let i = 0; i < (nn || 1); i++) tick(performance.now(), (ms == null ? 16 : ms) / 1000); } }
         };
         if (DEBUG) window.__glCtl = ctl;
+        /* draw the first frame right now, so a drawing program the phone refuses (or any error in the first frame) is caught here and falls
+           back with a reason, instead of leaving a blank screen */
+        try { tick(performance.now(), 0.016); } catch (e) { console.error(e); teardown(); return reject(bad('render', e && e.message)); }
+        const refused = ((renderer.info && renderer.info.programs) || []).find(p => p.diagnostics && p.diagnostics.runnable === false);
+        if (refused) { console.error('globe: a drawing program was refused', refused.diagnostics); teardown(); return reject(bad('shader', 'a drawing program was refused')); }
         resolve(ctl);
       }
 
@@ -909,6 +1013,7 @@
           tex.forEach(t => t.dispose());
           if (renderer) { const info = renderer.info.memory; ui.lastInfo = { geometries: info.geometries, textures: info.textures }; renderer.dispose(); try { renderer.forceContextLoss(); } catch (e) { } }
         } catch (e) { console.error(e); }
+        clearTimeout(lostT);
         if (onVis) document.removeEventListener('visibilitychange', onVis);
         if (canvas) { canvas.width = canvas.height = 1; }
         ui.destroy();
@@ -1192,7 +1297,8 @@
       const e = $('#glSay'); e.textContent = text; e.style.transform = 'translate(' + Math.round(clamp(pt.x - 24, 8, root.clientWidth - 140)) + 'px,' + Math.round(clamp(pt.y - 96, 70, root.clientHeight - 120)) + 'px)';
       e.classList.add('on'); clearTimeout(sayTimer); sayTimer = setTimeout(() => e.classList.remove('on'), 2400);
     };
-    ui.setCredit = v => { set('glCr2', v ? ' · Sleigh: Tribus Games (CC0)' : ''); };
+    /* true: the real sleigh (credit it); a text: the plain one is standing in, and this is the reason code; false: nothing yet */
+    ui.setCredit = v => { set('glCr2', v === true ? ' · Sleigh: Tribus Games (CC0)' : v ? ' · Plain sleigh (code: ' + v + ')' : ''); };
 
     /* ----- the words, a few times a second: a name, a countdown, your city in a few words ----- */
     ui.words = (Tm, st, idx, clock) => {
