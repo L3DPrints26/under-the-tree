@@ -75,7 +75,9 @@
 
     const ball = $('#oeBall', root), cv = $('#oeCv', root), g = cv.getContext('2d'), over = $('#oeOver', root), nameEl = $('#oeName', root);
     const layer = document.createElement('canvas'); layer.width = layer.height = N; const L = layer.getContext('2d');       /* everything drawn or stamped */
-    const fit = () => { const st2 = $('.oe2-stage', root).getBoundingClientRect(), d = Math.max(140, Math.min(st2.width - 12, st2.height - 12, 620)); ball.style.width = ball.style.height = d + 'px'; nameEl.style.fontSize = (d * .19) + 'px'; };
+    /* the 8-bit look (js/pixel.js) draws the preview and the style choices as pixel sprites; in the normal look A.ornPx does not exist and this does nothing */
+    const px8 = () => { if (A.ornPx) A.ornPx.edit(root, { st: st, c: A.palette[color], custom: custom, cv: cv, photo: !!photo }); };
+    const fit = () => { const st2 = $('.oe2-stage', root).getBoundingClientRect(), d = Math.max(140, Math.min(st2.width - 12, st2.height - 12, 620)); ball.style.width = ball.style.height = d + 'px'; nameEl.style.fontSize = (d * .19) + 'px'; px8(); };
     /* what is under the drawing: a flat fill, a photo, or a soft ball in your color */
     const base = () => {
       const c = A.palette[color];
@@ -83,7 +85,7 @@
       if (flat) { g.fillStyle = flat; g.fillRect(0, 0, N, N); return; }
       const gr = g.createRadialGradient(N * .36, N * .3, 0, N / 2, N / 2, N * .8); gr.addColorStop(0, c[0]); gr.addColorStop(.55, c[1]); gr.addColorStop(1, c[2]); g.fillStyle = gr; g.fillRect(0, 0, N, N);
     };
-    const render = () => { if (!custom) return; base(); g.drawImage(layer, 0, 0); };
+    const render = () => { if (!custom) return; base(); g.drawImage(layer, 0, 0); px8(); };
     const snap = () => { if (undo.length > 14) undo.shift(); undo.push(L.getImageData(0, 0, N, N)); redo = []; };
     const paint = () => {
       cv.style.visibility = custom ? 'visible' : 'hidden';
@@ -97,7 +99,7 @@
       $$('[data-tool]', root).forEach(b => b.classList.toggle('on', b.dataset.tool === tool));
       $$('[data-stamp]', root).forEach(b => b.classList.toggle('on', b.dataset.stamp === stamp));
       $('#oeMirror', root).classList.toggle('on', mirror);
-      render();
+      render(); px8();
     };
     const go = p => { pane = p; if (p !== 'style') custom = true; paint(); fit(); };
 
@@ -107,7 +109,7 @@
       const each = fn => { fn(a, b); if (mirror) fn([N - a[0], a[1]], [N - b[0], b[1]]); };
       if (tool === 'pen' || tool === 'marker' || tool === 'eraser') each((p, q) => {
         L.save(); L.globalCompositeOperation = tool === 'eraser' ? 'destination-out' : 'source-over'; L.globalAlpha = tool === 'marker' ? .35 : 1;
-        L.strokeStyle = ink; L.lineWidth = size * (tool === 'marker' ? 1.8 : 1); L.lineCap = L.lineJoin = 'round'; L.beginPath(); L.moveTo(p[0], p[1]); L.lineTo(q[0], q[1]); L.stroke(); L.restore();
+        L.strokeStyle = ink; L.lineWidth = size * (tool === 'marker' ? 1.8 : 1); L.lineCap = L.lineJoin = 'round'; L.beginPath(); L.moveTo(p[0], p[1]); L.lineTo(q[0] + (p[0] === q[0] && p[1] === q[1] ? .01 : 0), q[1]); L.stroke(); L.restore();
       });
       else each((p, q) => {
         const n = tool === 'spray' ? 14 : 5, R = size * (tool === 'spray' ? 1.6 : 2.2);

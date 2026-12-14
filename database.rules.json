@@ -53,6 +53,32 @@
           ".validate": false
         }
       }
+    },
+    "recover": {
+      "$gid": {
+        "$rid": {
+          "email": {
+            ".write": "auth != null && !data.exists() && newData.exists() && root.child('groups').child($gid).child('members').child(auth.uid).exists()",
+            ".validate": "newData.isString() && newData.val().length <= 120 && newData.val().matches(/^[^@ ]+@[^@ ]+$/)"
+          },
+          "req": {
+            "$h": {
+              ".write": "auth != null && !data.exists() && newData.exists() && root.child('groups').child($gid).child('members').child(auth.uid).exists()",
+              ".validate": "newData.isNumber() && newData.val() <= now + 60000 && newData.val() > now - 60000"
+            }
+          },
+          "ok": {
+            "$h": {
+              ".read": "auth != null",
+              ".write": "auth != null && !data.exists() && newData.exists() && auth.token.email_verified === true && auth.token.email.toLowerCase() === root.child('recover').child($gid).child($rid).child('email').val() && root.child('recover').child($gid).child($rid).child('req').child($h).val() > now - 900000",
+              ".validate": "newData.isNumber()"
+            }
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
     }
   }
 }

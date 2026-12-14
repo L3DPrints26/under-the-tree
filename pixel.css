@@ -72,6 +72,8 @@ canvas{image-rendering:pixelated;image-rendering:crisp-edges}
 .ball{background-color:transparent!important;box-shadow:none!important;transition:none!important}
 .ball.px{background-size:100% 100%!important;background-repeat:no-repeat!important;image-rendering:pixelated;image-rendering:crisp-edges}
 .ball.px::before,.ball.px::after{display:none!important}
+.ball.pxw,.st-ball.pxw,.who-orn-b.pxw{background-image:none!important}                       /* a picture ornament waits for its dots instead of flashing the smooth ball */
+.st-ball.px,.who-orn-b.px{background-color:transparent!important;background-size:100% 100%!important;background-repeat:no-repeat!important;background-position:center!important;box-shadow:none!important;clip-path:none!important;image-rendering:pixelated;image-rendering:crisp-edges}
 .orn.me .ball.px{outline:4px solid var(--gold);outline-offset:2px}
 .orn:active .ball{transform:none!important}
 .olabel{box-shadow:var(--sh)!important;background:#0b1236!important;padding:4px 10px;font-size:16px}
@@ -501,3 +503,78 @@ html.eightbit .co-tip::before{display:none!important}
 html.eightbit .co-tip h3{font-family:var(--pf)!important;font-weight:400!important;font-size:16px!important;line-height:1.4;letter-spacing:0}
 @media (min-width:480px){html.eightbit .co-tip h3{font-size:24px!important}}
 html.eightbit .co-step{font-family:var(--pf);font-weight:400;font-size:16px;text-transform:uppercase}
+
+/* ================= the ornament studio (js/ornament.js): made for pixel art =================
+   The preview is the same pixel sprite as on the home screen, shown at a big whole-number size (js/pixel.js draws it into .px-live and redraws it at once for
+   every change). The real drawing canvas stays underneath, unseen, so pens, photos and saving work as always. Everything else follows the one button recipe. */
+html.eightbit #ornEd{background:#071022}
+html.eightbit #ornEd::before{height:8px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 4' shape-rendering='crispEdges'%3E%3Crect width='8' height='4' fill='%23f4ecdc'/%3E%3Cpath fill='%23c9243a' d='M0 0h4v1H0zM0 1h3v1H0zM7 1h1v1H7zM0 2h2v1H0zM6 2h2v1H6zM0 3h1v1H0zM5 3h3v1H5z'/%3E%3C/svg%3E") 0 0/16px 8px;image-rendering:pixelated;box-shadow:0 2px 0 0 #000}
+html.eightbit #ornEd .oe2-top b{font-family:var(--pf);font-size:16px;font-weight:400;text-transform:uppercase;text-shadow:2px 2px 0 rgba(0,0,0,.6)}
+html.eightbit #ornEd .oe2-stage{background:#050c1c}
+html.eightbit #ornEd .oe2-ball{--dot:4px;background:none!important;box-shadow:none;overflow:visible;z-index:0}
+/* a plate behind the sprite: the see-through checker every pixel editor shows, one dot per square, in a notched frame */
+html.eightbit #ornEd .oe2-ball::before{content:"";position:absolute;inset:calc(var(--dot)*-3);z-index:-1;
+  background:repeating-conic-gradient(#1b2b5a 0 25%,#243775 0 50%) 0 0/calc(var(--dot)*2) calc(var(--dot)*2);
+  box-shadow:0 -4px 0 0 #3b4f8f,0 4px 0 0 #3b4f8f,-4px 0 0 0 #3b4f8f,4px 0 0 0 #3b4f8f,0 -8px 0 0 #000,0 8px 0 0 #000,-8px 0 0 0 #000,8px 0 0 0 #000}
+html.eightbit #ornEd .oe2-ball .px-live{image-rendering:pixelated;image-rendering:crisp-edges}
+html.eightbit #ornEd .oe2-ball canvas:not(.px-live){opacity:0}
+html.eightbit #ornEd .oe2-over{display:none}
+html.eightbit #ornEd .oe2-name{font-family:var(--pf);font-style:normal;font-weight:400;text-transform:uppercase;letter-spacing:0;white-space:nowrap;transition:none}
+html.eightbit #ornEd .oe2-ball.bare .oe2-name{opacity:0}
+html.eightbit #ornEd .oe2-tools{background:#0f1b33;border:0;box-shadow:0 -4px 0 0 #3b4f8f,0 -8px 0 0 #000;padding-top:12px}
+html.eightbit #ornEd .oe2-pane{gap:12px}
+html.eightbit #ornEd .oe2-row{gap:10px}
+/* tabs, tool chips, stamps: raised buttons; the open one is gold */
+html.eightbit #ornEd .oe2-tabs button,html.eightbit #ornEd .oe2-chip,html.eightbit #ornEd .oe2-stamp{
+  --f:#2c4082;--hi:#6a84d6;--lo:#18265a;--o:#050a1c;--t:#fff;
+  background:var(--f)!important;color:var(--t);border:0;font-family:var(--pf);font-size:16px;font-weight:400;text-transform:uppercase;
+  box-shadow:0 -2px 0 0 var(--o),0 2px 0 0 var(--o),-2px 0 0 0 var(--o),2px 0 0 0 var(--o),inset 2px 2px 0 0 var(--hi),inset -2px -4px 0 0 var(--lo)!important}
+html.eightbit #ornEd .oe2-tabs button.on,html.eightbit #ornEd .oe2-chip.on,html.eightbit #ornEd .oe2-stamp.on{--f:#f2c94c;--hi:#fff2ad;--lo:#b9861c;--o:#3a2606;--t:#3a2606}
+html.eightbit #ornEd .oe2-tabs button:active,html.eightbit #ornEd .oe2-chip:active,html.eightbit #ornEd .oe2-stamp:active{transform:translateY(2px);
+  box-shadow:0 -2px 0 0 var(--o),0 2px 0 0 var(--o),-2px 0 0 0 var(--o),2px 0 0 0 var(--o),inset 2px 2px 0 0 var(--lo),inset -2px -2px 0 0 var(--hi)!important}
+html.eightbit #ornEd .oe2-tabs{gap:10px;padding:0 4px}
+html.eightbit #ornEd .oe2-tabs button{min-height:40px;padding:0 2px}
+html.eightbit #ornEd .oe2-chip{min-height:36px;padding:0 10px}
+html.eightbit #ornEd .oe2-stamp{width:44px;height:44px}
+/* color swatches: chunky squares; the chosen one gets a notched gold frame */
+html.eightbit #ornEd .oe2-sw{width:28px;height:28px;border:0;margin:2px;
+  box-shadow:0 -2px 0 0 #000,0 2px 0 0 #000,-2px 0 0 0 #000,2px 0 0 0 #000,inset 3px 3px 0 0 rgba(255,255,255,.38),inset -3px -3px 0 0 rgba(0,0,0,.3)!important}
+html.eightbit #ornEd .oe2-sw.on{box-shadow:0 -4px 0 0 #f2c94c,0 4px 0 0 #f2c94c,-4px 0 0 0 #f2c94c,4px 0 0 0 #f2c94c,0 -6px 0 0 #000,0 6px 0 0 #000,-6px 0 0 0 #000,6px 0 0 0 #000,inset 3px 3px 0 0 rgba(255,255,255,.38),inset -3px -3px 0 0 rgba(0,0,0,.3)!important}
+html.eightbit #ornEd .oe2-sw.pick{background:linear-gradient(90deg,#ff5a5a 0 25%,#ffd76a 25% 50%,#6fe3a5 50% 75%,#7cc4ff 75%)!important}
+/* style choices: little sprites (js/pixel.js sets the picture and the whole-dot size) */
+html.eightbit #ornEd .oe2-st{border:0;margin:2px;background-repeat:no-repeat;image-rendering:pixelated;image-rendering:crisp-edges;box-shadow:none!important}
+html.eightbit #ornEd .oe2-st.on{box-shadow:0 -4px 0 0 #f2c94c,0 4px 0 0 #f2c94c,-4px 0 0 0 #f2c94c,4px 0 0 0 #f2c94c,0 -6px 0 0 #000,0 6px 0 0 #000,-6px 0 0 0 #000,6px 0 0 0 #000!important}
+@media (max-width:520px){html.eightbit #ornEd .oe2-pane[data-p=style]>.oe2-row:first-child{display:grid;grid-template-columns:repeat(4,1fr);justify-items:center;row-gap:12px}}
+/* sliders: a flat rail and a square gold handle */
+html.eightbit #ornEd .oe2-range{font-family:var(--pf);font-size:16px;font-weight:400;text-transform:uppercase;color:#fff;gap:12px}
+html.eightbit #ornEd .oe2-range input,html.eightbit #ornEd .px-zoom input{-webkit-appearance:none;appearance:none;background:transparent;height:28px;margin:0}
+html.eightbit #ornEd .oe2-range input::-webkit-slider-runnable-track,html.eightbit #ornEd .px-zoom input::-webkit-slider-runnable-track{height:8px;background:#0a1236;box-shadow:0 -2px 0 0 #4a63b0,0 2px 0 0 #4a63b0,-2px 0 0 0 #4a63b0,2px 0 0 0 #4a63b0;border:0;border-radius:0}
+html.eightbit #ornEd .oe2-range input::-webkit-slider-thumb,html.eightbit #ornEd .px-zoom input::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:24px;margin-top:-8px;border:0;border-radius:0;background:#f2c94c;
+  box-shadow:0 -2px 0 0 #3a2606,0 2px 0 0 #3a2606,-2px 0 0 0 #3a2606,2px 0 0 0 #3a2606,inset 2px 2px 0 0 #fff2ad,inset -2px -4px 0 0 #b9861c}
+html.eightbit #ornEd .oe2-range input::-moz-range-track,html.eightbit #ornEd .px-zoom input::-moz-range-track{height:8px;background:#0a1236;box-shadow:0 -2px 0 0 #4a63b0,0 2px 0 0 #4a63b0,-2px 0 0 0 #4a63b0,2px 0 0 0 #4a63b0;border:0;border-radius:0}
+html.eightbit #ornEd .oe2-range input::-moz-range-thumb,html.eightbit #ornEd .px-zoom input::-moz-range-thumb{width:16px;height:24px;border:0;border-radius:0;background:#f2c94c;box-shadow:0 -2px 0 0 #3a2606,0 2px 0 0 #3a2606,-2px 0 0 0 #3a2606,2px 0 0 0 #3a2606,inset 2px 2px 0 0 #fff2ad,inset -2px -4px 0 0 #b9861c}
+/* Undo, Redo, Start over, Hide name: the label may wrap onto two lines so the letters stay full size */
+html.eightbit #ornEd .oe2-bar{gap:10px;padding:0 4px}
+html.eightbit #ornEd .oe2-bar .btn{font-size:16px;line-height:1.25;padding:4px 2px;white-space:normal;text-align:center}
+html.eightbit #ornEd .oe2-pane>.muted{font-size:13px}
+/* zoom and pan for drawing (js/pixel.js): the whole stage is the touch surface, and the bar at the bottom has a slider, + and -, and FIT */
+html.eightbit #ornEd .oe2-stage{position:relative;overflow:hidden;touch-action:none;padding-bottom:58px}
+html.eightbit #ornEd .oe2-ball{touch-action:none}
+html.eightbit #ornEd .oe2-ball::after{content:"";position:absolute;inset:-200vmax}
+html.eightbit #ornEd .px-zoom{position:absolute;left:10px;right:10px;bottom:10px;z-index:3;display:flex;align-items:center;gap:10px}
+html.eightbit #ornEd .px-zoom button{--f:#2c4082;--hi:#6a84d6;--lo:#18265a;--o:#050a1c;--t:#fff;flex:none;min-width:36px;height:36px;padding:0 6px;border:0;
+  background:var(--f)!important;color:var(--t);font-family:var(--pf);font-size:16px;font-weight:400;text-transform:uppercase;line-height:1;
+  box-shadow:0 -2px 0 0 var(--o),0 2px 0 0 var(--o),-2px 0 0 0 var(--o),2px 0 0 0 var(--o),inset 2px 2px 0 0 var(--hi),inset -2px -4px 0 0 var(--lo)!important}
+html.eightbit #ornEd .px-zoom button:active{transform:translateY(2px)}
+html.eightbit #ornEd .px-zoom button[disabled]{opacity:.4}
+html.eightbit #ornEd .px-zoom input{flex:1;min-width:0;-webkit-appearance:none;appearance:none;background:transparent;height:28px;margin:0}
+html.eightbit #ornEd .px-zoom b{flex:none;min-width:40px;text-align:right;font-family:var(--pf);font-size:16px;font-weight:400;color:#fff;text-shadow:2px 2px 0 #000}
+@media (max-width:359px){
+  html.eightbit #ornEd .oe2-tabs button,html.eightbit #ornEd .oe2-chip{font-size:8px}
+  html.eightbit #ornEd .oe2-bar .btn{font-size:8px}
+  html.eightbit #ornEd .oe2-sw{width:24px;height:24px}
+}
+
+/* ---- the background photo, redrawn as dots by js/pixel.js: laid over the photo, under the dark shade ---- */
+#bgPx{position:absolute;left:0;top:0;pointer-events:none;opacity:0;transition:opacity .35s ease;image-rendering:crisp-edges;image-rendering:pixelated}
+#bgPx.on{opacity:1;transition:opacity .9s ease}

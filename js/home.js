@@ -52,12 +52,18 @@
   let timer = 0;
   function tick(first) {
     const el = $('.count'); if (!el) return;
-    const now = A.now(); if (now.getMonth() === 11 && now.getDate() === 25) return;
+    const now = A.now(), xmasDay = now.getMonth() === 11 && now.getDate() === 25;
+    /* the screen is drawn one way for Christmas Day and another for every other day (and the Santa banner only on Christmas Eve):
+       when midnight changes which one is right, draw it again so a screen left open does not freeze or show the wrong thing */
+    if (!first && (el.dataset.xmas !== (xmasDay ? '1' : '0') || el.dataset.live !== (A.tracker && A.tracker.live() ? '1' : '0'))) { clearInterval(timer); A.refresh(); return; }
+    if (xmasDay) return;
     const t = Math.max(0, A.xmas() - now), d = Math.floor(t / 864e5), v = [Math.floor(t / 36e5) % 24, Math.floor(t / 6e4) % 60, Math.floor(t / 1e3) % 60];
     const num = $('.count-num', el); if (num.textContent !== String(d)) { num.textContent = d; $('.count-unit', el).textContent = (d === 1 ? 'day' : 'days') + ' until Christmas'; }
     $$('.count-sub b', el).forEach((b, i) => { const s = String(v[i]).padStart(2, '0'); if (b.textContent !== s) b.textContent = s; });
   }
   A.pages.home = {
+    /* what this screen shows: the names, how many wishes each has, the pictures and ornaments, and my own Advent things */
+    sig() { return A.sig('pics', 'orns', 'reveal', 'thanks', 'plans', 'adventYear', 'reports', 'hidden') + '\u0001' + A.names.map(n => (A.data ? A.data.items(n).length : 0)).join(',') + '\u0001' + JSON.stringify(((A.store.get('advent', {}) || {})[A.me()]) || null); },
     render(root) {
       const land = matchMedia('(orientation:landscape) and (min-width:560px)').matches;
       /* room taken by the support button and, on Christmas Eve, the Santa banner: the ornaments shrink to fit what is left */
@@ -73,7 +79,7 @@
       const lens = A.names.map((n, i) => pat[i % pat.length] * Math.min(1, (land ? 1 : 2) / R));
       root.innerHTML = `
         <div class="home-tools"><button class="ht" id="fxBg" type="button">${A.icon('photo', 18)}<span>Background</span></button><button class="ht" id="fxSet" type="button">${A.icon('sliders', 18)}<span>Settings</span></button><button class="ht" id="fxSnow" type="button" aria-pressed="${A.scene && A.scene.blizzardOn && A.scene.blizzardOn() ? 'true' : 'false'}">${A.icon('snow', 18)}<span>Blizzard</span></button></div>
-        <div class="count${xmasDay ? ' merry' : ''}">${xmasDay
+        <div class="count${xmasDay ? ' merry' : ''}" data-xmas="${xmasDay ? 1 : 0}" data-live="${A.tracker && A.tracker.live() ? 1 : 0}">${xmasDay
           ? '<span class="count-num">Merry Christmas</span><span class="count-unit">Go open something.</span>'
           : '<span class="count-num">0</span><span class="count-unit">days until Christmas</span><span class="count-sub"><span><b>00</b> hr</span><span><b>00</b> min</span><span><b>00</b> sec</span></span>'}${A.tracker ? A.tracker.chipHTML() : ''}${A.reveal ? A.reveal.chipHTML() : ''}</div>
         ${A.prizes ? A.prizes.strip() : ''}<div class="tree-area">${rows.map((r, ri) => `<div class="g-row">${garland(ri, w, gh)}<div class="orns" style="margin-top:${(-gh * .5).toFixed(0)}px">${r.map((n, i) => orn(n, lens[ri * per + i] * h, ri * per + i, size)).join('')}</div></div>`).join('')}</div><div class="home-chips">${A.whatsnew ? A.whatsnew.chip() : ''}${A.share ? A.share.button() : ''}</div>`;

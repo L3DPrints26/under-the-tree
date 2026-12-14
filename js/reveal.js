@@ -114,7 +114,7 @@
     seenThanks = mine;
   }
   A.on('cloud', () => setTimeout(watch, 800));
-  A.on('sync', keys => { if (keys.indexOf('reveal') >= 0 || keys.indexOf('thanks') >= 0) { setTimeout(watch, 200); if (keys.indexOf('reveal') >= 0 && !A.ui.sheetOpen()) A.refresh(); } });
+  A.on('sync', keys => { if (keys.indexOf('reveal') >= 0 || keys.indexOf('thanks') >= 0) { setTimeout(watch, 200); if (keys.indexOf('reveal') >= 0 && !A.ui.sheetOpen()) A.softRefresh(true); } });
 
   const on = () => !!(A.features && A.features.picks);
   A.reveal = { chipHTML: (...a) => on() ? chipHTML(...a) : '', wire: (...a) => { if (on()) wire(...a); }, sheet: (...a) => on() ? sheet(...a) : undefined, isOpen, inWindow, voteOf };

@@ -9,15 +9,33 @@
   const http = () => (cap.Plugins && cap.Plugins.CapacitorHttp) || (cap.registerPlugin ? cap.registerPlugin('CapacitorHttp') : null);
 
   const decode = s => { const t = document.createElement('textarea'); t.innerHTML = s; return t.value; };
+  /* The page is read tag by tag, once, with patterns that cannot run away on a hostile page (no pattern here nests an open-ended
+     repeat inside another one). A page is cut at 400,000 characters and a tag at 2,000. */
+  const MAXHTML = 400000;
+  let tagsFor = null, tagsOf = [];
+  function metaTags(html) {
+    if (tagsFor === html) return tagsOf;
+    const out = [], re = /<meta\b/gi; let m, n = 0;
+    while ((m = re.exec(html)) && n++ < 400) {
+      const chunk = html.slice(m.index, m.index + 2001), end = chunk.indexOf('>'); if (end < 0) continue;
+      const t = chunk.slice(0, end + 1), at = {};
+      t.replace(/([A-Za-z:_-]{1,40})\s*=\s*(?:"([^"]*)"|'([^']*)')/g, (x, k, a, b) => { at[k.toLowerCase()] = a != null ? a : b; return x; });
+      out.push(at);
+    }
+    tagsFor = html; tagsOf = out; return out;
+  }
   function meta(html, names) {
+    const tags = metaTags(html);
     for (const n of names) {
-      const a = new RegExp('<meta[^>]+(?:property|name|itemprop)=["\']' + n + '["\'][^>]*?content=["\']([^"\']+)["\']', 'i');
-      const b = new RegExp('<meta[^>]+content=["\']([^"\']+)["\'][^>]*?(?:property|name|itemprop)=["\']' + n + '["\']', 'i');
-      const m = html.match(a) || html.match(b);
-      if (m && m[1].trim()) return decode(m[1]).trim();
+      for (const at of tags) {
+        const key = String(at.property || at.name || at.itemprop || '').toLowerCase();
+        if (key === n.toLowerCase() && at.content && at.content.trim()) return decode(at.content).trim();
+      }
     }
     return '';
   }
+  /* the image must be on the open web: never this device, a home network or a made-up local name */
+  const privateHost = h => { h = String(h || '').toLowerCase().replace(/^\[|\]$/g, ''); return !h || h === 'localhost' || /\.(local|localhost|internal|lan)$/.test(h) || /^(127\.|10\.|0\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(h) || h === '::1' || /^(fc|fd|fe80)/.test(h); };
   const host = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return ''; } };
 
   /* shops stick their own name on the front or the back of the title */
@@ -48,9 +66,10 @@
     if (!p) return '';
     const num = String(p).replace(/[^\d.,]/g, '').replace(/,(?=\d{3}\b)/g, '');
     if (!num || !(parseFloat(num) > 0)) return '';
-    const cur = (meta(html, ['product:price:currency', 'og:price:currency']) || (html.match(/"priceCurrency"\s*:\s*"([A-Z]{3})"/) || [])[1] || 'USD').toUpperCase();
+    let cur = (meta(html, ['product:price:currency', 'og:price:currency']) || (html.match(/"priceCurrency"\s*:\s*"([A-Z]{3})"/) || [])[1] || 'USD').toUpperCase();
+    if (!/^[A-Z]{3}$/.test(cur)) cur = 'USD';
     const sym = { USD: '$', CAD: '$', AUD: '$', GBP: '£', EUR: '€' }[cur];
-    return (sym || '') + num.replace(/\.00$/, '') + (sym ? '' : ' ' + cur);
+    return ((sym || '') + num.replace(/\.00$/, '') + (sym ? '' : ' ' + cur)).slice(0, 40);
   }
 
   /* reads the page and returns { name, price, photo (a photo id, or '') }. Throws when nothing useful came back. */
@@ -60,7 +79,7 @@
     const H = http(); if (!H) throw new Error('not ready');
     const ua = navigator.userAgent.replace(/Mobile\/\w+$/, 'Version/17.0 Mobile/15E148 Safari/604.1');
     const res = await H.request({ method: 'GET', url: url, headers: { 'User-Agent': ua, 'Accept': 'text/html,application/xhtml+xml', 'Accept-Language': 'en-US,en;q=0.9' }, responseType: 'text', connectTimeout: 12000, readTimeout: 12000 });
-    const html = typeof res.data === 'string' ? res.data : '';
+    const html = typeof res.data === 'string' ? res.data.slice(0, MAXHTML) : '';
     if (!html || res.status >= 400) throw new Error('blocked');
     const name = cleanTitle(meta(html, ['og:title', 'twitter:title']) || decode((html.match(/<title[^>]*>([^<]+)<\/title>/i) || [])[1] || ''), url);
     const price = findPrice(html);
@@ -74,10 +93,12 @@
     }
     if (img) {
       try {
-        img = new URL(img, url).href;
+        const iu = new URL(img, url);
+        if (!/^https?:$/.test(iu.protocol) || privateHost(iu.hostname)) throw new Error('bad image address');
+        img = iu.href;
         if (/(?:media-amazon|ssl-images-amazon)\.com\/images\/I\//.test(img)) img = img.replace(/\._[^\/]*_\.(jpg|png)$/i, '.$1');      /* drop the size code: full-size picture */
         const r = await H.request({ method: 'GET', url: img, headers: { 'User-Agent': ua }, responseType: 'blob', connectTimeout: 12000, readTimeout: 15000 });
-        if (typeof r.data === 'string' && r.data.length > 200) {
+        if (typeof r.data === 'string' && r.data.length > 200 && r.data.length < 8000000) {
           const bin = atob(r.data.replace(/\s/g, '')), bytes = new Uint8Array(bin.length);
           for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
           const type = String((r.headers && (r.headers['Content-Type'] || r.headers['content-type'])) || 'image/jpeg').split(';')[0];

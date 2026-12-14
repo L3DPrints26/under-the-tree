@@ -54,7 +54,7 @@ window.App = (function () {
   };
   const DEVICE = { music: 1, groups: 1, group: 1, seeded: 1 };
   let SPACE = raw.get('group', '') || '';
-  if (SPACE && !(raw.get('groups', []) || []).some(g => g && g.id === SPACE)) SPACE = '';
+  if (SPACE && !(() => { const gs = raw.get('groups', []); return Array.isArray(gs) && gs.some(g => g && g.id === SPACE); })()) SPACE = '';
   const nk = k => (DEVICE[k] || !SPACE ? k : 'g:' + SPACE + ':' + k);
   App.space = () => SPACE;
   App.store = {
@@ -84,7 +84,7 @@ window.App = (function () {
       const l = App.store.get('lists', null);
       if (l && Object.keys(l).length) { obj = {}; Object.keys(l).forEach((n, i) => { obj[n] = { c: i % PALETTE.length, at: i + 1 }; }); App.store.set('people', obj); }
     }
-    obj = obj || {};
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) obj = {};
     const arr = Object.keys(obj).filter(n => obj[n] && App.safeName(n)).map(n => ({ name: n, c: PALETTE[(obj[n].c | 0) % PALETTE.length], at: +obj[n].at || 0, np: !!obj[n].np }))
       .sort((a, b) => a.at - b.at || (a.name < b.name ? -1 : 1));
     App.people.length = 0; App.names.length = 0;
@@ -120,6 +120,8 @@ window.App = (function () {
 
   /* ---------- photos (IndexedDB, with an in-memory cache) ---------- */
   const cache = new Map(); let db = null;
+  /* a picture is only ever used if it is a real base64 image: nothing else may reach a style rule */
+  const okImg = v => typeof v === 'string' && /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(v);
   App.photos = {
     ready: new Promise(res => {
       let done = false; const finish = () => { if (!done) { done = true; res(); } };
@@ -156,7 +158,7 @@ window.App = (function () {
     },
     /* a photo that just came down from the group */
     have(id, dataURL) {
-      if (typeof dataURL !== 'string' || !/^data:image\/(png|jpe?g|webp|gif);base64,/.test(dataURL)) return;      /* only real pictures */
+      if (!okImg(dataURL)) return;      /* only real pictures */
       cache.set(id, dataURL);
       if (db) try { db.transaction('photos', 'readwrite').objectStore('photos').put(dataURL, id); } catch (e) {}
       App.emit('photo', id);
@@ -187,7 +189,7 @@ window.App = (function () {
   const picCss = document.createElement('style'); document.head.appendChild(picCss);
   const paintPics = () => {
     picCss.textContent = App.names.map(n => {
-      const src = PICS[n] && App.photos.src({ id: PICS[n] }); if (!src) return '';
+      const src = PICS[n] && App.photos.src({ id: PICS[n] }); if (!src || !okImg(src)) return '';
       const sel = '.avatar[data-n="' + n + '"]';
       return sel + '{background:#0b1730 url("' + src + '") center/cover;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55)}' + sel + ' b{display:none}';
     }).join('');
@@ -269,7 +271,8 @@ window.App = (function () {
   const ornCss = document.createElement('style'); document.head.appendChild(ornCss);
   const paintOrns = () => {
     ornCss.textContent = App.names.map(n => {
-      const o = App.ornOf(n), p = App.person(n), sel = '.orn[data-name="' + n + '"]', src = o.img ? App.photos.src({ id: o.img }) : '';
+      const o = App.ornOf(n), p = App.person(n), sel = '.orn[data-name="' + n + '"]'; let src = o.img ? App.photos.src({ id: o.img }) : '';
+      if (src && !okImg(src)) src = '';
       return sel + ' .ball{background:' + (src ? App.ornArt(-1, p.c) + ' center/100% 100%,url("' + src + '") center/cover' : App.ornArt(o.st | 0, p.c) + ' center/100% 100%') + '}' + sel + ' .ball::before,' + sel + ' .ball::after{display:none}';
     }).join('');
   };
@@ -562,7 +565,18 @@ window.App = (function () {
         mo('stNames', () => { App.cloud.peopleSheet(); ui.toast('Tap someone to pick what you call them.'); });
         const pb = $('#setPin', el); if (pb) pb.onclick = () => App.lock.optionsSheet();
         const bg = $('#setBig', el); if (bg) bg.onchange = e => App.tour.setBig(e.target.checked);
-        const px = $('#setPx', el); if (px) px.onchange = e => { raw.set('eightbit', !!e.target.checked); ui.toast(e.target.checked ? '8-bit look is on.' : '8-bit look is off.'); setTimeout(() => location.reload(), 500); };
+        const px = $('#setPx', el); if (px) px.onchange = e => {
+          raw.set('eightbit', !!e.target.checked); ui.toast(e.target.checked ? '8-bit look is on.' : '8-bit look is off.');
+          /* no reload: js/pixel.js switches the look live (music, games and open sheets keep going); the first time, the file is loaded on the spot */
+          const want = () => !!raw.get('eightbit', false), sync = () => { if (App.pixel) (want() ? App.pixel.enable() : App.pixel.disable()); };
+          if (App.pixel) sync();
+          else if (want() && !App.pixelLoading) {
+            const sc = document.querySelector('script[src*="core.js"]'), s = document.createElement('script');
+            App.pixelLoading = true; s.src = sc ? sc.src.replace(/core\.js/, 'pixel.js') : 'js/pixel.js';
+            s.onload = () => { App.pixelLoading = false; sync(); }; s.onerror = () => { App.pixelLoading = false; };
+            document.head.appendChild(s);
+          }
+        };
         const tr = $('#setTour', el); if (tr) tr.onclick = () => App.tour.show();
         const rm = $('#setRemind', el); if (rm) rm.onchange = e => { const want = e.target.checked; App.remind.set(want).then(ok => { if (want && !ok) { rm.checked = false; ui.toast('Notifications are off for this app. Turn them on in Settings, then try again.'); } else ui.toast(want ? 'Reminders are on.' : 'Reminders are off.'); }); };
         $$('.bg-opt', el).forEach(b => b.onclick = () => { App.scene.setBackground(b.dataset.bg); $$('.bg-opt', el).forEach(x => x.classList.toggle('on', x === b)); });
@@ -661,11 +675,64 @@ window.App = (function () {
     { id: 'games', label: 'Games', icon: 'game', hash: '#/games' }
   ];
   App.renderShell = () => {
-    $('#tabs').innerHTML = TABS.map(t => '<a class="tab" data-tab="' + t.id + '" href="' + t.hash + '">' + App.icon(t.icon) + '<span>' + (t.short || t.label) + '</span></a>').join('');
-    $('#meBtn').innerHTML = ME ? ui.avatar(ME, 30) + '<span>' + ME + '</span>' + (App.msgs && App.msgs.unread() ? '<i class="me-badge">' + App.msgs.unread() + '</i>' : '') : '';
+    const tabs = $('#tabs'), th = TABS.map(t => '<a class="tab" data-tab="' + t.id + '" href="' + t.hash + '">' + App.icon(t.icon) + '<span>' + (t.short || t.label) + '</span></a>').join('');
+    if (tabs._h !== th) { tabs._h = th; tabs.innerHTML = th; if (current) $$('#tabs .tab').forEach(t => t.classList.toggle('on', t.dataset.tab === (current.tab || curName))); }
+    const mb = $('#meBtn'), mh = ME ? ui.avatar(ME, 30) + '<span>' + ME + '</span>' + (App.msgs && App.msgs.unread() ? '<i class="me-badge">' + App.msgs.unread() + '</i>' : '') : '';
+    if (mb._h !== mh) { mb._h = mh; mb.innerHTML = mh; }
   };
   let current = null, curName = '';
-  App.parse = () => { const p = decodeURIComponent(location.hash.replace(/^#\/?/, '')).split('/').filter(Boolean); return { name: p[0] || 'home', args: p.slice(1) }; };
+  /* ---------- knowing when a screen really has to be drawn again ----------
+     A page may offer sig(args): a short text of everything it shows. After a change arrives from the group the screen is only
+     drawn again when that text is different from the one it was last drawn with. Pages that do not offer one are always redrawn.
+     App.sig('a','b') is the saved text of those pieces (the same text that goes online), so comparing it costs almost nothing. */
+  let lastSig = null, photoVer = 0;
+  App.sig = function () { return Array.prototype.map.call(arguments, k => { try { return localStorage.getItem(PRE + nk(k)) || ''; } catch (e) { return ''; } }).join('\u0001'); };
+  const pageSig = () => { try { const p = current && current.sig ? current.sig(App.parse().args) : null; return p == null ? null : ME + '\u0001' + photoVer + '\u0001' + App.sig('people') + '\u0001' + p; } catch (e) { return null; } };
+
+  /* ---------- drawing a screen again without losing your place ----------
+     Before: every scroll position on the page (the page, a row of wishes, a card), which wish or door sat in the middle of a row,
+     and the field you are typing in. After: all of it put back, so a redraw looks like nothing happened. */
+  const SDESC = el => el.tagName + (el.id ? '#' + el.id : '') + (el.dataset && el.dataset.id ? '[' + el.dataset.id + ']' : '') + (el.classList && el.classList.length ? '.' + el.classList[0] : '');
+  const skey = (el, top) => { const p = []; for (let n = el; n && n !== top; n = n.parentElement) { const d = SDESC(n); let i = 0; for (let s = n.previousElementSibling; s; s = s.previousElementSibling) if (SDESC(s) === d) i++; p.push(d + ':' + i); } return p.reverse().join('>'); };
+  const sfind = (top, key) => { let n = top; if (!key) return n; const parts = key.split('>'); for (let i = 0; i < parts.length && n; i++) { const c = parts[i].lastIndexOf(':'), d = parts[i].slice(0, c), want = +parts[i].slice(c + 1); let k = 0, hit = null; for (let ch = n.firstElementChild; ch; ch = ch.nextElementSibling) if (SDESC(ch) === d && k++ === want) { hit = ch; break; } n = hit; } return n; };
+  const FIELD = /^(INPUT|TEXTAREA|SELECT)$/;
+  function viewSnap(top) {
+    const out = { s: [], f: null }, all = [top].concat(Array.prototype.slice.call(top.querySelectorAll('*')));
+    all.forEach(el => {
+      if (!el.scrollTop && !el.scrollLeft) return;
+      const o = { k: el === top ? '' : skey(el, top), t: el.scrollTop, l: el.scrollLeft, a: '', x: 0 };
+      if (el.scrollLeft && el.children.length > 1) {       /* a row: remember which one is in the middle, so it stays there even if something is added before it */
+        const r = el.getBoundingClientRect(), mid = r.left + r.width / 2; let bd = 1e9;
+        for (let c = el.firstElementChild; c; c = c.nextElementSibling) { const id = c.dataset && (c.dataset.id || c.dataset.day); if (!id) continue; const cr = c.getBoundingClientRect(), d = Math.abs(cr.left + cr.width / 2 - mid); if (d < bd) { bd = d; o.a = id; o.x = cr.left - r.left; } }
+      }
+      out.s.push(o);
+    });
+    const a = document.activeElement;
+    if (a && a !== top && top.contains(a) && FIELD.test(a.tagName)) { const f = { k: skey(a, top), v: a.value, c: a.type === 'checkbox' || a.type === 'radio' ? a.checked : null, a: null, b: null }; try { f.a = a.selectionStart; f.b = a.selectionEnd; } catch (e) {} out.f = f; }
+    return out;
+  }
+  function viewBack(top, v) {
+    const put = () => {
+      v.s.forEach(o => {
+        const el = sfind(top, o.k); if (!el) return;
+        const was = el.style.scrollBehavior; el.style.scrollBehavior = 'auto';
+        let l = o.l;
+        if (o.a) { for (let c = el.firstElementChild; c; c = c.nextElementSibling) if (c.dataset && (c.dataset.id === o.a || c.dataset.day === o.a)) { l = Math.max(0, el.scrollLeft + c.getBoundingClientRect().left - el.getBoundingClientRect().left - o.x); break; } }
+        if (el.scrollTop !== o.t) el.scrollTop = o.t;
+        if (Math.abs(el.scrollLeft - l) > 1) el.scrollLeft = l;
+        el.style.scrollBehavior = was;
+      });
+    };
+    put();
+    if (v.f) {
+      const el = sfind(top, v.f.k);
+      if (el && FIELD.test(el.tagName)) { try { if (v.f.c !== null) el.checked = v.f.c; else if (el.value !== v.f.v) el.value = v.f.v; el.focus({ preventScroll: true }); if (v.f.a != null) el.setSelectionRange(v.f.a, v.f.b); } catch (e) {} }
+    }
+    const page = current; requestAnimationFrame(() => { if (current === page && top.isConnected && !downAt) put(); });          /* once more after the first paint, in case something settled after it (not if you have moved on or touched the screen) */
+  }
+  /* a broken piece of the web address (like %) is used as typed instead of throwing */
+  const unesc = s => { try { return decodeURIComponent(s); } catch (e) { return s; } };
+  App.parse = () => { const p = location.hash.replace(/^#\/?/, '').split('/').map(unesc).filter(Boolean); return { name: p[0] || 'home', args: p.slice(1) }; };
   App.route = () => {
     if (!ME && App.parse().name !== 'start') return;          /* the front page needs no group and no name */
     const r = App.parse(), known = TABS.some(t => t.id === r.name), root = $('#page');
@@ -675,20 +742,46 @@ window.App = (function () {
     current = page; curName = name;
     document.body.dataset.page = name;
     root.className = 'page page-' + name; root.innerHTML = '';
+    root.scrollTop = 0;          /* a new screen starts at the top (App.refresh, the in-place redraw, keeps the place instead) */
     $$('#tabs .tab').forEach(t => t.classList.toggle('on', t.dataset.tab === (page.tab || name)));
     try { page.render(root, r.args); } catch (e) { console.error(e); root.innerHTML = '<div class="empty"><p>Something went wrong on this screen.</p></div>'; }
-    root.classList.add('enter');
+    root.classList.add('enter'); lastSig = pageSig();
   };
   App.go = hash => { if (location.hash === hash) App.route(); else location.hash = hash; };
-  App.refresh = () => { if (current && (ME || curName === 'start')) { const r = App.parse(), root = $('#page'); if (current.leave) current.leave(); root.innerHTML = ''; current.render(root, r.args); } };
+  App.refresh = () => {
+    if (!(current && (ME || curName === 'start'))) return;
+    const r = App.parse(), root = $('#page'), v = viewSnap(root);
+    if (current.leave) current.leave();
+    root.classList.remove('enter');          /* a redraw is not a new page: no slide-in again */
+    root.innerHTML = '';
+    try { current.render(root, r.args); } finally { viewBack(root, v); lastSig = pageSig(); }
+  };
   App.currentPage = () => curName;
 
   /* ---------- following the group ----------
-     When something changes on another phone, redraw the screen, but never under someone's fingers:
-     not while a sheet is open and not in the middle of a game. It waits and redraws afterwards. */
-  let softT = 0;
-  const busy = () => ui.sheetOpen() || !!document.querySelector('#santaShield.on') || (curName === 'games' && App.parse().args.length > 0) || !!(current && current.busy && current.busy());
-  App.softRefresh = () => { clearTimeout(softT); softT = setTimeout(function tick() { if (!ME || !current) return; if (busy()) { softT = setTimeout(tick, 900); return; } App.refresh(); }, 260); };
+     When something changes on another phone, redraw the screen only if something that screen shows is different (see sig above),
+     one redraw at a time however many updates arrive, and never under someone's fingers: not while a sheet is open, a finger is on
+     the screen, it is still scrolling, a field is being typed in, or in the middle of a game. It waits and redraws afterwards. */
+  let softT = 0, softForce = false, lastScroll = 0, downAt = 0;
+  document.addEventListener('scroll', () => { lastScroll = Date.now(); }, { capture: true, passive: true });
+  ['pointerdown', 'touchstart'].forEach(t => document.addEventListener(t, () => { downAt = Date.now(); }, { capture: true, passive: true }));
+  ['pointerup', 'pointercancel', 'touchend', 'touchcancel', 'blur'].forEach(t => addEventListener(t, () => { downAt = 0; }, true));
+  const typing = () => { const a = document.activeElement, p = $('#page'); return !!(a && p && a !== p && p.contains(a) && (FIELD.test(a.tagName) || a.isContentEditable)); };
+  const busy = () => ui.sheetOpen() || !!document.querySelector('#santaShield.on') || (curName === 'games' && App.parse().args.length > 0) || !!(current && current.busy && current.busy()) ||
+    typing() || (downAt && Date.now() - downAt < 8000) || Date.now() - lastScroll < 350;
+  /* remote === true: it came from the group, so skip it if nothing this screen shows has changed. Anything else always redraws. */
+  App.softRefresh = remote => {
+    if (remote !== true) softForce = true;
+    if (softT) return;                       /* a redraw is already booked: it will pick this change up too */
+    softT = setTimeout(function tick() {
+      softT = 0;
+      if (!ME || !current) { softForce = false; return; }
+      if (busy()) { softT = setTimeout(tick, 400); return; }
+      const force = softForce; softForce = false;
+      if (!force && lastSig !== null) { const now = pageSig(); if (now !== null && now === lastSig) return; }
+      App.refresh();
+    }, 150);
+  };
   App.on('sync', keys => {
     if (keys.every(k => k === 'online')) return;          /* someone opened or closed the app: only the dots change */
     if (keys.indexOf('people') >= 0) {
@@ -698,9 +791,9 @@ window.App = (function () {
       App.renderShell(); if (whoApi) reWho();
     }
     if (!ME) { if (!ui.sheetOpen()) ui.who(true); return; }
-    App.softRefresh();
+    App.softRefresh(true);
   });
-  App.on('photo', () => App.softRefresh());
+  App.on('photo', () => { photoVer++; App.softRefresh(true); });
   App.on('people', () => { App.renderShell(); });
 
   addEventListener('hashchange', () => { while (ui.sheetOpen() && stack[stack.length - 1] && !stack[stack.length - 1].locked) stack[stack.length - 1].close(); App.route(); });

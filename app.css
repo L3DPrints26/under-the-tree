@@ -334,3 +334,13 @@ textarea.input{min-height:96px;resize:none;line-height:1.45}
 @keyframes eq{from{transform:scaleY(.25)}to{transform:scaleY(1)}}
 
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+/* long unbroken text (a pasted link, a 90-letter name, a huge price) wraps or is cut with dots instead of pushing the screen sideways */
+.sheet,.sheet-body,.sheet-head h2{min-width:0;overflow-wrap:anywhere}
+.sheet-body{overflow-x:hidden}
+.wbody,.wtitle,.wwhy,.d-title,.d-price,.d-note,.why li,.why li span,.backup,.backup b,.backup small,.pk-row,.pk-row b,.pk-row small,.pk-row span{min-width:0;overflow-wrap:anywhere}
+.wprice{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.d-price{max-width:100%;overflow-wrap:anywhere}
+.wpic{min-height:96px}
+.chip{max-width:100%;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.links a,.links .btn{min-width:0;max-width:100%;overflow-wrap:anywhere}

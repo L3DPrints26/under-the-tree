@@ -35,7 +35,8 @@
           '<label class="switch"><span class="s-text"><b>Show when I am online</b><small>The green dot on your ornament</small></span><input type="checkbox" id="pvOn"' + (p.online ? ' checked' : '') + '></label>' +
           '<label class="switch"><span class="s-text"><b>Show my scores</b><small>On the game and Santa leaderboards</small></span><input type="checkbox" id="pvSc"' + (p.scores ? ' checked' : '') + '></label>' +
           (A.features && A.features.picks ? '<button class="pv-link" id="pvPicks">Choose who can see my picks</button>' : '') + '</div>' +
-        '<p class="pv-note">The app asks once, in a pop-up, how you heard about it. That answer is anonymous. No name or group goes with it, nobody in your group sees it, and it is only used to learn how people find the app.</p></div>',
+        '<p class="pv-note">The app asks once, in a pop-up, how you heard about it. That answer is anonymous. No name or group goes with it, nobody in your group sees it, and it is only used to learn how people find the app.</p>' +
+        '<p class="pv-note">In the iPhone and iPad app, small ads from Google AdMob can show at the bottom of some screens. They are set to kids\' settings: not personalized, nothing above a G rating. No names or wishes go to the ad company. Tap "Report an ad" under any ad to tell us about one that is not okay.</p></div>',
       onMount(el, close) {
         $('#pvOn', el).onchange = e => set('online', e.target.checked);
         $('#pvSc', el).onchange = e => set('scores', e.target.checked);

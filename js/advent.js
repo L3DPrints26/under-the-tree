@@ -359,20 +359,47 @@
     const toStart = Math.round((new Date(year, 11, 1) - new Date(n.getFullYear(), n.getMonth(), n.getDate())) / 864e5);
     return { year: year, unlocked: unlocked, today: today, toStart: toStart };
   }
+  let yearWait = false, heldDoors = [];
+  /* the year it is on the server (Firebase), or 0 when that cannot be known or this phone's clock is more than a day off */
+  function serverYear() {
+    if (!(App.cloud && App.cloud.database)) return Promise.resolve(0);
+    const wait = new Promise(res => setTimeout(() => res(null), 20000));
+    return Promise.race([App.cloud.database().then(db => db.ref('.info/serverTimeOffset').once('value')).then(v => v.val()), wait])
+      .then(off => (typeof off === 'number' && Math.abs(off) <= 864e5) ? new Date(Date.now() + off).getFullYear() : 0);
+  }
   function openedSet(s) {
     if (DEMO === 'open' || DEMO === 'openall') {
       const demo = new Set();
       for (let d = 1; d <= s.unlocked; d++) if (DEMO === 'openall' || d !== s.today) demo.add(d);
       return demo;
     }
-    /* a new season starts with every door shut again */
+    /* A new season starts with every door shut again. The saved doors are the whole group's, so this is careful:
+       it only goes forward (never back to an older year), only by one year, only once December of the new year has really
+       started, and in a group only when the server's clock agrees. A wrong clock on one phone then cannot wipe everybody's doors,
+       and phones either side of New Year no longer undo each other. */
     const y = App.store.get('adventYear', null);
-    if (y !== s.year) { if (y != null) App.store.set('advent', {}); App.store.set('adventYear', s.year); }
+    if (y == null) App.store.set('adventYear', s.year);
+    else if (s.year > y) {
+      if (s.year === y + 1 && s.unlocked > 0 && !yearWait) {
+        const go = () => {
+          App.store.set('advent', {}); App.store.set('adventYear', s.year);
+          const d = heldDoors; heldDoors = []; yearWait = false; d.forEach(saveOpened);
+          if (App.currentPage() === 'advent') App.refresh();
+        };
+        if (!(App.space && App.space())) go();
+        else {
+          yearWait = true;
+          serverYear().then(sy => { if (sy === s.year) go(); else yearWait = false; }).catch(() => { yearWait = false; });
+        }
+      }
+      return new Set(yearWait ? heldDoors.filter(d => d >= 1 && d <= s.unlocked) : []);
+    }
     const all = App.store.get('advent', {}) || {}, mine = Array.isArray(all[App.me()]) ? all[App.me()] : [];
     return new Set(mine.filter(d => d >= 1 && d <= s.unlocked));
   }
   function saveOpened(day) {
     if (DEMO === 'open' || DEMO === 'openall') return;
+    if (yearWait) { if (heldDoors.indexOf(day) < 0) heldDoors.push(day); return; }
     let all = App.store.get('advent', {});
     if (!all || typeof all !== 'object' || Array.isArray(all)) all = {};
     const me = App.me(), mine = Array.isArray(all[me]) ? all[me] : [];
@@ -442,6 +469,7 @@
   }
 
   function render(root) {
+    flushDoors();                                  /* anything still waiting from a drag goes in before the doors are read */
     const s = season(), mine = openedSet(s);
     cur = { s: s, mine: mine, root: root };
     if (s.today && mine.has(s.today)) markOnDay(s, s.today);          /* today's door can only have been opened today */
@@ -470,7 +498,7 @@
       const grid = $('.adv-grid', root);
       let st = null;
       const cellAt = (x, y) => { const el = document.elementFromPoint(x, y); return el && el.closest ? el.closest('.adv-cell') : null; };
-      const apply = c => { if (st.seen.has(c)) return; st.seen.add(c); setDoor(c, +c.dataset.day, st.mode === 'open'); };
+      const apply = c => { if (st.seen.has(c)) return; st.seen.add(c); setDoor(c, +c.dataset.day, st.mode === 'open', true); };
       grid.addEventListener('pointerdown', e => {
         const c = e.target.closest('.adv-cell');
         if (!c || e.button) return;
@@ -486,7 +514,7 @@
         const c = cellAt(e.clientX, e.clientY);
         if (c) apply(c);
       });
-      const end = () => { if (st && st.on) dragEnd = Date.now(); st = null; };
+      const end = () => { if (st && st.on) { dragEnd = Date.now(); flushDoors(); } st = null; };
       grid.addEventListener('pointerup', end); grid.addEventListener('pointercancel', end);
     })();
     $('.adv-grid', root).addEventListener('click', e => {
@@ -587,17 +615,43 @@
     const me = App.me();
     if (Array.isArray(all[me])) { all[me] = all[me].filter(d => d !== day); App.store.set('advent', all); }
   }
+  /* Dragging across doors changes the screen at once, but the shared copy is written ONCE when the finger lifts (not once per door,
+     which would send a flood of updates to everybody else's phone). held: day -> open or closed; the last word on a door wins. */
+  let held = null, heldT = 0;
+  function hold(day, open) {
+    (held = held || new Map()).set(day, open);
+    clearTimeout(heldT); heldT = setTimeout(flushDoors, 2500);          /* safety net: if the lift is never seen, it still gets saved */
+  }
+  function flushDoors() {
+    clearTimeout(heldT); heldT = 0;
+    if (!held) return;
+    const m = held; held = null;
+    if (DEMO === 'open' || DEMO === 'openall') return;
+    let all = App.store.get('advent', {});
+    if (!all || typeof all !== 'object' || Array.isArray(all)) all = {};
+    const me = App.me(), had = Array.isArray(all[me]), mine = had ? all[me].slice() : [];
+    let changed = false;
+    m.forEach((open, day) => {
+      const i = mine.indexOf(day);
+      if (open && i < 0) { mine.push(day); changed = true; } else if (!open && i >= 0) { mine.splice(i, 1); changed = true; }
+    });
+    if (!changed) return;
+    all[me] = mine.sort((a, b) => a - b);
+    App.store.set('advent', all);                                      /* one save, so one update goes out */
+  }
+  addEventListener('pagehide', flushDoors);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) flushDoors(); });
   /* open or close one door without the pop-up (used when dragging across doors, and by "Close this door") */
-  function setDoor(cell, day, open) {
+  function setDoor(cell, day, open, drag) {
     if (!cur || cell.classList.contains('adv-locked')) return;
     const isOpen = cell.classList.contains('adv-open');
     if (open === isOpen) return;
     if (open) {
-      cur.mine.add(day); saveOpened(day); markOnDay(cur.s, day); if (App.prizes) App.prizes.collect(cur.s.year, day);
+      cur.mine.add(day); if (drag) hold(day, true); else saveOpened(day); markOnDay(cur.s, day); if (App.prizes) App.prizes.collect(cur.s.year, day);
       cell.classList.remove('adv-ready'); cell.classList.add('adv-open', 'adv-opening');
       later(() => cell.classList.remove('adv-opening'), App.reduced ? 80 : 1000);
     } else {
-      cur.mine.delete(day); saveClosed(day);
+      cur.mine.delete(day); if (drag) hold(day, false); else saveClosed(day);
       cell.classList.remove('adv-open', 'adv-opening'); cell.classList.add('adv-ready');
     }
     cell.setAttribute('aria-label', label(day, open ? 'open' : 'ready'));
@@ -656,7 +710,9 @@
 
   App.pages.advent = {
     render: render,
-    leave() { timers.forEach(clearTimeout); timers = []; cur = null; document.removeEventListener('visibilitychange', onVisible); },
+    /* only my own doors matter here: other people opening and closing theirs never redraws this screen */
+    sig() { const all = App.store.get('advent', {}); return App.sig('adventYear') + '\u0001' + JSON.stringify(all && typeof all === 'object' ? all[App.me()] || null : null); },
+    leave() { flushDoors(); timers.forEach(clearTimeout); timers = []; cur = null; document.removeEventListener('visibilitychange', onVisible); },
     /* the grid is sized with container units, so there is nothing to rebuild */
     onResize() {}
   };

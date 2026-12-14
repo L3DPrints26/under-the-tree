@@ -56,10 +56,12 @@
   }
 
   /* ---------- PIN and password (saved with the group as scrambled values, never the real thing) ----------
-     pins[name] = { s, h } for the PIN and { ps, ph } for the password. Either may be missing. */
+     pins[name] = { s, h } for the PIN and { ps, ph } for the password. Either may be missing.
+     New ones also get v:2 / pv:2, meaning "slow scramble" (PBKDF2, 120,000 rounds); older ones stay the quick kind until changed.
+     pins[name].r is only a random id that points at the private recovery email (see recover.js); the email itself is never saved here. */
   const KIND = {
-    pin: { salt: 's', hash: 'h', word: 'PIN', a: 'a PIN', rule: '4 to 8 numbers', ok: v => /^[0-9]{4,8}$/.test(v), bad: 'Use 4 to 8 numbers.' },
-    pw: { salt: 'ps', hash: 'ph', word: 'password', a: 'a password', rule: '6 or more letters or numbers', ok: v => v.length >= 6 && v.length <= 40, bad: 'Use 6 or more letters or numbers.' }
+    pin: { salt: 's', hash: 'h', ver: 'v', word: 'PIN', a: 'a PIN', rule: '4 to 8 numbers', ok: v => /^[0-9]{4,8}$/.test(v), bad: 'Use 4 to 8 numbers.' },
+    pw: { salt: 'ps', hash: 'ph', ver: 'pv', word: 'password', a: 'a password', rule: '6 or more letters or numbers', ok: v => v.length >= 6 && v.length <= 40, bad: 'Use 6 or more letters or numbers.' }
   };
   const pins = () => A.store.get('pins', {}) || {};
   const hasKind = (n, k) => !!(pins()[n] && pins()[n][KIND[k].hash]);
@@ -77,17 +79,23 @@
     return 'x' + (h1 >>> 0).toString(16) + (h2 >>> 0).toString(16);
   }
   const scramble = (name, salt, secret) => digest(salt + '|' + A.space() + '|' + name + '|' + secret);
+  const slowOk = !!(window.crypto && crypto.subtle && crypto.subtle.deriveBits);
+  async function slow(name, salt, secret) {
+    const enc = new TextEncoder(), key = await crypto.subtle.importKey('raw', enc.encode(secret), 'PBKDF2', false, ['deriveBits']);
+    const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', iterations: 120000, salt: enc.encode(salt + '|' + A.space() + '|' + name) }, key, 256);
+    return Array.from(new Uint8Array(bits), x => x.toString(16).padStart(2, '0')).join('');
+  }
   async function saveSecret(name, kind, value) {
-    const K = KIND[kind], s = A.uid() + A.uid(), h = await scramble(name, s, value), p = pins(), rec = Object.assign({}, p[name]);
-    rec[K.salt] = s; rec[K.hash] = h; p[name] = rec; A.store.set('pins', p); raw.set(okKey(name), sig(rec));
+    const K = KIND[kind], s = A.uid() + A.uid() + A.uid(), h = slowOk ? await slow(name, s, value) : await scramble(name, s, value), p = pins(), rec = Object.assign({}, p[name]);
+    rec[K.salt] = s; rec[K.hash] = h; if (slowOk) rec[K.ver] = 2; else delete rec[K.ver]; p[name] = rec; A.store.set('pins', p); raw.set(okKey(name), sig(rec));
   }
   async function secretRight(name, kind, value) {
     const K = KIND[kind], p = pins()[name]; if (!p || !p[K.hash]) return false;
-    const ok = (await scramble(name, p[K.salt], value)) === p[K.hash]; if (ok) raw.set(okKey(name), sig(p)); return ok;
+    const ok = (await (p[K.ver] === 2 && slowOk ? slow : scramble)(name, p[K.salt], value)) === p[K.hash]; if (ok) raw.set(okKey(name), sig(p)); return ok;
   }
   const signedIn = n => { const s = sig(pins()[n]); return !!s && raw.get(okKey(n), '') === s; };
   function dropSecret(name, kind) {
-    const K = KIND[kind], p = pins(), rec = Object.assign({}, p[name]); delete rec[K.salt]; delete rec[K.hash];
+    const K = KIND[kind], p = pins(), rec = Object.assign({}, p[name]); delete rec[K.salt]; delete rec[K.hash]; delete rec[K.ver];
     if (rec.h || rec.ph) p[name] = rec; else delete p[name];
     A.store.set('pins', p); raw.set(okKey(name), sig(p[name]));
   }
@@ -116,22 +124,33 @@
   const other = '<button class="btn ghost block" data-notme>Pick a different name</button>';
   const helper = name => { const org = organizer(); return org && org !== name ? esc(org) + ' can unlock it from the menu, under People.' : 'Whoever runs the group can unlock it from the menu, under People.'; };
   /* make or change a PIN or a password. resolves 'ok' or null (closed). Always the person's own choice. */
-  function makeSecret(name, kind) {
-    const K = KIND[kind];
+  const recOn = () => !!(A.recover && A.recover.ready());
+  const setRid = (name, rid) => { const p = pins(); if (!p[name]) return; const rec = Object.assign({}, p[name]); if (rid) rec.r = rid; else delete rec.r; p[name] = rec; A.store.set('pins', p); };
+  function makeSecret(name, kind, o) {
+    const K = KIND[kind]; o = o || {};
     return new Promise(res => {
-      let out = null; const change = hasKind(name, kind);
+      let out = null; const change = hasKind(name, kind) || !!o.forgot, wantMail = recOn() && !o.forgot && A.me() === name;
       A.ui.sheet({
         title: (change ? 'New ' + K.word + ' for ' : 'Make ' + K.a + ' for ') + name,
         html: '<p class="muted">' + (change ? 'Pick a new one.' : 'With ' + K.a + ' you can be ' + esc(name) + ' on another phone too.') + '</p>' +
           '<div style="margin-top:12px">' + field('lk1', kind, K.word.charAt(0).toUpperCase() + K.word.slice(1) + ', ' + K.rule) + field('lk2', kind, 'Type it again') + '</div>' +
+          (wantMail ? '<button type="button" class="btn ghost sm block" id="lkRecB" style="margin-top:8px">Add a recovery email (optional)</button>' +
+            '<div id="lkRec" hidden><label class="field"><span>Recovery email</span><input class="input" id="lkMail" type="email" autocomplete="email" autocapitalize="off" spellcheck="false"></label>' +
+            '<p class="muted" style="font-size:13px">Only used to send you a link if you forget. It is never shown to the group.</p></div>' : '') +
           '<p class="gp-msg" id="lkMsg"></p><div class="lk-stack"><button class="btn primary block" id="lkGo">Save</button></div>',
         onMount(el, close) {
-          const a = $('#lk1', el), b = $('#lk2', el), msg = $('#lkMsg', el), go = $('#lkGo', el);
+          const a = $('#lk1', el), b = $('#lk2', el), msg = $('#lkMsg', el), go = $('#lkGo', el), rb = $('#lkRecB', el), rbox = $('#lkRec', el);
+          if (rb) rb.onclick = () => { rbox.hidden = !rbox.hidden; rb.textContent = rbox.hidden ? 'Add a recovery email (optional)' : 'Skip the recovery email'; };
           const run = () => {
             if (!K.ok(a.value)) { msg.textContent = K.bad; return; }
             if (a.value !== b.value) { msg.textContent = 'Those two do not match.'; return; }
+            const em = rbox && !rbox.hidden ? $('#lkMail', el).value.trim().toLowerCase() : '';
+            if (em && !A.recover.valid(em)) { msg.textContent = 'Type the whole email, or skip it.'; return; }
             go.disabled = true;
-            saveSecret(name, kind, a.value).then(() => { out = 'ok'; close(); }, () => { go.disabled = false; msg.textContent = 'That did not save. Try again.'; });
+            saveSecret(name, kind, a.value).then(() => {
+              if (!em) { out = 'ok'; close(); return; }
+              A.recover.setup(em).then(rid => { if (rid) { setRid(name, rid); A.ui.toast('Recovery email is on.'); } else A.ui.toast('Saved. The email was not confirmed, so it is off.'); out = 'ok'; close(); });
+            }, () => { go.disabled = false; msg.textContent = 'That did not save. Try again.'; });
           };
           go.onclick = run; b.addEventListener('keydown', e => { if (e.key === 'Enter') run(); });
           setTimeout(() => { try { a.focus(); } catch (e) {} }, 260);
@@ -152,7 +171,7 @@
           (kinds.length > 1 ? '<div class="lk-seg">' + kinds.map(k => '<button data-k="' + k + '">' + (k === 'pin' ? 'PIN' : 'Password') + '</button>').join('') + '</div>' : '') +
           '<div id="lkField"></div><p class="gp-msg" id="lkMsg"></p>' +
           '<div class="lk-stack">' + (kinds.length ? '<button class="btn ' + (face ? '' : 'primary ') + 'block" id="lkGo">Sign in</button>' : '') + (o.stuck ? other : '') + '</div>' +
-          '<p class="lk-note">Forgot it? ' + helper(name) + '</p>',
+          '<p class="lk-note"><button type="button" class="btn ghost sm" id="lkForgot">Forgot passcode?</button></p>',
         onMount(el, close) {
           const msg = $('#lkMsg', el), go = $('#lkGo', el), box = $('#lkField', el), t = tries[name] = tries[name] || { n: 0, until: 0 };
           const show = k => { kind = k; if (!k) return; box.innerHTML = field('lkP', k, (k === 'pin' ? 'PIN' : 'Password') + ' for ' + esc(name)); $$('.lk-seg button', el).forEach(b => b.classList.toggle('on', b.dataset.k === k)); msg.textContent = '';
@@ -174,10 +193,46 @@
           if (go) go.onclick = run;
           const fb = $('#lkFace', el); if (fb) fb.onclick = () => faceCheck(name).then(ok => { if (ok) { raw.set(okKey(name), sig(pins()[name])); out = 'ok'; close(); } }, () => { msg.textContent = kinds.length ? 'That did not work. Use the other way.' : 'That did not work. Try again.'; });
           const nm = $('[data-notme]', el); if (nm) nm.onclick = () => { out = 'notme'; close(); };
+          $('#lkForgot', el).onclick = () => forgot(name).then(r => { if (r === 'ok') { out = 'ok'; close(); } });
           if (kinds.length && !face) setTimeout(() => { try { $('#lkP', el).focus(); } catch (e) {} }, 260);
         },
         onClose() { res(out); }
       });
+    });
+  }
+  /* forgot the PIN or password: with a recovery email, prove it by link and make a new one. Without, say who can unlock it. */
+  function forgot(name) {
+    const rid = (pins()[name] || {}).r;
+    if (rid && recOn()) return A.recover.forgot(rid).then(ok => {
+      if (!ok) return null;
+      const k = hasKind(name, 'pin') || !hasKind(name, 'pw') ? 'pin' : 'pw', ot = k === 'pin' ? 'pw' : 'pin';
+      return makeSecret(name, k, { forgot: true }).then(r => { if (r === 'ok' && hasKind(name, ot)) dropSecret(name, ot); return r; });
+    });
+    return new Promise(res => {
+      const org = organizer(), me = org === name;
+      A.ui.sheet({
+        title: 'Forgot passcode?',
+        html: '<p class="muted">' + (me ? 'You run this group, so nobody else can unlock your name.' : 'No recovery email was added for ' + esc(name) + '. ' + helper(name)) + '</p>' +
+          (me ? '' : '<p class="muted" style="margin-top:8px">After it is unlocked, pick your name again and make a new PIN or password.</p>') +
+          '<div class="lk-stack"><button class="btn primary block" data-close>OK</button></div>',
+        onClose() { res(null); }
+      });
+    });
+  }
+  /* add, change or take off the recovery email */
+  function recoverySheet(name) {
+    const on = !!(pins()[name] || {}).r;
+    A.ui.sheet({
+      title: 'Recovery email',
+      html: '<p class="muted">' + (on ? 'A recovery email is on.' : 'Optional.') + ' It is only used to send you a link if you forget your PIN or password. It is never shown to the group.</p>' +
+        '<label class="field" style="margin-top:12px"><span>' + (on ? 'New email' : 'Email') + '</span><input class="input" id="rsMail" type="email" autocomplete="email" autocapitalize="off" spellcheck="false"></label>' +
+        '<p class="gp-msg" id="rsMsg"></p><div class="lk-stack"><button class="btn primary block" id="rsGo">Send confirm link</button>' + (on ? '<button class="btn danger block" id="rsOff">Take it off</button>' : '') + '</div>',
+      onMount(el, close) {
+        const inp = $('#rsMail', el), msg = $('#rsMsg', el);
+        $('#rsGo', el).onclick = () => { const e = inp.value.trim().toLowerCase(); if (!A.recover.valid(e)) { msg.textContent = 'Type the whole email.'; return; }
+          A.recover.setup(e).then(rid => { if (rid) { setRid(name, rid); close(); A.ui.toast('Recovery email is on.'); } else msg.textContent = 'It was not confirmed, so nothing changed.'; }); };
+        const off = $('#rsOff', el); if (off) off.onclick = () => { setRid(name, ''); close(); A.ui.toast('Taken off.'); };
+      }
     });
   }
   /* the name belongs to another phone and has no PIN or password: it cannot be used here */
@@ -218,9 +273,10 @@
         const typed = (id, k) => { $('#' + id, el).onclick = () => {
           if (!hasKind(me, k)) { makeSecret(me, k).then(r => { if (r === 'ok') { A.ui.toast('Saved.'); again(); } }); return; }
           const K = KIND[k];
-          A.ui.sheet({ title: 'Your ' + K.word, html: '<div class="lk-stack"><button class="btn primary block" id="soCh">Change it</button><button class="btn danger block" id="soRm">Take it off</button></div><p class="gp-msg" id="soMsg"></p>',
+          A.ui.sheet({ title: 'Your ' + K.word, html: '<div class="lk-stack"><button class="btn primary block" id="soCh">Change it</button><button class="btn danger block" id="soRm">Take it off</button>' + (recOn() ? '<button class="btn block" id="soRec">Recovery email</button>' : '') + '</div><p class="gp-msg" id="soMsg"></p>',
             onMount(s2, c2) {
               $('#soCh', s2).onclick = () => { c2(); makeSecret(me, k).then(r => { if (r === 'ok') { A.ui.toast('Saved.'); again(); } }); };
+              const rc = $('#soRec', s2); if (rc) rc.onclick = () => { c2(); recoverySheet(me); };
               $('#soRm', s2).onclick = () => {
                 if (!hasKind(me, k === 'pin' ? 'pw' : 'pin') && !mine(me)) { $('#soMsg', s2).textContent = 'Keep one lock on this ' + App.dev + ', because ' + me + ' belongs to another phone.'; return; }
                 dropSecret(me, k); c2(); A.ui.toast('Taken off.'); again();

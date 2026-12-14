@@ -69,12 +69,12 @@
   `);
 
   /* ---------- the groups this device belongs to ---------- */
-  const groups = () => raw.get('groups', []) || [];
+  const groups = () => { const g = raw.get('groups', []); return Array.isArray(g) ? g.filter(x => x && typeof x.id === 'string') : []; };
   const saveGroups = g => raw.set('groups', g);
   const pretty = id => (id.length === 10 ? id.slice(0, 5) + '-' + id.slice(5) : id);
   const cleanCode = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
   const newCode = () => { const b = new Uint8Array(10); crypto.getRandomValues(b); return Array.from(b, x => LETTERS[x % 32]).join(''); };
-  const register = (id, name) => { const g = groups().filter(x => x.id !== id); g.push({ id, name: String(name || Group).replace(/[<>]/g, ).slice(0, 40) }); saveGroups(g); };
+  const register = (id, name) => { const g = groups().filter(x => x.id !== id); g.push({ id, name: String(name || 'Group').replace(/[<>]/g, '').slice(0, 40) }); saveGroups(g); };
   const hasLocalLists = () => { const l = raw.get('lists', null); return !!(l && Object.keys(l).length); };
   /* inside the iPhone app there is no web address, so invites point at the public page */
   const inviteLink = id => (/^https?:$/.test(location.protocol) ? location.origin + location.pathname + '#/join/' + id : location.protocol === 'capacitor:' ? 'https://l3dprints26.github.io/under-the-tree/#/join/' + id : '');
@@ -110,7 +110,23 @@
   const enc = s => encodeURIComponent(String(s)).replace(/\./g, '%2E');
   const dec = s => { try { return decodeURIComponent(s); } catch (e) { return s; } };
   const plain = v => !!v && typeof v === 'object' && !Array.isArray(v);
-  const parse = s => { if (s == null) return undefined; try { return JSON.parse(s); } catch (e) { return undefined; } };
+  /* keys that could reach Object.prototype or hide a prototype swap are never read from, or written to, the group */
+  const BAD = { '__proto__': 1, 'constructor': 1, 'prototype': 1 };
+  const bad = k => Object.prototype.hasOwnProperty.call(BAD, k);
+  const parse = s => { if (s == null) return undefined; try { return JSON.parse(s, (k, v) => (k === '__proto__' ? undefined : v)); } catch (e) { return undefined; } };
+  /* a piece that came down from the group must have the shape this app expects, or it is left out (the device keeps what it had) */
+  const hasOwn = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+  function shaped(k, v) {
+    if (v === undefined) return v;
+    if (k === 'lists') {
+      if (!plain(v)) return undefined;
+      const out = {};
+      Object.keys(v).forEach(n => { const l = v[n]; if (bad(n) || !plain(l)) return; const c = Object.assign({}, l); c.items = Array.isArray(l.items) ? l.items.filter(plain) : []; out[n] = c; });
+      return out;
+    }
+    if (k === 'people' || k === 'plans' || k === 'share' || k === 'pics' || k === 'orns' || k === 'history') return plain(v) ? v : undefined;
+    return v;
+  }
   function flat(k, v) {
     const out = {};
     if (v === undefined || v === null) return out;
@@ -126,8 +142,8 @@
     const keys = Object.keys(subs); if (!keys.length) return undefined;
     if ('~' in subs) return parse(subs['~']);
     const out = {};
-    keys.filter(s => s.indexOf('|') < 0).forEach(s => { out[dec(s)] = parse(subs[s]); });
-    keys.filter(s => s.indexOf('|') >= 0).forEach(s => { const i = s.indexOf('|'), p = dec(s.slice(0, i)), q = dec(s.slice(i + 1)); if (!plain(out[p])) out[p] = {}; out[p][q] = parse(subs[s]); });
+    keys.filter(s => s.indexOf('|') < 0).forEach(s => { const p = dec(s); if (bad(p)) return; out[p] = parse(subs[s]); });
+    keys.filter(s => s.indexOf('|') >= 0).forEach(s => { const i = s.indexOf('|'), p = dec(s.slice(0, i)), q = dec(s.slice(i + 1)); if (bad(p) || bad(q)) return; if (!hasOwn(out, p) || !plain(out[p])) out[p] = {}; out[p][q] = parse(subs[s]); });
     return out;
   }
   const same = (a, b) => { const ka = Object.keys(a), kb = Object.keys(b); return ka.length === kb.length && ka.every(s => a[s] === b[s]); };
@@ -188,12 +204,17 @@
   function onValue(snap) {
     const val = snap.val() || {}, d = getDirty(), changed = [];
     Object.keys(Object.assign({}, last, val)).forEach(k => {
-      if (NOSYNC[k]) return;
-      const mine = flat(k, A.store.get(k)), subs = Object.assign({}, val[k] || {});
+      if (NOSYNC[k] || bad(k) || !/^[A-Za-z0-9:_-]{1,40}$/.test(k)) return;
+      if (val[k] != null && !plain(val[k])) return;
+      const mine = flat(k, A.store.get(k)), subs = Object.assign({}, plain(val[k]) ? val[k] : {});
       if (d[k]) Object.keys(d[k]).forEach(s => { if (s in mine) subs[s] = mine[s]; else delete subs[s]; });   /* not sent yet: keep ours */
       if (same(subs, mine)) return;
       applying = true;
-      try { const v = unflat(subs); if (v === undefined) A.store.del(k); else A.store.set(k, v); } finally { applying = false; }
+      try {
+        const raw0 = unflat(subs), v = shaped(k, raw0);
+        if (raw0 !== undefined && v === undefined) return;      /* the wrong shape: keep what this device has */
+        if (v === undefined) A.store.del(k); else A.store.set(k, v);
+      } finally { applying = false; }
       changed.push(k);
     });
     last = val;

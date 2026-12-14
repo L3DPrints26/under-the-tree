@@ -15,7 +15,7 @@
 (function () {
   'use strict';
   const A = window.App, $ = A.$, $$ = A.$$, esc = A.esc, raw = A.store.raw;
-  const REL = '2026-12-13';
+  const REL = '2026-12-14';
   const DAY = 864e5;
   const DEMO = /^https?:$/.test(location.protocol) && /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && A.qs.get('whatsnew') === 'demo';
   const sameDay = t => !!t && new Date(t).toDateString() === new Date().toDateString();
@@ -56,17 +56,26 @@
     { k: 'pixel', n: 2, lay: 'three', shots: ['board', 'hub', 'tower'], eye: 'Games', t: 'Games in pixel art',
       p: 'All four games are redrawn in pixel art, and each game card has a pixel picture.', chip: 'Scoreboards with glowing LED digits' },
     { k: 'music', n: 3, lay: 'one', shots: ['music'], eye: 'Music', t: 'A new music sheet',
-      p: 'The current song on top, a seek bar, shuffle and repeat, and a picture for every song.', chip: '21 songs: All, Upbeat or Calm' },
+      p: 'The current song on top, a seek bar, shuffle and repeat, and a picture for every song. Pick a kind of music, or make your own lists.', chip: '43 songs, all at the same volume' },
     { k: 'eight', n: 1, lay: 'pair', shots: ['home', 'home8'], eye: '8-bit look', t: 'An optional 8-bit look',
       p: 'Turn it on in Settings for pixel letters, buttons and ornaments, like an old video game.' },
     { k: 'adv', n: 2, lay: 'two', shots: ['advent8', 'santa8'], eye: '8-bit look', t: 'Advent and Secret Santa, too', long: 1,
       p: 'The Advent calendar and Secret Santa have the 8-bit look as well, with a gold marker on the open tab.' },
     { k: 'ask', n: 1, lay: 'one', shots: ['heard'], eye: 'Also new', t: 'One quick question',
       p: 'The app asks how you heard about it. The answer is anonymous.' },
-    { k: 'fixes', n: 3, ring: 1, eye: 'Fixes', t: 'Small fixes', list: [
-      ['Subscribe link', 'The Subscribe button in the support pop-up now opens the right YouTube channel.'],
+    { k: 'fixes', n: 12, ring: 1, long: 1, eye: 'Fixes', t: 'Small fixes', list: [
+      ['Lists no longer jump', 'A list stays where you are when someone else changes something, like opening Advent doors.'],
+      ['Secret Santa', 'Votes are no longer erased, ties agree on every phone, and the draw stays if someone leaves.'],
+      ['Safer and steadier', 'Damaged or odd saved data can no longer blank the app or break other people\'s screens.'],
+      ['Santa pop-up', 'It waits for a quiet moment, so it will not open over a game or while you type.'],
+      ['Reminders', 'They follow your arrival time and only say the sleigh is on its way.'],
+      ['Countdown', 'It changes over at midnight and says Merry Christmas.'],
+      ['Wrong phone clock', 'A clock set far ahead no longer clears gifts or Advent doors.'],
+      ['Typing and long text', 'Turning the phone no longer erases a name you are typing, and long links wrap.'],
+      ['I got this', 'Editing a wish no longer clears its got mark.'],
+      ['8-bit look', 'Icons and pictures are clearer, backgrounds are pixelated, and switching needs no reload.'],
       ['Small phones', 'The buttons at the top of Home now fit on narrow phones.'],
-      ['Rudolph', 'One Advent fact about Rudolph was reworded.']] }
+      ['Subscribe link', 'The Subscribe button in the support pop-up opens the right YouTube channel.']] }
   ];
   CARDS[0].p = CARDS.reduce((s, c) => s + c.n, 0) + ' changes since the last update. Swipe to see them.';
   const N = CARDS.length;

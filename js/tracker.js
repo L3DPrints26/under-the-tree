@@ -220,9 +220,23 @@
     if (b) { const sm = b.querySelector('small'); if (sm && sm.textContent !== s.homeText) sm.textContent = s.homeText; }
     const y = String(eveYear()), k = seen(), mark = s.lvl >= 3 ? 3 : 1;
     if (k.y === y && (k.lvl || 0) >= mark) return;
-    if (A.ui.sheetOpen() || (A.tour && A.tour.running && A.tour.running())) return;
+    if (!calm()) return;   /* not now: the flag below is only written once it really shows, so it comes back next time */
     A.store.raw.set('tkSeen', { y: y, lvl: mark });
     sheet();
+  }
+  /* only pop up over a quiet screen: nothing open, no tour, no game being played, nobody typing, no ornament studio, Santa shield or coach on top */
+  function calm() {
+    if (A.ui.sheetOpen() || (A.tour && A.tour.running && A.tour.running())) return false;
+    const p = A.parse ? A.parse() : {};
+    if (p.name === 'games' && p.args && p.args.length) return false;
+    if (p.name === 'santa') return false;
+    if (document.querySelector('#ornEd, #coach, #santaShield.on')) return false;
+    const f = document.activeElement; if (f && /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName)) return false;
+    if (A.whatsnew && A.whatsnew.pending && A.whatsnew.pending() && p.name === 'home' && performance.now() < 120000) return false;   /* What's new goes first (but never blocks this for long) */
+    if (A.heard && A.heard.due && A.heard.due()) return false;
+    const ago = t => t && Date.now() - t < 5 * 6e4, r = A.store.raw;
+    if (ago(r.get('wnShown', 0)) || ago((r.get('heardAsk', null) || {}).shownAt) || ago((r.get('rate', null) || {}).at)) return false;
+    return true;
   }
   setInterval(nudge, 20000); setTimeout(nudge, 6000);
 
@@ -252,7 +266,7 @@
         $('#gaReset', el).onclick = () => save(23);
         $('#gaDone', el).onclick = () => close();
       },
-      onClose() { if (opts.back) setTimeout(sheet, 350); }
+      onClose() { try { if (A.remind && A.remind.on && A.remind.on()) A.remind.schedule(); } catch (e) {} if (opts.back) setTimeout(sheet, 350); }
     });
   }
 

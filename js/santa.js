@@ -146,6 +146,8 @@ button.ss-tile:active{transform:scale(.97)}
 .ss-meta .chip{height:var(--chip);font-size:var(--chipf);box-shadow:0 4px 12px rgba(0,0,0,.45)}
 .ss-after{flex:none;min-height:44px;display:flex;align-items:center;justify-content:center}
 .ss-after .btn{width:100%}
+.ss-left{flex:none;display:flex;flex-direction:column;gap:6px;padding:10px 12px;font-size:13.5px;line-height:1.35;overflow-wrap:anywhere}
+.ss-left .btn{align-self:flex-start}
 .ss-hint{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--muted)}
 .ss-hint svg{flex:none;color:var(--gold)}
 
@@ -316,7 +318,7 @@ button.ss-tile:active{transform:scale(.97)}
   /* ---------- state ---------- */
   let demoState = null;
   function blank() {
-    return { phase: 'vote', votes: {}, leader: null, result: null, config: { players: App.names.slice(), budget: null, date: '', note: '' }, pairs: '', peeked: {} };
+    return { phase: 'vote', votes: {}, leader: null, result: null, config: { players: App.names.slice(), budget: null, date: '', note: '' }, pairs: '', peeked: {}, left: [] };
   }
   function read() {
     const raw = DEMO ? demoState : App.store.get(KEY, null), s = blank();
@@ -324,21 +326,55 @@ button.ss-tile:active{transform:scale(.97)}
     const v = raw.votes || {}, c = raw.config || {}, r = raw.result;
     App.names.forEach(n => { if (valid(v[n])) s.votes[n] = v[n]; });
     if (valid(raw.leader)) s.leader = raw.leader;
-    if (Array.isArray(c.players)) { const pl = App.names.filter(n => c.players.indexOf(n) >= 0); if (pl.length >= MIN_PLAYERS) s.config.players = pl; }
+    let saved = [];
+    if (Array.isArray(c.players)) { saved = c.players.filter(n => typeof n === 'string'); const pl = App.names.filter(n => saved.indexOf(n) >= 0); if (pl.length >= MIN_PLAYERS) s.config.players = pl; }
     s.config.budget = c.budget > 0 ? Math.min(9999, Math.round(c.budget)) : null;
     s.config.date = parseDay(c.date) ? c.date : '';
     s.config.note = typeof c.note === 'string' ? c.note.slice(0, NOTE_MAX) : '';
     if (r && typeof r === 'object') s.result = { votes: +r.votes || 0, total: +r.total || 0, tied: Array.isArray(r.tied) ? r.tied.filter(valid) : [] };
+    /* the organizer left the group: the next person playing runs it (same answer on every phone), the draw stays */
+    if (!s.leader && (raw.phase === 'setup' || raw.phase === 'drawn')) {
+      const first = App.names.find(n => saved.indexOf(n) >= 0 || (!saved.length && s.config.players.indexOf(n) >= 0));
+      if (first) s.leader = first;
+    }
     if (s.leader && (raw.phase === 'setup' || raw.phase === 'drawn')) s.phase = raw.phase;
     if (s.phase === 'drawn') {
-      if (pairsOk(dec(raw.pairs), s.config.players)) {
+      /* a drawn name that left the group does not undo the draw for everybody: keep it and let the organizer redraw */
+      const drawn = saved.length ? saved : s.config.players;
+      if (pairsOk(dec(raw.pairs), drawn)) {
         s.pairs = raw.pairs;
+        s.left = drawn.filter(n => !valid(n));
+        s.config.players = drawn.filter(valid);
         s.config.players.forEach(n => { if (raw.peeked && raw.peeked[n]) s.peeked[n] = true; });
       } else s.phase = 'setup';
     }
     return s;
   }
-  function save() { if (DEMO) demoState = S; else App.store.set(KEY, S); }
+  /* Only the pieces THIS device changed are written, on top of the newest saved data. The screen's copy of the
+     state can be a little old (it waits while a finger is down or a sheet is open), so writing all of it would
+     erase votes, peeks or a fresh draw that other phones just made. `after` can clear things on purpose. */
+  let base = {};
+  const pieces = s => {
+    const o = { phase: s.phase, leader: s.leader, result: s.result, pairs: s.pairs };
+    Object.keys(s.votes).forEach(n => { o['votes|' + n] = s.votes[n]; });
+    Object.keys(s.peeked).forEach(n => { o['peeked|' + n] = s.peeked[n]; });
+    ['players', 'budget', 'date', 'note'].forEach(k => { o['config|' + k] = s.config[k]; });
+    const j = {}; Object.keys(o).forEach(k => { j[k] = JSON.stringify(o[k]); });
+    return j;
+  };
+  const load = s => { S = s; base = pieces(s); };
+  function save(after) {
+    if (DEMO) { demoState = S; return; }
+    const cur = App.store.get(KEY, null), f = cur && typeof cur === 'object' && !Array.isArray(cur) ? JSON.parse(JSON.stringify(cur)) : {};
+    ['votes', 'peeked', 'config'].forEach(k => { if (!f[k] || typeof f[k] !== 'object' || Array.isArray(f[k])) f[k] = {}; });
+    const now = pieces(S), put = (k, v) => { const i = k.indexOf('|'); if (i < 0) { if (v === undefined) delete f[k]; else f[k] = v; } else { const a = k.slice(0, i), b = k.slice(i + 1); if (v === undefined) delete f[a][b]; else f[a][b] = v; } };
+    Object.keys(now).forEach(k => { if (now[k] !== base[k]) put(k, now[k] === undefined ? undefined : JSON.parse(now[k])); });
+    Object.keys(base).forEach(k => { if (!(k in now)) put(k, undefined); });
+    if (after) after(f);
+    App.store.set(KEY, f);
+    base = now;
+  }
+  const hash = str => { let h = 5381; for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0; return Math.abs(h); };
 
   /* seeded states for screenshots and testing */
   function seed(kind, me) {
@@ -421,36 +457,44 @@ button.ss-tile:active{transform:scale(.97)}
   const VIEWS = {};
 
   /* 1. vote for the organizer */
+  /* people with no phone cannot vote, so they are not waited for (but anyone can still be voted for) */
+  const voters = me => App.names.filter(n => n === me || !(App.noPhone && App.noPhone(n)));
   VIEWS.vote = {
     html(me) {
       return '<div class="ss-body ss-vote">' +
         '<div class="ss-ask"><h2 class="h2">Who should run it?</h2><p data-ask></p></div>' +
         '<div class="ss-grid">' + App.names.map(n => tile(n, S.votes[me] === n)).join('') + '</div>' +
-        '<div class="ss-foot card"><div class="ss-prog"><b data-prog></b>' + dots(App.names, S.votes) + '</div>' +
+        '<div class="ss-foot card"><div class="ss-prog"><b data-prog></b>' + dots(voters(me), S.votes) + '</div>' +
         '<button type="button" class="btn ss-count">Count votes now</button></div></div>';
     },
     wire(el, me) {
-      const tok = token, all = App.names.length, btn = $('.ss-count', el);
+      const tok = token, vs = voters(me), all = vs.length, need = Math.min(MIN_TO_COUNT, all), btn = $('.ss-count', el);
       let counting = false;
       const sync = () => {
-        const n = App.names.filter(x => S.votes[x]).length, mine = S.votes[me];
+        const n = vs.filter(x => S.votes[x]).length, mine = S.votes[me];
         $$('.ss-tile', el).forEach(t => { const on = t.dataset.n === mine; t.classList.toggle('on', on); t.setAttribute('aria-pressed', on); });
         $('[data-ask]', el).textContent = (mine ? 'Your vote is in. Tap another name to change it, or tap ' + mine + ' again to take it back.' : 'Tap a name to cast your vote.') + ' Everyone sees who has voted. Nobody sees who you picked.';
         $('[data-prog]', el).textContent = n + ' of ' + all + ' have voted';
         $$('.ss-dot', el).forEach(d => d.classList.toggle('done', !!S.votes[d.dataset.n]));
         if (n >= all && !counting) { counting = true; el.classList.add('lock'); later(tally, App.reduced ? 300 : 900); }
         btn.textContent = counting ? 'Counting votes' : 'Count votes now';
-        btn.classList.toggle('is-off', counting || n < MIN_TO_COUNT);
-        btn.setAttribute('aria-disabled', counting || n < MIN_TO_COUNT);
+        btn.classList.toggle('is-off', counting || n < need);
+        btn.setAttribute('aria-disabled', counting || n < need);
       };
       el.addEventListener('click', e => {
         if (counting) return;
         const t = e.target.closest('.ss-tile');
         /* tap a name to vote for it, tap another to change, tap your own pick again to take the vote back */
-        if (t) { if (S.votes[me] === t.dataset.n) delete S.votes[me]; else S.votes[me] = t.dataset.n; save(); sync(); return; }
+        if (t) {
+          load(read());   /* start from the newest votes, then change only mine */
+          if (S.phase !== 'vote') { paint(true); return; }
+          if (S.votes[me] === t.dataset.n) delete S.votes[me]; else S.votes[me] = t.dataset.n;
+          save(); sync(); return;
+        }
         if (!e.target.closest('.ss-count')) return;
-        const missing = App.names.filter(x => !S.votes[x]);
-        if (all - missing.length < MIN_TO_COUNT) { App.ui.toast('At least ' + MIN_TO_COUNT + ' people need to vote first.'); return; }
+        load(read()); sync();
+        const missing = vs.filter(x => !S.votes[x]);
+        if (all - missing.length < need) { App.ui.toast('At least ' + need + (need === 1 ? ' person needs' : ' people need') + ' to vote first.'); return; }
         App.ui.confirm('Count votes now? ' + list(missing) + (missing.length === 1 ? ' has' : ' have') + ' not voted yet.', 'Count votes')
           .then(ok => { if (ok && tok === token && S.phase === 'vote' && !counting) tally(); });
       });
@@ -458,16 +502,19 @@ button.ss-tile:active{transform:scale(.97)}
     }
   };
   function tally() {
+    load(read());   /* count the newest votes; if another phone already counted, just show its result */
+    if (S.phase !== 'vote') { V = {}; paint(true); return; }
     const count = {}; let total = 0;
     App.names.forEach(n => { count[n] = 0; });
     App.names.forEach(n => { if (S.votes[n]) { count[S.votes[n]]++; total++; } });
     if (!total) return;
     const top = Math.max.apply(null, App.names.map(n => count[n]));
     const tied = App.names.filter(n => count[n] === top);
-    const winner = tied.length > 1 ? App.pick(tied) : tied[0];
+    /* a tie is broken the same way on every phone (not by chance), so everybody sees the same winner */
+    const winner = tied.length > 1 ? tied[hash(tied.join('|') + '#' + total + '#' + App.names.map(n => n + '>' + (S.votes[n] || '')).join(',')) % tied.length] : tied[0];
     S.phase = 'setup'; S.leader = winner; S.votes = {};
     S.result = { votes: top, total: total, tied: tied.length > 1 ? tied : [] };
-    save();
+    save(f => { f.votes = {}; });
     V = tied.length > 1 ? { mode: 'tie', tied: tied } : { mode: 'result' };
     paint(true);
   }
@@ -537,7 +584,7 @@ button.ss-tile:active{transform:scale(.97)}
         App.ui.confirm('Draw names for ' + c.players.length + ' players with ' + (c.budget ? 'a $' + c.budget + ' limit' : 'no price limit') + '?', 'Draw names').then(ok => {
           if (!ok || tok !== token || S.phase !== 'setup') return;
           S.pairs = enc(derange(S.config.players)); S.peeked = {}; S.phase = 'drawn';
-          save(); V = {}; paint(true);
+          save(f => { f.peeked = {}; f.config.players = S.config.players.slice(); }); V = {}; paint(true);   /* who was in the draw is written down, so a name leaving later cannot undo it */
           App.ui.toast('Names are drawn. Pass it around.');
           confetti($('.ss-hold', wrap) || wrap, 90);
         });
@@ -573,13 +620,16 @@ button.ss-tile:active{transform:scale(.97)}
           '<span class="ss-face ss-shown" aria-live="polite"></span><span class="ss-meta"></span></button>'
         : '<div class="ss-badge">' + icon('mug', 30) + '</div><h2 class="h2">You are sitting this one out.</h2>' +
           '<p>Names are drawn for the ' + pl.length + ' people playing.</p>';
-      return '<div class="ss-body ss-two ss-drawn"><section class="ss-a">' + a + '</section><section class="ss-b">' +
+      const gone = S.left && S.left.length ? '<div class="ss-left card" role="status"><b>' + esc(list(S.left)) + ' left the group.</b> ' +
+        (S.leader === me ? '<span>Redraw so nobody is without a person.</span><button type="button" class="btn" data-redraw>Redraw names</button>' : '<span>Waiting for ' + esc(S.leader) + ' to redraw.</span>') + '</div>' : '';
+      return '<div class="ss-body ss-two ss-drawn"><section class="ss-a">' + a + '</section><section class="ss-b">' + gone +
         (playing ? '<div class="ss-after">' + (S.peeked[me] ? WISH : HINT) + '</div>' : '') +
         '<div class="ss-peek card"><div class="ss-peek-t"><b>Who has peeked</b><span data-pk>' + seen + ' of ' + pl.length + '</span></div>' + dots(pl, S.peeked) + '</div>' +
         factsHTML(S.leader === me) + '</section></div>';
     },
     wire(el, me) {
       $('.ss-facts', el).onclick = () => factsTap(me);
+      const rd = $('[data-redraw]', el); if (rd) rd.onclick = () => redraw(token);
       el.addEventListener('click', e => {
         if (!e.target.closest('.ss-wish')) return;
         const got = matchOf(me);
@@ -592,8 +642,11 @@ button.ss-tile:active{transform:scale(.97)}
 
       const reveal = () => {
         timer = 0;
+        /* the organizer may have redrawn while this screen waited: use the newest draw */
+        const fresh = read();
+        if (fresh.pairs !== S.pairs || fresh.phase !== 'drawn') { load(fresh); stop(); paint(false); App.ui.toast('The names were just redrawn. Hold again to see yours.'); return; }
         const got = matchOf(me);
-        if (!got) { stop(); App.ui.toast('That did not work. Ask ' + S.leader + ' to redraw names.'); return; }
+        if (!got) { stop(); App.ui.toast(S.left && S.left.length ? 'The person you drew left the group. Ask ' + S.leader + ' to redraw names.' : 'That did not work. Ask ' + S.leader + ' to redraw names.'); return; }
         const p = App.person(got), c = S.config;
         face.style.setProperty('--c1', p.c[0]); face.style.setProperty('--c2', p.c[1]);
         face.innerHTML = App.ui.avatar(got, 96) + '<b>' + esc(got) + '</b>';
@@ -745,6 +798,18 @@ button.ss-tile:active{transform:scale(.97)}
       }
     });
   }
+  /* leader: new names for everyone who is still in the group */
+  function redraw(tok) {
+    App.ui.confirm('Redraw names? Everyone gets a new person and has to look again.', 'Redraw names', true).then(ok => {
+      if (!ok || tok !== token) return;
+      load(read());
+      if (S.phase !== 'drawn') { paint(true); return; }
+      S.pairs = enc(derange(S.config.players)); S.peeked = {}; S.left = [];
+      save(f => { f.peeked = {}; if (!f.config) f.config = {}; f.config.players = S.config.players.slice(); });
+      paint(true);
+      App.ui.toast('New names are drawn.');
+    });
+  }
   /* leader tools */
   function openTools() {
     const tok = token, drawn = S.phase === 'drawn';
@@ -765,15 +830,10 @@ button.ss-tile:active{transform:scale(.97)}
             if (tok !== token) return;
             if (act === 'edit') openDetails();
             else if (act === 'nophone') openNoPhone();
-            else if (act === 'redraw') App.ui.confirm('Redraw names? Everyone gets a new person and has to look again.', 'Redraw names', true).then(ok => {
-              if (!ok || tok !== token || S.phase !== 'drawn') return;
-              S.pairs = enc(derange(S.config.players)); S.peeked = {};
-              save(); paint(true);
-              App.ui.toast('New names are drawn.');
-            });
+            else if (act === 'redraw') redraw(tok);
             else App.ui.confirm('Start over? This clears the names and goes back to voting.', 'Start over', true).then(ok => {
               if (!ok || tok !== token) return;
-              S = blank(); save(); V = {}; paint(true);
+              S = blank(); save(f => { f.votes = {}; f.peeked = {}; f.pairs = ''; f.result = null; f.leader = null; }); V = {}; paint(true);
               App.ui.toast('Back to voting.');
             });
           }, 160);
@@ -784,12 +844,14 @@ button.ss-tile:active{transform:scale(.97)}
 
   /* ---------- page ---------- */
   App.pages.santa = {
+    /* the Secret Santa picture: votes, who is running it, the names and who has a phone */
+    sig() { return App.sig('santa', 'pins', 'owners', 'organizer', 'pics', 'privacy'); },
     render(root) {
       token++;
       const me = App.me();
       let after = null;
       if (DEMO && !demoState) demoState = seed(DEMO, me);
-      S = read(); V = {};
+      load(read()); V = {};
       if (DEMO && !demoDone) {
         demoDone = true;
         if (DEMO === 'result') V = { mode: 'result' };

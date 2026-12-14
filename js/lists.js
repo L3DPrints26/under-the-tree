@@ -16,32 +16,71 @@
     const n = blank(); n.id = it.id || n.id; n.name = it.name || ''; n.price = it.price || ''; n.note = it.note || ''; n.top = !!it.top;
     if (it.link) n.links = [it.link]; if (it.img) n.photos = [{ url: it.img }]; n.icon = EMOJI[it.emoji] || 'gift'; return n;
   }
+  /* Anything that came from storage or from the group is checked before the app uses it, so one bad value
+     (a string where a list should be, an empty wish, a strange id) can never stop the app from opening. */
+  const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
+  const BADKEY = { '__proto__': 1, 'constructor': 1, 'prototype': 1 };
+  const okKey = k => !Object.prototype.hasOwnProperty.call(BADKEY, k);
+  const safeId = s => String(s == null ? '' : s).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
+  const cleanLists = src => {
+    const out = {};
+    if (!isObj(src)) return out;
+    Object.keys(src).forEach(n => {
+      const l = src[n]; if (!okKey(n) || !isObj(l)) return;
+      const c = Object.assign({}, l), seen = {};
+      c.items = (Array.isArray(l.items) ? l.items : []).filter(isObj).map((it, i) => {
+        let id = safeId(it.id) || 'w' + i + 'x'; while (seen[id]) id += 'x'; seen[id] = 1;
+        if (it.id !== id) it = Object.assign({}, it, { id: id });
+        if (!Array.isArray(it.photos)) it.photos = [];
+        it.photos = it.photos.filter(isObj);
+        if (!Array.isArray(it.links)) it.links = [];
+        if (!Array.isArray(it.why)) it.why = [];
+        if (it.backup != null && !isObj(it.backup)) it.backup = null;
+        return it;
+      });
+      if (l.order !== undefined) c.order = Array.isArray(l.order) ? l.order.filter(x => typeof x === 'string') : [];
+      out[n] = c;
+    });
+    return out;
+  };
+  const cleanMap = src => { const out = {}; if (isObj(src)) Object.keys(src).forEach(k => { if (okKey(k)) out[k] = src[k]; }); return out; };
+  const own = n => (typeof n === 'string' && okKey(n) && Object.prototype.hasOwnProperty.call(lists, n) ? lists[n] : null);
   A.data = {
     init() {
-      lists = A.store.get('lists', null);
-      if (!lists) {
-        lists = {};
-        let old = null; try { old = JSON.parse(localStorage.getItem('xmas2026-data') || 'null'); } catch (e) {}
-        A.names.forEach(n => { lists[n] = { items: old && old[n] && Array.isArray(old[n].items) ? old[n].items.map(fromLegacy) : [] }; });
+      try {
+        lists = A.store.get('lists', null);
+        if (!lists) {
+          lists = {};
+          let old = null; try { old = JSON.parse(localStorage.getItem('xmas2026-data') || 'null'); } catch (e) {}
+          A.names.forEach(n => { lists[n] = { items: old && isObj(old[n]) && Array.isArray(old[n].items) ? old[n].items.filter(isObj).map(fromLegacy) : [] }; });
+        }
+        lists = cleanLists(lists);
+        A.names.forEach(n => { if (!lists[n] || !Array.isArray(lists[n].items)) lists[n] = { items: [] }; });
+        /* pictures pasted into old lists as raw data move into the photo store, so lists stay small */
+        Object.keys(lists).forEach(n => lists[n].items.forEach(it => { it.photos.forEach((p, i) => { if (p && typeof p.url === 'string' && /^data:image\//.test(p.url)) it.photos[i] = { id: A.photos.put(p.url) }; }); }));
+        plans = A.store.get('plans', null);
+        if (!plans) { plans = {}; const old = cleanMap(A.store.get('claims', {})); Object.keys(old).forEach(id => { const g = old[id]; if (A.names.indexOf(g) >= 0) (plans[g] = plans[g] || {})[id] = 'getting'; }); }
+        plans = cleanMap(plans); Object.keys(plans).forEach(g => { plans[g] = cleanMap(plans[g]); });
+        share = cleanMap(A.store.get('share', {}));
+        if (A.seed) A.seed.apply(lists, blank);
+        rollover();
+      } catch (e) {
+        /* something unexpected: open with empty lists for now, and do NOT save them over what is stored */
+        console.error(e);
+        lists = {}; plans = {}; share = {};
+        A.names.forEach(n => { lists[n] = { items: [] }; });
+        return;
       }
-      A.names.forEach(n => { if (!lists[n] || !Array.isArray(lists[n].items)) lists[n] = { items: [] }; });
-      /* pictures pasted into old lists as raw data move into the photo store, so lists stay small */
-      Object.keys(lists).forEach(n => ((lists[n] && lists[n].items) || []).forEach(it => { (it.photos || []).forEach((p, i) => { if (p && p.url && /^data:image\//.test(p.url)) it.photos[i] = { id: A.photos.put(p.url) }; }); }));
-      plans = A.store.get('plans', null);
-      if (!plans) { plans = {}; const old = A.store.get('claims', {}); Object.keys(old).forEach(id => { const g = old[id]; if (A.names.indexOf(g) >= 0) (plans[g] = plans[g] || {})[id] = 'getting'; }); }
-      share = A.store.get('share', {});
-      if (A.seed) A.seed.apply(lists, blank);
-      rollover();
       A.data.save();
     },
     save() { A.store.set('lists', lists); A.store.set('plans', plans); A.store.set('share', share); },
-    items: n => (lists[n] ? lists[n].items : []),
-    order: n => (lists[n] && Array.isArray(lists[n].order) ? lists[n].order : []),
-    setOrder(n, ids) { if (lists[n]) lists[n].order = ids.slice(); },
+    items: n => (own(n) ? own(n).items : []),
+    order: n => (own(n) && Array.isArray(own(n).order) ? own(n).order : []),
+    setOrder(n, ids) { if (own(n)) own(n).order = ids.slice(); },
     find: (n, id) => A.data.items(n).find(x => x.id === id),
     /* take a wish off someone's list, and out of everyone's picks */
     remove(n, id) {
-      if (!lists[n]) return;
+      if (!own(n)) return;
       lists[n].items = A.data.items(n).filter(x => x.id !== id);
       Object.keys(plans).forEach(g => { if (plans[g]) plans[g][id] = undefined; });
       A.data.save();
@@ -59,14 +98,30 @@
   };
   /* January still counts as last Christmas. From February the next season starts and received gifts move to Past years. */
   const seasonYear = () => { const d = A.now(); return d.getMonth() === 0 ? d.getFullYear() - 1 : d.getFullYear(); };
+  /* Moving received gifts to Past years and clearing every "I'm getting this" is a change for the WHOLE group, so a phone whose
+     clock is wrong must not do it. On a group device the season may only advance one year at a time, and only when the server's
+     clock (Firebase) agrees with this phone's date within a day; with no connection it simply waits for the next launch.
+     A phone with no group only changes its own data, so it just checks that the jump is one year. */
+  function doRoll(season) {
+    const hist = cleanMap(A.store.get('history', {}));
+    A.names.forEach(n => { lists[n].items = lists[n].items.filter(it => { if (!it.got) return true; const y = hist[it.got] = isObj(hist[it.got]) ? hist[it.got] : {}; const yn = (y[n] = Array.isArray(y[n]) ? y[n] : []); if (!yn.some(x => x && x.id === it.id)) yn.push(it); return false; }); });
+    A.store.set('history', hist); plans = {};
+    A.store.set('season', season);
+  }
   function rollover() {
     const season = seasonYear(), last = A.store.get('season', season);
-    if (season > last) {
-      const hist = A.store.get('history', {});
-      A.names.forEach(n => { lists[n].items = lists[n].items.filter(it => { if (!it.got) return true; const y = hist[it.got] = hist[it.got] || {}; (y[n] = y[n] || []).push(it); return false; }); });
-      A.store.set('history', hist); plans = {};
-    }
-    A.store.set('season', season);
+    if (!(season > last)) { if (!A.store.get('season', null)) A.store.set('season', season); return; }   /* never move the season backwards */
+    if (!(A.space && A.space())) { if (season === last + 1) doRoll(season); return; }
+    if (season !== last + 1 || !(A.cloud && A.cloud.database)) return;
+    const wait = new Promise(res => setTimeout(() => res(null), 20000));
+    Promise.race([A.cloud.database().then(db => db.ref('.info/serverTimeOffset').once('value')).then(v => v.val()), wait]).then(off => {
+      if (typeof off !== 'number' || Math.abs(off) > 864e5) return;                     /* no server time, or this clock is more than a day off */
+      const d = new Date(Date.now() + off), ok = (d.getMonth() === 0 ? d.getFullYear() - 1 : d.getFullYear()) === season;
+      const now = A.store.get('season', season);
+      if (!ok || !(season > now) || !A.space()) return;
+      doRoll(season); A.data.save();
+      if (!A.ui.sheetOpen()) A.refresh();
+    }).catch(() => {});
   }
   function openPast(who) {
     const hist = A.store.get('history', {}), years = Object.keys(hist).filter(y => hist[y][who] && hist[y][who].length).sort().reverse();
@@ -97,6 +152,8 @@
   /* picks are private: only the person who made them sees them, plus anyone they chose to share with.
      The person a gift is for never sees picks on their own list. */
   const PLAN = { getting: 'Getting this', bought: 'Already got it' };
+  const planName = v => (Object.prototype.hasOwnProperty.call(PLAN, v) ? PLAN[v] : 'Getting this');
+  const byId = id => document.querySelector('.wcard[data-id="' + (window.CSS && CSS.escape ? CSS.escape(id) : String(id).replace(/[^A-Za-z0-9_-]/g, '')) + '"]');
   const myPlan = id => (plans[A.me()] || {})[id] || '';
   const setPlan = (id, v) => { const p = plans[A.me()] || (plans[A.me()] = {}); if (v) p[id] = v; else p[id] = undefined; };
   const sharedPlans = (id, owner) => !PICKS() ? [] : A.names.filter(g => g !== A.me() && g !== owner && (share[g] || []).indexOf(A.me()) >= 0 && plans[g] && plans[g][id]).map(g => ({ who: g, st: plans[g][id] }));
@@ -107,7 +164,7 @@
   const gettingNote = (who, mp, n) => (mp || n) ? '<div class="wshh">' + A.icon('lock', 24) + '<span><b>' + (mp && n ? 'Someone else is getting this too' : mp ? 'You are getting this' : 'Someone is already getting this') + '</b><small>' + "Shh! " + esc(who) + " can't see this. Don't tell." + '</small></span></div>' : '';
   function toggleGetting(who, id) {
     const was = myPlan(id); setPlan(id, was ? '' : 'getting'); A.data.save();
-    const it = A.data.find(who, id), card = document.querySelector('.wcard[data-id="' + id + '"]');
+    const it = A.data.find(who, id), card = byId(id);
     if (card && it) { const t = document.createElement('div'); t.innerHTML = cardHTML(who, it, false); card.replaceWith(t.firstElementChild); }
     A.ui.toast(was ? 'Taken off.' : 'Saved. Everyone but ' + who + ' will see that someone is getting it.');
   }
@@ -138,15 +195,15 @@
   const helps = who => who !== A.me() && A.noPhone && A.noPhone(who) && !(A.lock && A.lock.has(who));
   function cardHTML(who, it, mine) {
     const p = A.person(who), src = firstPhoto(it), n = (it.photos || []).length, mp = mine ? '' : myPlan(it.id), others = mine ? [] : sharedPlans(it.id, who), nTaken = mine || PICKS() ? 0 : takenBy(it.id, who);
-    const act = mine ? '<button class="btn sm" data-edit="' + it.id + '">' + A.icon('pencil', 16) + 'Edit</button><button class="btn sm' + (it.got ? ' green' : '') + '" data-got="' + it.id + '">' + A.icon('check', 16) + (it.got ? 'Got it' : 'I got this') + '</button>'
-      : (helps(who) ? '<button class="btn sm" data-edit="' + it.id + '">' + A.icon('pencil', 16) + 'Edit</button>' : '') + '<button class="btn sm' + (mp ? ' primary' : '') + '" data-plan="' + it.id + '">' + A.icon(PICKS() ? (mp ? 'check' : 'lock') : (mp ? 'check' : 'gift'), 16) + (mp ? (PICKS() ? PLAN[mp] : 'You are getting this') : !PICKS() ? 'I am getting this' : (helps(who) ? 'My pick' : 'Add to my picks')) + '</button>';
-    return '<article class="wcard' + (it.top ? ' is-top' : '') + (it.got ? ' is-got' : '') + '" data-id="' + it.id + '" style="--c2:' + p.c[1] + ';--c3:' + p.c[2] + '">' +
+    const act = mine ? '<button class="btn sm" data-edit="' + esc(it.id) + '">' + A.icon('pencil', 16) + 'Edit</button><button class="btn sm' + (it.got ? ' green' : '') + '" data-got="' + esc(it.id) + '">' + A.icon('check', 16) + (it.got ? 'Got it' : 'I got this') + '</button>'
+      : (helps(who) ? '<button class="btn sm" data-edit="' + esc(it.id) + '">' + A.icon('pencil', 16) + 'Edit</button>' : '') + '<button class="btn sm' + (mp ? ' primary' : '') + '" data-plan="' + esc(it.id) + '">' + A.icon(PICKS() ? (mp ? 'check' : 'lock') : (mp ? 'check' : 'gift'), 16) + (mp ? (PICKS() ? planName(mp) : 'You are getting this') : !PICKS() ? 'I am getting this' : (helps(who) ? 'My pick' : 'Add to my picks')) + '</button>';
+    return '<article class="wcard' + (it.top ? ' is-top' : '') + (it.got ? ' is-got' : '') + '" data-id="' + esc(it.id) + '" style="--c2:' + p.c[1] + ';--c3:' + p.c[2] + '">' +
       '<div class="wpic">' + (src ? photoBox(src) : (A.illus ? A.illus(it.icon || 'gift', 64, 'ph') : A.icon(it.icon || 'gift', 64, 'ph'))) +
       '<div class="wbadges">' + (it.got ? '<span class="chip green">' + A.icon('check') + (mine ? 'You got it' : esc(who) + ' got this') + '</span>' : badges(it)) + '</div>' + (n > 1 ? '<span class="wcount">' + A.icon('photo', 14) + n + '</span>' : '') + '</div>' +
       '<div class="wbody"><h3 class="wtitle">' + esc(it.name) + '</h3>' + (it.price ? '<div class="wprice">' + esc(it.price) + '</div>' : '') +
       ((it.why && it.why[0]) || it.note ? '<p class="wwhy">' + esc((it.why && it.why[0]) || it.note) + '</p>' : '') +
       (it.backup && it.backup.name ? '<p class="wbackup">' + A.icon('swap', 14) + '<span>Backup: ' + esc(it.backup.name) + '</span></p>' : '') +
-      (others.length ? '<div class="wshare">' + others.map(o => '<span class="chip">' + esc(o.who) + ': ' + PLAN[o.st].toLowerCase() + '</span>').join('') + '</div>' : '') +
+      (others.length ? '<div class="wshare">' + others.map(o => '<span class="chip">' + esc(o.who) + ': ' + planName(o.st).toLowerCase() + '</span>').join('') + '</div>' : '') +
       (PICKS() ? '' : gettingNote(who, mp, nTaken)) +
       '<div class="wacts">' + act + '</div></div></article>';
   }
@@ -197,7 +254,7 @@
       dragEnd = Date.now(); stop();
       A.data.setOrder(who, ids); A.data.save();
       A.refresh();
-      const nc = document.querySelector('.wcard[data-id="' + id + '"]');
+      const nc = byId(id);
       if (nc && nc.scrollIntoView) nc.scrollIntoView({ inline: 'center', block: 'nearest' });
       A.ui.toast('Moved. Everyone sees your list in this order.');
     };
@@ -229,6 +286,8 @@
   A.openPicks = () => openPicks();
   A.pages.list = {
     tab: 'home',
+    /* what this screen shows. A change from the group about someone else's list, or the Advent calendar, leaves it alone */
+    sig(args) { const who = args[0]; return A.sig('pics', 'orns', 'about', 'plans', 'share', 'reports', 'hidden', 'pins', 'owners', 'season') + '\u0001' + JSON.stringify([A.data.items(who), A.data.order(who)]); },
     render(root, args) {
       const who = args[0]; if (A.names.indexOf(who) < 0) { A.go('#/'); return; }
       const mine = who === A.me();
@@ -291,7 +350,7 @@
   }
   function openPicks() {
     const me = A.me(), mine = plans[me] || {}, rows = [], sh = share[me] || [];
-    A.names.forEach(n => { if (n === me) return; A.data.items(n).forEach(it => { if (mine[it.id]) rows.push('<div class="pk-row">' + A.ui.avatar(n, 30) + '<span class="grow"><b>' + esc(it.name) + '</b><small>For ' + n + '</small></span><span class="chip ' + (mine[it.id] === 'bought' ? 'green' : 'gold') + '">' + PLAN[mine[it.id]] + '</span></div>'); }); });
+    A.names.forEach(n => { if (n === me) return; A.data.items(n).forEach(it => { if (mine[it.id]) rows.push('<div class="pk-row">' + A.ui.avatar(n, 30) + '<span class="grow"><b>' + esc(it.name) + '</b><small>For ' + n + '</small></span><span class="chip ' + (mine[it.id] === 'bought' ? 'green' : 'gold') + '">' + planName(mine[it.id]) + '</span></div>'); }); });
     A.ui.sheet({
       title: 'My picks',
       html: (rows.length ? rows.join('') : '<p class="muted">Nothing picked yet. Open a list and tap "Add to my picks" on a wish.</p>') +
@@ -309,7 +368,7 @@
     const mine = who === A.me(), mp = mine ? '' : myPlan(id), pics = (it.photos || []).map(A.photos.src).filter(Boolean), b = it.backup;
     const bsrc = b && b.photo ? A.photos.src(b.photo) : '';
     const act = mine ? '<button class="btn" data-edit>' + A.icon('pencil', 18) + 'Edit</button>'
-      : (helps(who) ? '<button class="btn" data-edit>' + A.icon('pencil', 18) + 'Edit</button>' : '') + '<button class="btn' + (mp ? ' primary' : '') + '" data-plan>' + A.icon(PICKS() ? (mp ? 'check' : 'lock') : (mp ? 'check' : 'gift'), 18) + (mp ? (PICKS() ? PLAN[mp] : 'You are getting this') : PICKS() ? 'Add to my picks' : 'I am getting this') + '</button>';
+      : (helps(who) ? '<button class="btn" data-edit>' + A.icon('pencil', 18) + 'Edit</button>' : '') + '<button class="btn' + (mp ? ' primary' : '') + '" data-plan>' + A.icon(PICKS() ? (mp ? 'check' : 'lock') : (mp ? 'check' : 'gift'), 18) + (mp ? (PICKS() ? planName(mp) : 'You are getting this') : PICKS() ? 'Add to my picks' : 'I am getting this') + '</button>';
     return A.ui.sheet({
       title: mine ? 'Your wish' : A.poss(who) + ' wish', wide: true,
       html: '<div class="gal">' + (pics.length ? pics.map(s => '<div>' + photoBox(s) + '</div>').join('') : '<div>' + (A.illus ? A.illus(it.icon || 'gift', 90, 'ph') : A.icon(it.icon || 'gift', 90, 'ph')) + '</div>') + '</div>' +
@@ -406,7 +465,7 @@
         $('#fSave', el).onclick = () => {
           const name = val('#fName'); if (!name) { $('#fName', el).focus(); A.ui.toast('Give it a name first.'); return; }
           readLinks();
-          const rec = Object.assign(blank(), { id: editing ? id : A.uid(), name, price: val('#fPrice'), photos, links: links.map(fixUrl).filter(Boolean), why: val('#fWhy').split('\n').map(s => s.replace(/^[-*•\s]+/, '').trim()).filter(Boolean), note: val('#fNote'), icon, top: $('#fTop', el).checked, santa: $('#fSanta', el).checked });
+          const rec = Object.assign(blank(), editing ? it : {}, { id: editing ? id : A.uid(), name, price: val('#fPrice'), photos, links: links.map(fixUrl).filter(Boolean), why: val('#fWhy').split('\n').map(s => s.replace(/^[-*•\s]+/, '').trim()).filter(Boolean), note: val('#fNote'), icon, top: $('#fTop', el).checked, santa: $('#fSanta', el).checked });
           const bn = val('#bName'); rec.backup = bn ? { name: bn, price: val('#bPrice'), link: fixUrl(val('#bLink')), note: val('#bNote'), photo: b.photo || null } : null;
           const arr = A.data.items(who);
           if (rec.top) arr.forEach(x => { if (x.id !== rec.id) x.top = false; });

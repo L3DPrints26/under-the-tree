@@ -21,8 +21,8 @@
        Safari the front page offers "Open in the app" first, because the website and the app are separate devices. */
     if (code && fresh && !A.iosWeb) { A.ui.toast('Joining the group…'); A.cloud.join(code, false).then(function () { location.hash = '#/'; location.reload(); }, function () { A.go('#/start/join/' + code); }); return; }
     if (fresh) { location.hash = code ? '#/start/join/' + code : '#/start'; A.route(); return; }      /* brand new here: the front page, where you start or join a group */
-    if (A.data) A.data.init();
-    if (!A.me()) A.ui.who(true); else A.route();
+    try { if (A.data) A.data.init(); } catch (e) { console.error(e); }
+    try { if (!A.me()) A.ui.who(true); else A.route(); } catch (e) { console.error(e); try { A.route(); } catch (x) { console.error(x); } }
     if (code) A.go('#/start/join/' + code);
-  });
+  }).catch(function (e) { console.error(e); try { A.route(); } catch (x) { console.error(x); } });
 })();

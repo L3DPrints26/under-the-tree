@@ -72,13 +72,13 @@
 
   /* whoever runs the group: look at reports and take a wish off for everyone */
   function reportsSheet() {
-    const r = reports(), ids = Object.keys(r).sort((a, b) => (r[b].t || 0) - (r[a].t || 0));
+    const r = reports(), ids = Object.keys(r).filter(k => r[k] && typeof r[k] === 'object').sort((a, b) => (r[b].t || 0) - (r[a].t || 0));
     A.ui.sheet({
       title: 'Reports',
       html: ids.length ? ids.map(k => {
         const x = r[k], still = A.names.indexOf(x.o) >= 0 && A.data.find(x.o, x.w);
         return '<div class="sf-rep"><b>' + esc(x.n || 'A wish') + '</b><small>On ' + esc(A.poss(x.o)) + ' list. ' + esc(x.by || 'Someone') + ' said: ' + esc(String(x.why || '').toLowerCase()) + '.</small>' +
-          '<div class="sf-acts">' + (still ? '<button class="btn sm danger" data-off="' + k + '">Take the wish off</button>' : '<span class="chip">Already gone</span>') + '<button class="btn sm" data-ok="' + k + '">' + (still ? 'It is fine' : 'Clear') + '</button></div></div>';
+          '<div class="sf-acts">' + (still ? '<button class="btn sm danger" data-off="' + esc(k) + '">Take the wish off</button>' : '<span class="chip">Already gone</span>') + '<button class="btn sm" data-ok="' + esc(k) + '">' + (still ? 'It is fine' : 'Clear') + '</button></div></div>';
       }).join('') : '<p class="muted">No reports. Nice group.</p>',
       onMount(el, close) {
         const again = () => { close(); reportsSheet(); };

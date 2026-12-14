@@ -24,8 +24,12 @@
     out.push({ id: 213, go: 'support', at: new Date(y, 11, 26, 11, 0), body: 'Hope it was a good Christmas. If the app helped, you can share it or say thanks.' });
     out.push({ id: 201, go: '#/', at: new Date(y, 11, 24, 8, 0), body: 'It is Christmas Eve. Santa is on his way. Track him in the app all day.' });
     out.push({ id: 200, go: '#/', at: new Date(y, 11, 24, 17, 0), body: 'Santa is on his way. The tracker is on.' });
-    out.push({ id: 202, go: '#/', at: new Date(y, 11, 24, 21, 30), body: 'Santa is almost to your city. Time to get ready for bed.' });
-    out.push({ id: 203, go: '#/', at: new Date(y, 11, 24, 22, 45), body: 'Santa is coming into your city! Lights out, right now.' });
+    /* bedtime nudges follow the arrival hour the grown-up set on the tracker (default 11 pm). They never say he is here:
+       only that the sleigh is on its way and it is time for bed. */
+    let h = 23; try { const v = raw.get('tkArr', 23); if (typeof v === 'number' && v >= 20 && v <= 27) h = Math.round(v * 2) / 2; } catch (e) {}
+    const arr = new Date(y, 11, 24, Math.floor(h), (h % 1) * 60), before = mins => new Date(arr.getTime() - mins * 6e4);
+    out.push({ id: 202, go: '#/', at: before(120), body: "Santa's sleigh is on its way. Time to get ready for bed." });
+    out.push({ id: 203, go: '#/', at: before(45), body: "The sleigh is still flying. Time to head to bed so Santa can do his work." });
     return out.filter(x => x.at > now);
   }
 

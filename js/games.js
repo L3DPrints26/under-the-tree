@@ -1474,6 +1474,8 @@ body #chaseDone{height:36px;padding:0 16px;background:rgba(255,255,255,.12);colo
     if (active) { const a = active; active = null; try { a.destroy(); } catch (e) { console.error(e); } }
   }
   A.pages.games = {
+    /* the hub shows the best scores; a game that is being played is never redrawn from here */
+    sig(args) { return args && args.length ? null : A.sig('games', 'santaBest', 'pics', 'privacy'); },
     render(root, args) {
       teardown();
       root.classList.toggle('gm-demo', !!DEMO);
@@ -1484,5 +1486,5 @@ body #chaseDone{height:36px;padding:0 16px;background:rgba(255,255,255,.12);colo
     onResize() { if (active && active.resize) active.resize(); }
   };
   /* scores saved on another device: show them on the hub as they arrive */
-  if (A.on) A.on('sync', keys => { if (keys && (keys.indexOf('games') >= 0 || keys.indexOf('santaBest') >= 0) && active && active.hub && A.currentPage() === 'games' && !A.ui.sheetOpen()) A.refresh(); });
+  if (A.on) A.on('sync', keys => { if (keys && (keys.indexOf('games') >= 0 || keys.indexOf('santaBest') >= 0) && active && active.hub && A.currentPage() === 'games' && !A.ui.sheetOpen()) A.softRefresh(true); });
 })();

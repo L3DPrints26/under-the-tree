@@ -234,7 +234,9 @@
       };
       drawMid(); drawAct();
     },
-    leave() { document.body.classList.remove('st-solo'); }
+    leave() { document.body.classList.remove('st-solo'); },
+    /* turning the phone or resizing must not rebuild this screen: it holds a half-typed group name and the step you are on (the layout is all CSS) */
+    onResize() {}
   };
 
   A.start = { news: NEWS, unseen: unseen };
