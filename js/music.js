@@ -4,51 +4,55 @@
   const A = window.App, $ = A.$, $$ = A.$$;
   const BASE = 'https://incompetech.com/music/royalty-free/mp3-royaltyfree/';
   /* Every song: title, key (a saved "hide" or a list is stored under the key, so keys never change), file in assets/music/, genre tags,
-     who made it, license ('pd' public domain, 'cc' Creative Commons BY 4.0) and where it came from. 'inc' = the name on incompetech.com,
+     who made it, license ('cc' = Creative Commons BY 4.0) and 'inc' = the name on incompetech.com,
      used only if the saved copy will not play. Each song is in exactly one of Upbeat or Chill. The mp3s are loudness-matched (about
      -16 LUFS), trimmed and faded, so no song is louder than another. Licence proof for every file: assets/music/CREDITS.md
-     Cut from the list on 2026-12-11 because they were not real carols (the mp3s are still saved in assets/music/): Frost Waltz, Winter Chimes,
-     Dance of the Sugar Plum Fairy. To bring one back, add its line here again. */
-  const KM = 'Kevin MacLeod', AF = 'U.S. Air Force Band', AFSRC = 'https://www.music.af.mil/Multimedia/Music/Public-Domain-Music/';
-  const cm = f => 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(f.replace(/ /g, '_'));
-  const S = (t, k, f, g, by, lic, src, inc) => ({ t: t, k: k, f: f, g: g.split(' '), by: by, lic: lic, src: src || '', inc: inc || '' });
-  const K = (t, k, f, g) => S(t, k, f, g, KM, 'cc', '', k);
-  const U = (t, k, f, g, by, file) => S(t, k, f, g, by || AF, 'pd', file ? cm(file) : AFSRC);
+     2026-12-14: the choir and U.S. military band songs were taken out (the owner did not like them) and more instrumentals were added. */
+  const KM = 'Kevin MacLeod';
+  const K = (t, k, f, g) => ({ t: t, k: k, f: f, g: g.split(' '), by: KM, lic: 'cc', inc: k });
   const TRACKS = [
-    K('Jingle Bells', 'Jingle Bells', 'jingle-bells', 'classic upbeat band instrumental'), K('Deck the Halls', 'Deck the Halls A', 'deck-the-halls-a', 'classic chill instrumental'),
+    K('Jingle Bells', 'Jingle Bells', 'jingle-bells', 'classic upbeat instrumental'), K('Deck the Halls', 'Deck the Halls A', 'deck-the-halls-a', 'classic chill instrumental'),
     K('Silent Night', 'Silent Night', 'silent-night', 'classic chill instrumental'), K('O Holy Night', 'Oh Holy Night', 'oh-holy-night', 'classic chill instrumental'),
     K('Angels We Have Heard on High', 'Angels We Have Heard', 'angels-we-have-heard', 'classic chill instrumental'), K('Up on the Housetop', 'Up on a Housetop', 'up-on-a-housetop', 'classic upbeat jazz instrumental'),
     K('It Came Upon a Midnight Clear', 'It Came Upon a Midnight Clear', 'midnight-clear', 'classic chill instrumental'), K('What Child Is This', 'Greensleeves', 'greensleeves', 'classic chill instrumental'),
     K('O Come, All Ye Faithful', 'Adeste Fideles Shorter', 'adeste-fideles', 'classic chill instrumental'),
     K('We Wish You a Merry Christmas', 'We Wish You', 'we-wish-you', 'classic upbeat instrumental'), K('Oh Little Town of Bethlehem', 'Bethlehem', 'bethlehem', 'classic chill instrumental'), K('Oh Christmas Tree', 'Oh Xmas', 'oh-christmas-tree', 'classic upbeat jazz instrumental'),
-    /* band recordings by the United States Air Force bands (public domain); only saved inside the app */
-    U('Joy to the World', 'USAF Joy to the World', 'joy-to-the-world', 'classic upbeat band'), U('Hark! The Herald Angels Sing', 'USAF Hark Herald', 'hark-herald-angels', 'classic upbeat band'),
-    U('The First Noel', 'USAF First Noel', 'first-noel', 'classic chill band'), U('Away in a Manger', 'USAF Away in a Manger', 'away-in-a-manger', 'classic chill band'),
-    U('We Three Kings', 'USAF We Three Kings', 'we-three-kings', 'classic chill band'), U('O Come, O Come Emmanuel', 'USAF O Come Emmanuel', 'o-come-emmanuel', 'classic chill band'),
-    U('God Rest Ye Merry, Gentlemen', 'USAF God Rest Ye', 'god-rest-ye', 'classic upbeat band'),
-    U('Carol of the Bells', 'USAF Carol of the Bells', 'carol-of-the-bells', 'classic upbeat band'), U('Good King Wenceslas', 'USAF Good King Wenceslas', 'good-king-wenceslas', 'classic chill band'),
     /* added with the genre lists */
     K('Christmas Rap', 'Christmas Rap', 'christmas-rap', 'rap upbeat'), K("Jesu, Joy of Man's Desiring", 'Jesu', 'jesu-joy', 'classic chill instrumental'),
     K('Nouvelle Noel', 'Nouvelle Noel', 'nouvelle-noel', 'upbeat instrumental'), K('O Come, All Ye Faithful (Waltz)', 'Adeste Fideles Waltz', 'adeste-waltz', 'classic chill instrumental'),
     K('Jingle Bells (Big Show)', 'Jingle Bells 3', 'jingle-bells-marching', 'classic upbeat instrumental'), K('Jingle Bells (Calm)', 'Jingle Bells Calm', 'jingle-bells-calm', 'classic chill instrumental'),
     K('Angels We Have Heard (Piano)', 'Angels We Have Heard (piano)', 'angels-piano', 'classic chill instrumental'), K('Deck the Halls (Sing-Along)', 'Deck the Halls B', 'deck-the-halls-b', 'classic upbeat instrumental'),
-    U('Good King Wenceslas (Big Band)', 'AON Good King Wenceslas', 'gkw-big-band', 'classic upbeat jazz band', 'U.S. Air Force Airmen of Note', 'Good King Wenceslas and His Merry Band - Airmen of Note - United States Air Force Band.mp3'),
-    U('Away in a Manger (Big Band)', 'AON Away in a Manger', 'manger-big-band', 'classic chill jazz band', 'U.S. Air Force Airmen of Note', 'Away in a Manger - Airmen of Note - United States Air Force Band.mp3'),
-    U('Oh Christmas Tree (Big Band)', 'AON O Christmas Tree', 'tannenbaum-big-band', 'classic upbeat jazz band', 'U.S. Air Force Airmen of Note', 'O Christmas Tree - Airmen of Note - United States Air Force Band.mp3'),
-    U('We Three Kings (Big Band)', 'AON We Three Kings', 'three-kings-big-band', 'classic chill jazz band', 'U.S. Air Force Airmen of Note', 'We Three Kings - Airmen of Note - United States Air Force Band.mp3'),
-    U('Joy to the World (Diplomats)', 'DIP Joy to the World', 'joy-diplomats', 'classic upbeat band', 'U.S. Air Force Diplomats', 'Joy to the World - Diplomats - United States Air Force Band.mp3'),
-    U('Silent Night (Choir)', 'SS Silent Night', 'silent-night-choir', 'classic chill choir', 'U.S. Air Force Singing Sergeants', 'Silent Night (1990) - Singing Sergeants - United States Air Force Band.mp3'),
-    U('Jingle Bells (Starlifter)', 'SL Jingle Bells', 'jingle-bells-starlifter', 'classic upbeat band', 'U.S. Air Force Band of Mid-America', 'Jingle Bells (2020) - Starlifter and Roots in Blue - United States Air Force Band of Mid-America.mp3'),
-    U('Coventry Carol', 'ARMY Coventry Carol', 'coventry-carol', 'classic chill choir', 'U.S. Army Band (Chorus)', 'U.S. Army Band - Coventry Carol.ogg'),
-    U("Lo, How a Rose E'er Blooming", 'ARMY Lo How a Rose', 'lo-how-a-rose', 'classic chill choir', 'U.S. Army Band (Chorus)', 'U.S. Army Band - Lo How a Rose.ogg'),
-    U('This Endris Night', 'ARMY This Endris Night', 'this-endris-night', 'classic chill choir', 'U.S. Army Band (Chorus)', 'U.S. Army Band - This Endris Night.ogg'),
-    U('A la Nanita Nana', 'ARMY Nanita Nana', 'nanita-nana', 'classic chill choir', 'U.S. Army Band (Chorus)', 'U.S. Army Band - A la Nanita Nana.ogg'),
-    U('Here We Come A-Wassailing', 'ARMY Wassailing', 'wassailing', 'classic upbeat choir', 'U.S. Army Band (Chorus)', 'U.S. Army Band - Here We Come A-wassailing.ogg'),
-    U('O Tannenbaum', 'ARMY O Tannenbaum', 'o-tannenbaum', 'classic chill choir', 'U.S. Army Band (Chorus)', 'U.S. Army Band - O Tannenbaum.ogg'),
-    U('In the Bleak Midwinter', 'STELLAR Bleak Midwinter', 'bleak-midwinter', 'classic chill band instrumental', 'U.S. Air Force Stellar Brass', 'In the Bleak Midwinter - Stellar Brass - United States Air Force Band of the Rockies.mp3')
+    /* more instrumentals, 2026-12-14 */
+    K('Frost Waltz', 'Frost Waltz', 'frost-waltz', 'chill bells instrumental'),
+    K('Winter Chimes', 'Winter Chimes', 'winter-chimes', 'chill bells instrumental'),
+    K('Dance of the Sugar Plum Fairy', 'Dance Of The Sugar Plum Fairies', 'sugar-plum-fairy', 'classic upbeat bells instrumental'),
+    K('Water Lily', 'Water Lily', 'water-lily', 'chill piano instrumental'),
+    K('Avec Soin', 'Avec Soin', 'avec-soin', 'chill piano instrumental'),
+    K('Clear Waters', 'Clear Waters', 'clear-waters', 'chill piano instrumental'),
+    K('Water Droplets on the River', 'Water Droplets on the River', 'water-droplets-on-the-river', 'chill piano instrumental'),
+    K('Sapphire Isle', 'Sapphire Isle', 'sapphire-isle', 'chill piano instrumental'),
+    K('Reawakening', 'Reawakening', 'reawakening', 'chill piano instrumental'),
+    K('Melodie Victoria', 'Melodie Victoria', 'melodie-victoria', 'upbeat bells instrumental'),
+    K('Divertimento K131', 'Divertimento K131', 'divertimento-k131', 'upbeat bells instrumental'),
+    K('Dreamy Flashback', 'Dreamy Flashback', 'dreamy-flashback', 'chill bells instrumental'),
+    K('Frost Waltz (Alternate)', 'Frost Waltz (Alternate)', 'frost-waltz-alternate', 'upbeat bells instrumental'),
+    K('Aquarium', 'Aquarium', 'aquarium', 'chill bells instrumental'),
+    K('Winter Reflections', 'Winter Reflections', 'winter-reflections', 'chill instrumental'),
+    K('The Snow Queen', 'The Snow Queen', 'the-snow-queen', 'chill instrumental'),
+    K('Lobby Time', 'Lobby Time', 'lobby-time', 'chill jazz instrumental'),
+    K('Cool Vibes', 'Cool Vibes', 'cool-vibes', 'chill jazz instrumental'),
+    K('Night in Venice', 'Night in Venice', 'night-in-venice', 'chill jazz instrumental'),
+    K('Off to Osaka', 'Off to Osaka', 'off-to-osaka', 'upbeat jazz instrumental'),
+    K('Somewhere Sunny (ver 2)', 'Somewhere Sunny (ver 2)', 'somewhere-sunny-ver-2', 'chill guitar instrumental'),
+    K('Clear Air', 'Clear Air', 'clear-air', 'chill guitar instrumental'),
+    K('Midnight Tale', 'Midnight Tale', 'midnight-tale', 'chill guitar instrumental'),
+    K('Morning', 'Morning', 'morning', 'chill guitar instrumental'),
+    K('Brightly Fancy', 'Brightly Fancy', 'brightly-fancy', 'upbeat guitar instrumental')
     /* NEW_TRACKS */
   ];
-  const GENRES = [['all', 'All songs'], ['classic', 'Classic'], ['upbeat', 'Upbeat'], ['chill', 'Chill'], ['jazz', 'Jazz'], ['choir', 'Choir'], ['instrumental', 'Instrumental'], ['band', 'Band'], ['rap', 'Rap']];
+  /* a kind of music only gets a chip while it has songs */
+  const GENRES = [['all', 'All songs'], ['classic', 'Classic'], ['upbeat', 'Upbeat'], ['chill', 'Chill'], ['jazz', 'Jazz'], ['piano', 'Piano'], ['bells', 'Bells'], ['guitar', 'Guitar'], ['instrumental', 'Instrumental'], ['rap', 'Rap']]
+    .filter(g => g[0] === 'all' || TRACKS.some(t => t.g.indexOf(g[0]) >= 0));
   const keyIdx = k => { for (let i = 0; i < TRACKS.length; i++) if (TRACKS[i].k === k) return i; return -1; };
   /* 'auto' lets the browser start fetching a song the moment it is chosen. A second, silent player fetches
      the next song ahead of time, so skipping does not start from zero. */
@@ -62,7 +66,9 @@
   let usingRemote = -1;
   let loading = false;
   const prefs = Object.assign({ on: true, vol: 0.6, repeat: false, skip: {}, lists: [] }, A.store.get('music', {}));
-  if (!prefs.skip || typeof prefs.skip !== 'object') prefs.skip = {};
+  if (!prefs.skip || typeof prefs.skip !== 'object' || Array.isArray(prefs.skip)) prefs.skip = {};
+  /* a hidden song that was removed from the app is forgotten */
+  Object.keys(prefs.skip).forEach(k => { if (keyIdx(k) < 0) delete prefs.skip[k]; });
   /* my own lists live on this device only (the 'music' key is never synced to the group) */
   if (!Array.isArray(prefs.lists)) prefs.lists = [];
   prefs.lists = prefs.lists.filter(l => l && typeof l.id === 'string' && typeof l.name === 'string').map(l => ({ id: l.id, name: l.name.slice(0, 30), songs: Array.isArray(l.songs) ? l.songs.filter(k => keyIdx(k) >= 0) : [] }));
@@ -313,11 +319,9 @@ html.eightbit .mu-pb .bl{font-size:8px}
     setTrack(prefs.shuffle ? ord[Math.floor(Math.random() * ord.length)] : ord[0]); play();
   }
   function creditsHtml() {
-    const row = t => '<li><b>' + A.esc(t.t) + '</b> — ' + A.esc(t.by) + '. ' + (t.lic === 'cc' ? 'Creative Commons Attribution 4.0' : 'Public domain (U.S. government recording)') + '. ' +
-      (t.lic === 'cc' ? '<a href="https://incompetech.com/music/royalty-free/music.html" target="_blank" rel="noopener">incompetech.com</a>' : '<a href="' + A.esc(t.src) + '" target="_blank" rel="noopener">source</a>') + '</li>';
+    const row = t => '<li><b>' + A.esc(t.t) + '</b> — ' + A.esc(t.by) + '. Creative Commons Attribution 4.0. <a href="https://incompetech.com/music/royalty-free/music.html" target="_blank" rel="noopener">incompetech.com</a></li>';
     return '<details class="mu-cr"><summary>About the music</summary>' +
       '<p>Music by Kevin MacLeod (<a href="https://incompetech.com" target="_blank" rel="noopener">incompetech.com</a>), licensed under Creative Commons Attribution 4.0 (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">creativecommons.org/licenses/by/4.0</a>). The recordings here were trimmed, faded and made the same loudness.</p>' +
-      '<p>Band, jazz and choir recordings by the United States Air Force and Army bands are works of the U.S. government and are in the public domain (<a href="' + AFSRC + '" target="_blank" rel="noopener">music.af.mil public domain music</a>).</p>' +
       '<ul>' + TRACKS.map(row).join('') + '</ul></details>';
   }
   const noun = n => n + (n === 1 ? ' song' : ' songs');

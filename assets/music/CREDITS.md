@@ -35,44 +35,53 @@ Required credit (shown in the app: Music sheet > About the music, and in the Ter
 | Jingle Bells (Calm) | Jingle Bells Calm | assets/music/jingle-bells-calm.mp3 |
 | Angels We Have Heard (Piano) | Angels We Have Heard (piano) | assets/music/angels-piano.mp3 |
 | Deck the Halls (Sing-Along) | Deck the Halls B | assets/music/deck-the-halls-b.mp3 |
+| Frost Waltz | Frost Waltz | assets/music/frost-waltz.mp3 |
+| Winter Chimes | Winter Chimes | assets/music/winter-chimes.mp3 |
+| Dance of the Sugar Plum Fairy | Dance Of The Sugar Plum Fairies | assets/music/sugar-plum-fairy.mp3 |
+| Water Lily | Water Lily | assets/music/water-lily.mp3 |
+| Avec Soin | Avec Soin | assets/music/avec-soin.mp3 |
+| Clear Waters | Clear Waters | assets/music/clear-waters.mp3 |
+| Water Droplets on the River | Water Droplets on the River | assets/music/water-droplets-on-the-river.mp3 |
+| Sapphire Isle | Sapphire Isle | assets/music/sapphire-isle.mp3 |
+| Reawakening | Reawakening | assets/music/reawakening.mp3 |
+| Melodie Victoria | Melodie Victoria | assets/music/melodie-victoria.mp3 |
+| Divertimento K131 | Divertimento K131 | assets/music/divertimento-k131.mp3 |
+| Dreamy Flashback | Dreamy Flashback | assets/music/dreamy-flashback.mp3 |
+| Frost Waltz (Alternate) | Frost Waltz (Alternate) | assets/music/frost-waltz-alternate.mp3 |
+| Aquarium | Aquarium | assets/music/aquarium.mp3 |
+| Winter Reflections | Winter Reflections | assets/music/winter-reflections.mp3 |
+| The Snow Queen | The Snow Queen | assets/music/the-snow-queen.mp3 |
+| Lobby Time | Lobby Time | assets/music/lobby-time.mp3 |
+| Cool Vibes | Cool Vibes | assets/music/cool-vibes.mp3 |
+| Night in Venice | Night in Venice | assets/music/night-in-venice.mp3 |
+| Off to Osaka | Off to Osaka | assets/music/off-to-osaka.mp3 |
+| Somewhere Sunny (ver 2) | Somewhere Sunny (ver 2) | assets/music/somewhere-sunny-ver-2.mp3 |
+| Clear Air | Clear Air | assets/music/clear-air.mp3 |
+| Midnight Tale | Midnight Tale | assets/music/midnight-tale.mp3 |
+| Morning | Morning | assets/music/morning.mp3 |
+| Brightly Fancy | Brightly Fancy | assets/music/brightly-fancy.mp3 |
 
-## United States Air Force and Army bands (public domain)
+Each of these is listed in the Incompetech catalog (pieces.json, retrieved 2026-12-14) under Kevin MacLeod, and the catalog licence for every piece is CC BY 4.0
+(https://incompetech.com/music/royalty-free/licenses/: "Free use requires attribution (CC BY 4.0)"). Commercial use (the app has ads) is allowed by CC BY 4.0. No NonCommercial or NoDerivatives pieces were used.
 
-These are recordings made by U.S. military bands as part of their official duties. A work of the United States government is
-not protected by copyright (17 U.S.C. 105), so the recordings are public domain. The Air Force Band publishes them for free use at
-https://www.music.af.mil/Multimedia/Music/Public-Domain-Music/ and the files are mirrored on Wikimedia Commons, which marks each one "Public domain"
-(the Commons file page is the source link below; its "Credit" line points to the Air Force Band page, or for the Army chorus
-to http://www.usarmyband.com/Audio/christmas_with_the_chorus.html). All the carols themselves are traditional (public domain) compositions.
-The first nine (Joy to the World to Good King Wenceslas, "USAF" in the list's keys) were added to the app earlier from the same Air Force Band source and
-only exist inside the app; the exact page for each was not recorded then.
+## Christmas Rap: start of the track (2026-12-14)
 
-| Song in the app | Ensemble | License | Source |
-|---|---|---|---|
-| Joy to the World | U.S. Air Force Band | Public domain (U.S. government work) | https://www.music.af.mil/Multimedia/Music/Public-Domain-Music/ |
-| Hark! The Herald Angels Sing | U.S. Air Force Band | Public domain (U.S. government work) | https://www.music.af.mil/Multimedia/Music/Public-Domain-Music/ |
-| The First Noel | U.S. Air Force Band | Public domain (U.S. government work) | https://www.music.af.mil/Multimedia/Music/Public-Domain-Music/ |
-| Away in a Manger | U.S. Air Force Band | Public domain (U.S. government work) | https://www.music.af.mil/Multimedia/Music/Public-Domain-Music/ |
-| We Three Kings | U.S. Air Force Band | Public domain (U.S. government work) | https://www.music.af.mil/Multimedia/Music/Public-Domain-Music/ |
-| O Come, O Come Emmanuel | U.S. Air Force Band | Public domain (U.S. government work) | https://www.music.af.mil/Multimedia/Music/Public-Domain-Music/ |
-| God Rest Ye Merry, Gentlemen | U.S. Air Force Band | Public domain (U.S. government work) | https://www.music.af.mil/Multimedia/Music/Public-Domain-Music/ |
-| Carol of the Bells | U.S. Air Force Band | Public domain (U.S. government work) | https://www.music.af.mil/Multimedia/Music/Public-Domain-Music/ |
-| Good King Wenceslas | U.S. Air Force Band | Public domain (U.S. government work) | https://www.music.af.mil/Multimedia/Music/Public-Domain-Music/ |
-| Good King Wenceslas (Big Band) | U.S. Air Force Airmen of Note | Public domain (U.S. government work) | https://commons.wikimedia.org/wiki/File:Good_King_Wenceslas_and_His_Merry_Band_-_Airmen_of_Note_-_United_States_Air_Force_Band.mp3 |
-| Away in a Manger (Big Band) | U.S. Air Force Airmen of Note | Public domain (U.S. government work) | https://commons.wikimedia.org/wiki/File:Away_in_a_Manger_-_Airmen_of_Note_-_United_States_Air_Force_Band.mp3 |
-| Oh Christmas Tree (Big Band) | U.S. Air Force Airmen of Note | Public domain (U.S. government work) | https://commons.wikimedia.org/wiki/File:O_Christmas_Tree_-_Airmen_of_Note_-_United_States_Air_Force_Band.mp3 |
-| We Three Kings (Big Band) | U.S. Air Force Airmen of Note | Public domain (U.S. government work) | https://commons.wikimedia.org/wiki/File:We_Three_Kings_-_Airmen_of_Note_-_United_States_Air_Force_Band.mp3 |
-| Joy to the World (Diplomats) | U.S. Air Force Diplomats | Public domain (U.S. government work) | https://commons.wikimedia.org/wiki/File:Joy_to_the_World_-_Diplomats_-_United_States_Air_Force_Band.mp3 |
-| Silent Night (Choir) | U.S. Air Force Singing Sergeants | Public domain (U.S. government work) | https://commons.wikimedia.org/wiki/File:Silent_Night_(1990)_-_Singing_Sergeants_-_United_States_Air_Force_Band.mp3 |
-| Jingle Bells (Starlifter) | U.S. Air Force Band of Mid-America | Public domain (U.S. government work) | https://commons.wikimedia.org/wiki/File:Jingle_Bells_(2020)_-_Starlifter_and_Roots_in_Blue_-_United_States_Air_Force_Band_of_Mid-America.mp3 |
-| Coventry Carol | U.S. Army Band (Chorus) | Public domain (U.S. government work) | https://commons.wikimedia.org/wiki/File:U.S._Army_Band_-_Coventry_Carol.ogg |
-| Lo, How a Rose E'er Blooming | U.S. Army Band (Chorus) | Public domain (U.S. government work) | https://commons.wikimedia.org/wiki/File:U.S._Army_Band_-_Lo_How_a_Rose.ogg |
-| This Endris Night | U.S. Army Band (Chorus) | Public domain (U.S. government work) | https://commons.wikimedia.org/wiki/File:U.S._Army_Band_-_This_Endris_Night.ogg |
-| A la Nanita Nana | U.S. Army Band (Chorus) | Public domain (U.S. government work) | https://commons.wikimedia.org/wiki/File:U.S._Army_Band_-_A_la_Nanita_Nana.ogg |
-| Here We Come A-Wassailing | U.S. Army Band (Chorus) | Public domain (U.S. government work) | https://commons.wikimedia.org/wiki/File:U.S._Army_Band_-_Here_We_Come_A-wassailing.ogg |
-| O Tannenbaum | U.S. Army Band (Chorus) | Public domain (U.S. government work) | https://commons.wikimedia.org/wiki/File:U.S._Army_Band_-_O_Tannenbaum.ogg |
-| In the Bleak Midwinter | U.S. Air Force Stellar Brass | Public domain (U.S. government work) | https://commons.wikimedia.org/wiki/File:In_the_Bleak_Midwinter_-_Stellar_Brass_-_United_States_Air_Force_Band_of_the_Rockies.mp3 |
+The owner said the beginning sounded weird. Waveform and spectrum of the first 25 s of the original download showed no spoken part, noise or odd intro: the beat is a steady
+loop with a kick on every second from t = 0.02 s. What was wrong was the earlier re-encode: it had a 0.45 s fade-in that swallowed the first kick and made the groove seem to
+start late and off the beat. It was re-made from the original: the 20 ms of digital silence before the first kick is trimmed (the cut is at silence/zero level, so no click), the track opens
+on the full first kick with a 10 ms de-click fade, and the end has a 2 s fade. Same loudness target as the others (about -16.8 LUFS, true peak -1.5 dB). Not checked by ear.
+
+## Removed 2026-12-14
+
+All songs by U.S. Air Force bands (Band, Airmen of Note, Diplomats, Singing Sergeants, Starlifter, Stellar Brass), and the U.S. Army Band chorus, were removed at the owner's request
+(23 songs). Their files and pictures are no longer in the app (they are in the git history).
 
 ## Not used
 
-No properly licensed rap/hip-hop vocal Christmas track was found. "Christmas Rap" by Kevin MacLeod is the only rap/hip-hop style track here
-(an original beat made for a stage play, CC BY 4.0). Pixabay, YouTube rips and anything with unclear rights were not used.
+Pixabay, YouTube rips and anything with unclear rights were not used. Only one rap/hip-hop beat has a clear licence here: "Christmas Rap" by Kevin MacLeod (an original beat made for a stage play).
+No second rap beat was added; Kevin MacLeod's other hip-hop style pieces are not Christmas themed.
+
+## How the files were made
+
+ffmpeg: silence at both ends cut (below -50 dB), loudnorm two-pass to about -16 LUFS integrated with true peak at or under -1 dB, a short fade in and a 1.5 s fade out,
+re-encoded to 128 kbps 44.1 kHz mp3 with no tags. The music itself is not changed.

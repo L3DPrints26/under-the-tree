@@ -39,7 +39,7 @@
 
   /* Child-safe request settings. Do not loosen these: the app is used by kids. */
   const KIDS = { tagForChildDirectedTreatment: true, tagForUnderAgeOfConsent: true, maxAdContentRating: 'General' };
-  const MIN_HEIGHT = 600;                 /* a shorter screen (an old 4-inch iPhone) is too small to give a strip to an ad */
+  const MIN_HEIGHT = 740;                 /* a shorter screen (an iPhone SE or 8 size) is too small, the strip would cover the home buttons to give a strip to an ad */
   const STALE = 120000;                   /* a banner kept hidden this long is thrown away and asked for again */
   const PAGES = { home: 1, list: 1, advent: 1 };       /* the only screens that show an ad (App.currentPage()) */
   const HELP = 'https://l3dprints26.github.io/under-the-tree/support.html';
