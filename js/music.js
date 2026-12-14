@@ -18,7 +18,7 @@
     K('O Come, All Ye Faithful', 'Adeste Fideles Shorter', 'adeste-fideles', 'classic chill instrumental'),
     K('We Wish You a Merry Christmas', 'We Wish You', 'we-wish-you', 'classic upbeat instrumental'), K('Oh Little Town of Bethlehem', 'Bethlehem', 'bethlehem', 'classic chill instrumental'), K('Oh Christmas Tree', 'Oh Xmas', 'oh-christmas-tree', 'classic upbeat jazz instrumental'),
     /* added with the genre lists */
-    K('Christmas Rap', 'Christmas Rap', 'christmas-rap', 'rap upbeat'), K("Jesu, Joy of Man's Desiring", 'Jesu', 'jesu-joy', 'classic chill instrumental'),
+    K('Christmas Rap', 'Christmas Rap', 'christmas-rap', 'upbeat'), K("Jesu, Joy of Man's Desiring", 'Jesu', 'jesu-joy', 'classic chill instrumental'),
     K('Nouvelle Noel', 'Nouvelle Noel', 'nouvelle-noel', 'upbeat instrumental'), K('O Come, All Ye Faithful (Waltz)', 'Adeste Fideles Waltz', 'adeste-waltz', 'classic chill instrumental'),
     K('Jingle Bells (Big Show)', 'Jingle Bells 3', 'jingle-bells-marching', 'classic upbeat instrumental'), K('Jingle Bells (Calm)', 'Jingle Bells Calm', 'jingle-bells-calm', 'classic chill instrumental'),
     K('Angels We Have Heard (Piano)', 'Angels We Have Heard (piano)', 'angels-piano', 'classic chill instrumental'), K('Deck the Halls (Sing-Along)', 'Deck the Halls B', 'deck-the-halls-b', 'classic upbeat instrumental'),
@@ -51,7 +51,7 @@
     /* NEW_TRACKS */
   ];
   /* a kind of music only gets a chip while it has songs */
-  const GENRES = [['all', 'All songs'], ['classic', 'Classic'], ['upbeat', 'Upbeat'], ['chill', 'Chill'], ['jazz', 'Jazz'], ['piano', 'Piano'], ['bells', 'Bells'], ['guitar', 'Guitar'], ['instrumental', 'Instrumental'], ['rap', 'Rap']]
+  const GENRES = [['all', 'All songs'], ['classic', 'Classic'], ['upbeat', 'Upbeat'], ['chill', 'Chill'], ['jazz', 'Jazz'], ['rap', 'Rap']]
     .filter(g => g[0] === 'all' || TRACKS.some(t => t.g.indexOf(g[0]) >= 0));
   const keyIdx = k => { for (let i = 0; i < TRACKS.length; i++) if (TRACKS[i].k === k) return i; return -1; };
   /* 'auto' lets the browser start fetching a song the moment it is chosen. A second, silent player fetches
