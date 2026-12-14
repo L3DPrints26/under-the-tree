@@ -61,7 +61,7 @@
     let body, shut = false, busy = false, products = [];
     const api = A.ui.sheet({
       title: 'Tip the dev', cls: 'tipjar',
-      html: '<div data-keep><p class="tj-lead">Under the Tree is free and has no ads. If it made your holidays easier, you can leave a tip. It is optional, and it unlocks nothing.</p><div id="tjBody"><div class="tj-wait">Getting prices…</div></div></div>',
+      html: '<div data-keep><p class="tj-lead">Under the Tree is free. If it made your holidays easier, you can leave a tip. It is optional, and it unlocks nothing.</p><div id="tjBody"><div class="tj-wait">Getting prices…</div></div></div>',
       onMount(el, close) {
         body = $('#tjBody', el);
         load();

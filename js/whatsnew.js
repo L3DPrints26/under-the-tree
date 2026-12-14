@@ -7,8 +7,8 @@
    new, so that device is marked as having seen it, quietly, the first time the app opens.
    "Got it", the X, a swipe down on the grab bar or a tap outside all count as seeing it (the device remembers REL, nothing is sent anywhere).
    Settings has a "What's new" row that opens the same gallery any time.
-   Never on top of anything else, and never on the same day as the "how did you hear about us" question or the support
-   pop-up: if one of those was shown today this waits, and once this has been shown they wait until tomorrow.
+   Never on top of anything else, and never on the same day as the "how did you hear about us" question or the rating
+   nudge. It goes before the support pop-up, which waits for it (see share.js).
    Cards slide with the browser's own scroll snap (swipe on a phone, arrows, dots, arrow keys or the mouse wheel on a computer).
    The pictures load when a card is next to the one on screen, with a soft placeholder until they are there.
    Test hook (this computer only): ?whatsnew=demo shows it now and writes nothing; add &wn=3 to open on card 3 (counting from 0). */
@@ -237,7 +237,7 @@
 
   function show(auto) {
     const h0 = location.hash;
-    if (auto && !DEMO) { raw.set('wnShown', Date.now()); holdOthers(); }
+    if (auto && !DEMO) raw.set('wnShown', Date.now());
     A.ui.sheet({
       title: 'What\'s new', cls: 'wn', html: gallery(),
       onMount(el, close) { $('#wnOk', el).onclick = close; mount(el); },
@@ -349,13 +349,6 @@
     if (DEMO) A.whatsnew.test = { go, idx: () => idx, count: N, track };
   }
 
-  /* The support pop-up lives in share.js and only looks at when it was last shown, so to make it wait until tomorrow this
-     writes a "last shown" of exactly one day ago (it shows again every other day). heard.js reads wnShown on its own. */
-  function holdOthers() {
-    const s = raw.get('support', null) || {}, t = Date.now() - DAY;
-    if (!s.shownAt || s.shownAt < t) { s.shownAt = t; raw.set('support', s); }
-  }
-
   /* ---------- is this a good moment? Returns the reason it is not, or '' when it is ---------- */
   function why() {
     if (raw.get('wnSeen', '') === REL) return 'already seen';
@@ -367,7 +360,7 @@
     if (document.querySelector('#santaShield.on')) return 'Santa hold';
     if (document.hidden) return 'app not in front';
     const f = document.activeElement; if (f && /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName)) return 'typing';
-    if (sameDay((raw.get('heardAsk', null) || {}).shownAt) || sameDay((raw.get('support', null) || {}).shownAt) || sameDay((raw.get('rate', null) || {}).at)) return 'another pop-up today';
+    if (sameDay((raw.get('heardAsk', null) || {}).shownAt) || sameDay((raw.get('rate', null) || {}).at)) return 'another pop-up today';
     return '';
   }
 
@@ -401,5 +394,5 @@
   const chipInner = () => raw.get('wnSeen', '') === REL ? A.icon('sparkle', 16) + '<span>What\'s new</span>' : '<span class="hn-tag">Major update</span><span>See what\'s new</span>';
   const chip = () => '<button class="home-sup home-new" id="hmNew" type="button">' + chipInner() + '</button>';
 
-  A.whatsnew = { show: () => show(false), why, rel: REL, chip };
+  A.whatsnew = { show: () => show(false), why, rel: REL, chip, pending: () => !DEMO && raw.get('wnSeen', '') !== REL };
 })();

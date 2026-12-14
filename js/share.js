@@ -74,8 +74,8 @@
       { id: 'yt', c: '#ff3b3b', icon: SVG.youtube, label: 'Subscribe', sub: "to the creator's YouTube", href: YT }
     ].filter(Boolean);
     A.ui.sheet({
-      title: 'Enjoying the app?', cls: 'support',
-      html: '<div data-keep><p class="sp-lead">Under the Tree is free, with no ads, and made by one person. If it helps your holidays, here are four ways to support it.</p>' +
+      title: 'Help support Under the Tree', cls: 'support',
+      html: '<div data-keep><p class="sp-lead">The holidays are all about helping others. You can help the creator of this app this season by doing any of the following.</p>' +
         '<div class="sp-grid">' + tiles.map(t => {
           const inner = '<span class="sp-i">' + t.icon + '</span><b>' + esc(t.label) + '</b><small>' + esc(t.sub) + '</small>', st = ' style="--c:' + t.c + ';--t:' + rgba(t.c, .2) + ';--b:' + rgba(t.c, .6) + '"';
           return t.href ? '<a class="sp-t" data-sp="' + t.id + '" href="' + esc(t.href) + '" target="_blank" rel="noopener"' + st + '>' + inner + '</a>' : '<button class="sp-t" data-sp="' + t.id + '" type="button"' + st + '>' + inner + '</button>';
@@ -90,7 +90,8 @@
     });
   }
 
-  /* On its own: after two visits, then every other day. Never over another pop-up or the tutorial, only on the home page. */
+  /* On its own: from the second visit, about every time the app is opened (at least 3 hours apart), every other day after someone taps a tile.
+     "What's new", the one-time question and the rating nudge go first. Never over another pop-up or the tutorial, only on the home page. */
   function visit() {
     const s = state(), now = Date.now();
     if (!s.last || now - s.last > 6 * 36e5) s.visits = (s.visits || 0) + 1;
@@ -98,8 +99,11 @@
   }
   function maybe(tries) {
     const s = state();
-    const wait = (s.tapped && s.tapped > (s.shownAt || 0) ? 5 : 2) * 864e5;      /* every other day; every fifth after someone taps a tile */
+    const wait = s.tapped && s.tapped > (s.shownAt || 0) ? 2 * 864e5 : 3 * 36e5;
     if ((s.visits || 0) < 2 || (s.shownAt && Date.now() - s.shownAt < wait) || tries > 25) return;
+    const ago = t => t && Date.now() - t < 20 * 6e4;
+    if (ago(raw.get('wnShown', 0)) || ago((raw.get('heardAsk', null) || {}).shownAt) || ago((raw.get('rate', null) || {}).at)) return;
+    if ((A.whatsnew && A.whatsnew.pending && A.whatsnew.pending()) || (A.heard && A.heard.due && A.heard.due())) { setTimeout(() => maybe(tries + 1), 5000); return; }
     if (!A.me || !A.me() || !A.space()) return;
     const idle = !A.ui.sheetOpen() && !(A.tour && A.tour.running && A.tour.running()) && A.parse().name === 'home';
     if (!idle) { setTimeout(() => maybe(tries + 1), 5000); return; }

@@ -82,8 +82,8 @@
     if (document.querySelector('#santaShield.on')) return 'Santa hold';
     if (document.hidden) return 'app not in front';
     const f = document.activeElement; if (f && /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName)) return 'typing';
-    /* never on the same day as the review nudge, the support pop-up or the "What's new" list */
-    if (sameDay((raw.get('rate', null) || {}).at) || sameDay((raw.get('support', null) || {}).shownAt) || sameDay(raw.get('wnShown', 0))) return 'another pop-up today';
+    /* never on the same day as the review nudge or the "What's new" list (the support pop-up waits for this question, not the other way round) */
+    if (sameDay((raw.get('rate', null) || {}).at) || sameDay(raw.get('wnShown', 0))) return 'another pop-up today';
     return '';
   }
 
@@ -163,5 +163,7 @@
   if (DEMO) { let n = 0; const t = setInterval(() => { if (shownNow || ++n > 20) { clearInterval(t); return; } if (A.me() && !A.ui.sheetOpen() && !(A.tour && A.tour.running && A.tour.running())) { shownNow = true; clearInterval(t); show(); } }, 700); }
   else { setTimeout(poll, 15000); setInterval(poll, 20000); }
 
-  A.heard = { why, show, usage: () => raw.get('use', null) || {} };
+  /* true while the question is still waiting to be asked (the support pop-up lets it go first) */
+  const due = () => { let r; try { r = why(); } catch (e) { return false; } return ['already answered', 'too new', 'asked enough', 'closed it lately', 'asked in the last day', 'another pop-up today', 'no name picked'].indexOf(r) < 0; };
+  A.heard = { why, show, due, usage: () => raw.get('use', null) || {} };
 })();
