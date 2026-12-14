@@ -183,7 +183,24 @@ html.eightbit .mu-pb .bl{font-size:8px}
   let ti = after((Math.random() * TRACKS.length) | 0, 1), errs = 0, started = false, sheet = null;
   const save = () => A.store.set('music', prefs);
 
-  function setTrack(i) { ti = wrap(i); audio.src = url(ti); try { audio.load(); } catch (e) {} $('#pFill').style.width = '0'; paint(); }
+  /* Seeking: some phones (the iPhone app's local files) cannot jump inside a song and it restarts from 0:00.
+     If a jump does not land, load the whole song into memory once and jump there instead. */
+  let blobUrl = '';
+  function seekTo(t) {
+    audio.currentTime = t;
+    if (!(t > 2)) return;
+    const src = audio.src, k = ti;
+    setTimeout(() => {
+      if (audio.src !== src || ti !== k || Math.abs(audio.currentTime - t) < 3 || src.indexOf('blob:') === 0) return;
+      fetch(src).then(r => r.blob()).then(b => {
+        if (ti !== k || audio.src !== src) return;
+        const was = !audio.paused; blobUrl = URL.createObjectURL(b); audio.src = blobUrl;
+        audio.addEventListener('loadedmetadata', () => { audio.currentTime = t; if (was) { const q = audio.play(); if (q && q.catch) q.catch(() => {}); } }, { once: true });
+        try { audio.load(); } catch (e) {}
+      }).catch(() => {});
+    }, 500);
+  }
+  function setTrack(i) { ti = wrap(i); if (blobUrl) { try { URL.revokeObjectURL(blobUrl); } catch (e) {} blobUrl = ''; } audio.src = url(ti); try { audio.load(); } catch (e) {} $('#pFill').style.width = '0'; paint(); }
   function paint() {
     const playing = !audio.paused && started;
     $('#player').classList.toggle('playing', playing && !loading);
@@ -422,7 +439,7 @@ html.eightbit .mu-pb .bl{font-size:8px}
         $('#mVol', el).oninput = e => { prefs.vol = +e.target.value; audio.volume = prefs.vol; save(); };
         const seek = $('#muSeek', el);
         seek.oninput = () => { seeking = true; $('#muCur', el).textContent = mmss(audio.duration * seek.value / 1000); };
-        seek.onchange = () => { if (audio.duration) audio.currentTime = audio.duration * seek.value / 1000; seeking = false; };
+        seek.onchange = () => { if (audio.duration) seekTo(audio.duration * seek.value / 1000); seeking = false; };
       },
       onClose() { sheet = null; seeking = false; adding = false; rerender = null; }
     });
