@@ -792,7 +792,7 @@
             santa.fade = Math.min(1, santa.fade + dt / 1.2); const fk = smooth(0, 1, santa.fade);
             sHalo.scale.setScalar(px * (40 + 4 * pulse)); sHalo.material.opacity = (0.2 * fk * (1 - 0.85 * closeK) + 0.8 * (1 - fk)) * gFront; sCore.material.opacity = 0.9 * (1 - fk) * gFront; sCore.scale.setScalar(px * 18);
             const zoomK = 1 + 2.4 * closeK;            /* pinch in on him and the sleigh grows with you, so you can see the reindeer */
-            const L = px * clamp(layout.W * 0.3, 104, 210) * mix(0.8, 1, farK) * zoomK * (0.5 + 0.5 * fk);
+            const L = px * Math.max(36, clamp(layout.W * 0.3, 104, 210) * mix(0.8, 1, farK) * zoomK * Math.min(1, 0.8 / dC)) * (0.5 + 0.5 * fk);     /* zooming out he shrinks with the Earth (never below a small size) instead of staying big */
             /* which way he is turning, so the sleigh leans into the bend */
             route.head(Tm + 120e3, tmp2); tmp.crossVectors(H, tmp2);
             const turn = Math.atan2(tmp.dot(S), clamp(H.dot(tmp2), -1, 1));
