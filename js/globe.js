@@ -532,42 +532,62 @@
         /* a plain sleigh and team made from simple shapes (about one unit long, nose along +z, like the real model once it is scaled),
            for when the real file cannot be loaded or is slow to arrive */
         function simpleSleigh() {
-          const g = new T.Group(), deer = [];
-          const lam = hex => new T.MeshLambertMaterial({ color: hex, emissive: new T.Color(hex).multiplyScalar(0.22) });
-          const red = lam(0xc4202f), gold = lam(0xe6b13e), brown = lam(0x7a4a26), tan = lam(0xc9a26b), white = lam(0xf7f1e4), skin = lam(0xf0b890), nose = lam(0xff3b3b), dark = lam(0x2a1a10), sack = lam(0xa8794a);
-          const part = (parent, geo, m, x, y, z, fn) => { const o = new T.Mesh(geo, m); o.position.set(x, y, z); if (fn) fn(o); parent.add(o); return o; };
-          const box = (w, h, d) => new T.BoxGeometry(w, h, d), ball = (r, a, b) => new T.SphereGeometry(r, a || 14, b || 10);
-          /* the sleigh: a body, a high back, two gold rails and runners that curl up at the front */
-          part(g, box(0.17, 0.065, 0.30), red, 0, 0.05, -0.30);
-          part(g, box(0.17, 0.11, 0.035), red, 0, 0.09, -0.455);
+          const g = new T.Group(), deer = [], PI = Math.PI;
+          const mk = (hex, rough, metal, em) => new T.MeshStandardMaterial({ color: hex, roughness: rough, metalness: metal || 0, emissive: new T.Color(em != null ? em : hex).multiplyScalar(em != null ? 1 : 0.2), side: T.DoubleSide });
+          const red = mk(0xc9202f, 0.5), gold = mk(0xf0b93f, 0.32, 0.35, 0x5a3a08), brown = mk(0x8a5530, 0.75), tan = mk(0xd8b988, 0.7), white = mk(0xfaf5ea, 0.8), skin = mk(0xf2bc98, 0.7), nose = mk(0xff2d2d, 0.3, 0, 0xff2020), dark = mk(0x2b1a12, 0.6), sack = mk(0xb5834f, 0.85), green = mk(0x2f8f55, 0.5), blue = mk(0x3a6fd0, 0.5);
+          const put = (parent, geo, m, x, y, z, fn) => { const o = new T.Mesh(geo, m); o.position.set(x, y, z); if (fn) fn(o); parent.add(o); return o; };
+          const ball = (r, sx, sy, sz) => { const o = new T.SphereGeometry(r, 14, 10); o.scale(sx || 1, sy || 1, sz || 1); return o; };
+          const tube = (pts, r, seg) => new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p => new T.Vector3(p[0], p[1], p[2]))), seg || 14, r, 6, false);
+          /* ----- the sleigh: a rounded hull, a gold rim, curled runners ----- */
+          const hull = new T.SphereGeometry(1, 20, 10, 0, PI * 2, PI / 2, PI / 2); hull.scale(0.098, 0.082, 0.185);
+          put(g, hull, red, 0, 0.118, -0.3);
+          const rim = []; for (let i = 0; i < 28; i++) { const a = i / 28 * PI * 2, back = Math.max(0, -Math.cos(a)), front = Math.max(0, Math.cos(a)); rim.push([Math.sin(a) * 0.098, 0.118 + 0.05 * back * back + 0.022 * front * front * front, -0.3 + Math.cos(a) * 0.185]); }
+          rim.push(rim[0]); const rimG = new T.TubeGeometry(new T.CatmullRomCurve3(rim.slice(0, 28).map(p => new T.Vector3(p[0], p[1], p[2])), true), 56, 0.0085, 6, true);
+          put(g, rimG, gold, 0, 0, 0);
+          put(g, ball(1, 0.098, 0.062, 0.028), red, 0, 0.145, -0.48);                         /* the high curved back */
+          put(g, ball(1, 0.098, 0.03, 0.2), gold, 0, 0.075, -0.3, o => { o.scale.set(0.1, 0.012, 0.19); });   /* gold band round the hull */
           [-1, 1].forEach(s => {
-            part(g, box(0.012, 0.022, 0.30), gold, s * 0.088, 0.092, -0.30);
-            part(g, box(0.014, 0.014, 0.38), gold, s * 0.075, 0.0, -0.30);
-            part(g, box(0.014, 0.014, 0.07), gold, s * 0.075, 0.021, -0.095, o => { o.rotation.x = -0.6; });
-            part(g, box(0.01, 0.04, 0.012), gold, s * 0.075, 0.02, -0.42);
-            part(g, box(0.01, 0.04, 0.012), gold, s * 0.075, 0.02, -0.2);
-            part(g, box(0.004, 0.004, 0.64), gold, s * 0.05, 0.085, 0.07);          /* the reins */
+            put(g, tube([[s * 0.074, 0.012, -0.52], [s * 0.074, 0.0, -0.42], [s * 0.074, 0.0, -0.2], [s * 0.074, 0.012, -0.1], [s * 0.074, 0.05, -0.052], [s * 0.074, 0.088, -0.06], [s * 0.074, 0.098, -0.092]], 0.0075, 30), gold, 0, 0, 0);
+            [-0.42, -0.2].forEach(z => put(g, tube([[s * 0.074, 0.005, z], [s * 0.084, 0.08, z]], 0.0048, 2), gold, 0, 0, 0));
           });
-          /* Santa and his sack of presents */
-          part(g, ball(0.05), red, 0, 0.125, -0.32, o => { o.scale.y = 1.1; });
-          part(g, ball(0.027), skin, 0, 0.19, -0.31);
-          part(g, ball(0.026), white, 0, 0.176, -0.286, o => { o.scale.set(1, 0.9, 0.7); });
-          part(g, new T.CylinderGeometry(0.03, 0.03, 0.012, 14), white, 0, 0.207, -0.312);
-          part(g, new T.ConeGeometry(0.03, 0.06, 14), red, 0, 0.24, -0.318, o => { o.rotation.x = -0.28; });
-          part(g, ball(0.011, 10, 8), white, 0, 0.268, -0.336);
-          part(g, ball(0.062), sack, 0, 0.135, -0.455, o => { o.scale.set(1, 1.05, 0.9); });
-          /* five reindeer: Rudolph in front, two pairs behind him */
-          [[0, 0.44, true], [-0.052, 0.27], [0.052, 0.27], [-0.052, 0.10], [0.052, 0.10]].forEach((d, k) => {
-            const r = new T.Group(); r.position.set(d[0], 0.075, d[1]); g.add(r);
-            part(r, ball(1, 12, 10), brown, 0, 0, 0, o => { o.scale.set(0.026, 0.024, 0.058); });
-            part(r, ball(0.02), brown, 0, 0.03, 0.06);
-            part(r, ball(0.0085, 8, 6), d[2] ? nose : dark, 0, 0.026, 0.08);
+          /* ----- Santa, sitting up in the sleigh ----- */
+          put(g, ball(0.056, 1, 1.12, 0.95), red, 0, 0.17, -0.305);
+          put(g, ball(0.058, 1.01, 0.22, 1), dark, 0, 0.152, -0.305);
+          put(g, ball(0.012, 0.8, 0.9, 0.5), gold, 0, 0.152, -0.248);
+          put(g, ball(0.03), skin, 0, 0.245, -0.292);
+          put(g, ball(0.027, 1.12, 0.85, 0.8), white, 0, 0.228, -0.272);                       /* beard */
+          put(g, ball(0.007), skin, 0, 0.246, -0.264);
+          put(g, new T.ConeGeometry(0.032, 0.075, 14), red, 0, 0.294, -0.298, o => { o.rotation.x = -0.45; });
+          put(g, new T.TorusGeometry(0.03, 0.0095, 8, 18), white, 0, 0.265, -0.292, o => { o.rotation.x = PI / 2 - 0.08; });
+          put(g, ball(0.011), white, 0, 0.318, -0.328);
+          [-1, 1].forEach(s => { put(g, tube([[s * 0.05, 0.195, -0.3], [s * 0.065, 0.185, -0.25], [s * 0.04, 0.178, -0.2]], 0.014, 6), red, 0, 0, 0); put(g, ball(0.014), white, s * 0.04, 0.178, -0.195); });
+          /* ----- the sack of presents ----- */
+          put(g, ball(0.07, 1, 1.1, 0.92), sack, -0.01, 0.17, -0.43);
+          put(g, ball(0.02, 1.1, 0.8, 1.1), sack, -0.01, 0.255, -0.43);
+          const gift = (x, y, z, w, m, ry) => { const b = put(g, new T.BoxGeometry(w, w * 0.85, w), m, x, y, z, o => { o.rotation.y = ry; }); put(b, new T.BoxGeometry(w * 1.04, w * 0.88, w * 0.2), gold, 0, 0, 0); put(b, new T.BoxGeometry(w * 0.2, w * 0.88, w * 1.04), gold, 0, 0, 0); };
+          gift(0.055, 0.165, -0.405, 0.058, green, 0.5); gift(-0.062, 0.14, -0.37, 0.048, blue, -0.4);
+          /* ----- the team: Rudolph out front, then a pair ----- */
+          const bodyG = new T.CapsuleGeometry(0.03, 0.075, 4, 12), neckG = new T.CapsuleGeometry(0.014, 0.035, 3, 8), headG = ball(0.021, 0.95, 0.9, 1.35), earG = new T.ConeGeometry(0.008, 0.026, 6), legG = new T.CapsuleGeometry(0.0055, 0.05, 3, 6), hoofG = ball(0.0075, 1, 0.8, 1.3);
+          const antG = [tube([[0.008, 0.0, 0], [0.016, 0.03, -0.004], [0.03, 0.055, 0.004], [0.034, 0.083, 0.014]], 0.0026, 8), tube([[0.018, 0.034, -0.003], [0.03, 0.044, 0.012], [0.042, 0.06, 0.022]], 0.0019, 5), tube([[0.028, 0.055, 0.004], [0.016, 0.07, 0.016], [0.012, 0.088, 0.02]], 0.0019, 5)];
+          const noseG = ball(0.009), tailG = ball(0.01, 1, 1, 1.4), antlerR = new T.Group();
+          const row = [[0, 0.40, true], [-0.052, 0.255], [0.052, 0.255], [0, 0.0, false, true]].slice(0, 3);
+          row.forEach((d, k) => {
+            const r = new T.Group(), body = new T.Group(); r.position.set(d[0], 0.098, d[1]); r.add(body); g.add(r);
+            put(body, bodyG, brown, 0, 0, 0, o => { o.rotation.x = PI / 2; });
+            put(body, ball(0.034, 0.86, 0.7, 0.8), tan, 0, -0.008, 0.012);                      /* lighter chest */
+            put(body, neckG, brown, 0, 0.032, 0.052, o => { o.rotation.x = 0.75; });
+            put(body, headG, brown, 0, 0.066, 0.083);
+            put(body, noseG, d[2] ? nose : dark, 0, 0.062, 0.108);
+            put(body, tailG, white, 0, 0.012, -0.06);
             [-1, 1].forEach(s => {
-              part(r, new T.CylinderGeometry(0.0022, 0.0022, 0.045, 5), tan, s * 0.011, 0.065, 0.056, o => { o.rotation.z = -s * 0.5; });
-              part(r, new T.CylinderGeometry(0.0018, 0.0018, 0.022, 5), tan, s * 0.026, 0.078, 0.056, o => { o.rotation.z = s * 0.7; });
-              part(r, new T.CylinderGeometry(0.003, 0.003, 0.04, 5), brown, s * 0.012, -0.03, 0.03, o => { o.rotation.x = 0.7; });
+              put(body, earG, brown, s * 0.016, 0.083, 0.07, o => { o.rotation.z = -s * 1.15; });
+              antG.forEach(ag => put(body, ag, tan, 0, 0, 0, o => { o.position.set(s * 0.006, 0.086, 0.073); o.scale.x = s; }));
+              [[0.026, 0.12, 0.55], [-0.04, 0.12, -0.7]].forEach(L => { const l = put(body, legG, brown, s * 0.017, -0.04, L[0], o => { o.rotation.x = L[2]; }); put(l, hoofG, dark, 0, -0.03, 0.002); });
             });
-            deer.push({ o: r, y: r.position.y, ph: k * 1.3, a: 0.006 });
+            if (d[2]) { const gl = new T.Sprite(new T.SpriteMaterial({ map: halo, color: 0xff4040, blending: T.AdditiveBlending, depthWrite: false, transparent: true, fog: false })); gl.scale.setScalar(0.07); gl.position.set(0, 0.062, 0.115); body.add(gl); }
+            /* gold harness back to the sleigh */
+            put(g, tube([[d[0] * 0.5, 0.1, d[1] - 0.03], [d[0] * 0.5, 0.115, (d[1] - 0.12) * 0.6], [d[0] * 0.4, 0.125, -0.13]], 0.0022, 6), gold, 0, 0, 0);
+            deer.push({ o: r, y: r.position.y, ph: k * 1.3, a: 0.007, body });
           });
           return { g, deer };
         }
@@ -580,7 +600,9 @@
         const loadScript = ctx.script || (src => new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = () => no(bad('script', 'load failed: ' + src)); document.head.appendChild(sc); }));
         function loadSanta() {
           const standIn = why => { if (dead || santa.model) return; console.warn('sleigh model: using the plain sleigh (' + why + ')'); const s = simpleSleigh(); putModel(s.g, s.deer, why); };
-          if (!ctx.model || (DEBUG && A.qs.get('glb') === 'off')) return standIn('model');
+          /* the smooth sleigh is built right here (no file to load); the old voxel file is only used on this computer with ?debug=1&glb=file */
+          if (!(DEBUG && A.qs.get('glb') === 'file')) { const s = simpleSleigh(); putModel(s.g, s.deer, 'built'); return; }
+          if (!ctx.model || A.qs.get('glb') === 'off') return standIn('model');
           const slow = setTimeout(() => standIn('timeout'), 15000);            /* too slow: the plain one stands in, and the real one still swaps in if it arrives later */
           const url = ctx.base + ctx.model + ctx.v;
           const needLoader = () => T.GLTFLoader ? Promise.resolve() : loadScript(ctx.base + 'GLTFLoader.js' + ctx.v).then(() => { if (!T.GLTFLoader) throw bad('script', 'GLTFLoader missing'); });
@@ -733,7 +755,7 @@
           /* camera: following Santa, or wherever the hands have taken it */
           if (mode === 'follow') { rig(st, prox, nearAmt, S, H, tgt); tgt.up.set(0, 1, 0); }
           else {
-            if (!ui.dragging && (fr.vx || fr.vy)) { panBy(fr.vx * dt, fr.vy * dt); const dk = Math.exp(-3.0 * dt); fr.vx *= dk; fr.vy *= dk; if (Math.abs(fr.vx) < 0.004 && Math.abs(fr.vy) < 0.004) fr.vx = fr.vy = 0; }
+            if (!ui.dragging && (fr.vx || fr.vy)) { panBy(fr.vx * dt, fr.vy * dt); const dk = Math.exp(-2.2 * dt); fr.vx *= dk; fr.vy *= dk; if (Math.abs(fr.vx) < 0.004 && Math.abs(fr.vy) < 0.004) fr.vx = fr.vy = 0; }
             freeTarget(tgt);
           }
           if (fr.fly > 0) fr.fly -= dt;
@@ -878,7 +900,7 @@
            ground, twisting turns t around n, two fingers up or down tips it, pinching changes D. All of it is plain vectors,
            so there is no pole to get stuck at and nothing can flip over. */
         const fr = { n: new T.Vector3(1, 0, 0), t: new T.Vector3(0, 1, 0), tilt: 0, D: 4, vx: 0, vy: 0, fly: 0 };
-        const MIN_D = 0.16, TILT_MAX = 78 * D2R, maxD = () => Math.max(layout.fit - 1, 1.2) * 1.35;
+        const MIN_D = 0.16, TILT_MAX = 84 * D2R, maxD = () => Math.max(layout.fit - 1, 1.2) * 1.35;
         const pq = new T.Quaternion(), pv = new T.Vector3(), pa = new T.Vector3(), pRg = new T.Vector3(), pc = new T.Vector3(), pd = new T.Vector3();
         const northTan = (nv, out) => { out.set(0, 1, 0).addScaledVector(nv, -nv.y); if (out.lengthSq() < 1e-8) out.set(0, 0, -1); return out.normalize(); };
         function frOrtho() { fr.t.addScaledVector(fr.n, -fr.t.dot(fr.n)); if (fr.t.lengthSq() < 1e-10) northTan(fr.n, fr.t); fr.t.normalize(); }
@@ -1282,6 +1304,8 @@
       if (ptrs.size < 2) g2 = null;
     };
     canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+    /* on an iPhone the page must not scroll, bounce or pull-to-refresh while a finger is on the globe */
+    canvas.addEventListener('touchmove', e => e.preventDefault(), { passive: false }); canvas.addEventListener('touchstart', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
     canvas.addEventListener('contextmenu', e => e.preventDefault());
     canvas.addEventListener('wheel', e => { e.preventDefault(); ui.hooks.zoom(Math.exp(clamp(e.deltaY, -240, 240) * 0.0016)); }, { passive: false });
 
@@ -1310,7 +1334,7 @@
       e.classList.add('on'); clearTimeout(sayTimer); sayTimer = setTimeout(() => e.classList.remove('on'), 2400);
     };
     /* true: the real sleigh (credit it); a text: the plain one is standing in, and this is the reason code; false: nothing yet */
-    ui.setCredit = v => { set('glCr2', v === true ? ' · Sleigh: Tribus Games (CC0)' : v ? ' · Plain sleigh (code: ' + v + ')' : ''); };
+    ui.setCredit = v => { set('glCr2', v === 'built' ? '' : v === true ? ' · Sleigh: Tribus Games (CC0)' : v ? ' · Plain sleigh (code: ' + v + ')' : ''); };
 
     /* ----- the words, a few times a second: a name, a countdown, your city in a few words ----- */
     ui.words = (Tm, st, idx, clock) => {
