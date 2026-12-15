@@ -22,7 +22,17 @@ GLTFLoader.js  The glTF loader from three.js r149 (examples/jsm/loaders/GLTFLoad
                text as above, Copyright (c) 2010-2023 three.js authors). It was changed from an ES module into a plain script
                so that it can run next to three.min.js without a build step. Nothing else in it was changed.
 
-santa.glb      The sleigh, Santa and the five reindeer. "BASIC ASSETS CHRISTMAS" by Tribus Games Indie,
+santa-sleigh.glb
+               The sleigh, Santa and the reindeer you see in the app. Three models from Mint (https://mint.gg):
+               "Cartoon Sleigh" https://mint.gg/free-3d-models/cartoon-sleigh
+               "Cartoon Santa Claus" https://mint.gg/free-3d-models/cartoon-santa-claus
+               "Cartoon Reindeer" https://mint.gg/free-3d-models/cartoon-reindeer
+               All three are CC0 1.0 Universal (public domain) as stated on their Mint pages; CC0 needs no credit, it is given anyway.
+               Mint says it generated these models. Changes made here: the three were put into one file, the 2048 px textures were
+               shrunk to 768 px (base color only), the geometry was packed smaller (KHR_mesh_quantization), and the reindeer is
+               copied in code into a team of three.
+
+santa.glb      (no longer used by the app; only kept for reference) The old voxel sleigh, Santa and the five reindeer. "BASIC ASSETS CHRISTMAS" by Tribus Games Indie,
                CC0 (public domain), from OpenGameArt.org: https://opengameart.org/content/basic-assets-christmas
                The original voxel models (.vox) were converted to one .glb file, the three parts (sleigh, Santa, reindeer)
                were put in one file, and the reindeer noses were recolored red. CC0 needs no credit; it is given anyway.
@@ -38,4 +48,4 @@ earth-night.jpg, earth-night-4k.jpg
                Resized from the 13500 x 6750 picture to 2048 x 1024 and 4096 x 2048. The dim glow of land and ice was
                subtracted so that only the city lights are left, because the app colors them itself.
 
-Credit shown in the app: "Earth images: NASA", and once the 3D sleigh has loaded, "Sleigh: Tribus Games (CC0)".
+Credit shown in the app: "Earth images: NASA", and once the 3D sleigh has loaded, "Sleigh: Mint (CC0)".

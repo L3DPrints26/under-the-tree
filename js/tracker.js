@@ -327,9 +327,8 @@
           mode = 'full'; const eve = live(); el.classList.remove('tkg');
           body.innerHTML = (note ? '<p class="tk-note">' + esc(note) + '</p>' : '') + '<div class="tk-hero" id="tkHero">' + A.icon('home', 28) + '<b id="tkHome"></b><small id="tkHomeSub"></small></div>' + skyHTML() +
             '<div class="tk-where"><small id="tkCount"></small><b id="tkTitle"></b><span id="tkSub"></span></div>' +
-            (eve ? '' : '<button class="btn block tk-play" id="tkPlay" type="button">' + A.icon('sleigh', 18) + '<span>Watch a practice flight</span></button>') +
-            '<p class="sf-foot" data-keep>' + (eve ? 'He visits while everyone is asleep, so the tracker follows bedtime around the world.' :
-              'Santa flies on December 24, and the tracker follows bedtime around the world. The practice flight shows how his night goes.') +
+                        '<p class="sf-foot" data-keep>' + (eve ? 'He visits while everyone is asleep, so the tracker follows bedtime around the world.' :
+              'Santa flies on December 24, and the tracker follows bedtime around the world.') +
               (A.pass && A.pass.how() === 'included' ? ' The tracker is unlocked for your group.' : '') + '</p>';
           const draw = () => {
             let at = null;
@@ -358,7 +357,7 @@
           body.innerHTML = '<div class="tk-bare"><div class="tk-bare-big" id="tkBBig"></div><div class="tk-bare-city" id="tkBCity"></div><p class="tk-bare-next" id="tkBNext"></p>' +
             '<div class="tk-bare-bar" id="tkBBar" role="progressbar" aria-label="How far along Santa is tonight" aria-valuemin="0" aria-valuemax="100"><i id="tkBFill"></i></div>' +
             '<button class="btn primary block" id="tkGet" type="button">Get the 3D globe</button>' +
-            '<p class="sf-foot" data-keep>The Santa tracker pass adds the 3D globe, a practice flight and tracking on any day.</p></div>';
+            '<p class="sf-foot" data-keep>The Santa tracker pass adds the 3D globe and tracking on any day.</p></div>';
           const draw = () => {
             const big = $('#tkBBig', el); if (!big) return;
             const s = state(), pct = Math.round(s.at * 100);
@@ -375,8 +374,8 @@
         function offerHTML(withBack) {
           const can = A.pass && A.pass.canBuy();
           return '<div class="tk-card"><h3>' + (withBack ? 'Get the 3D globe' : 'Follow Santa any day') + '</h3>' +
-            '<p>' + (withBack ? 'The Santa tracker pass adds the 3D globe, a practice flight you can watch whenever you want, and tracking on any day.' :
-              'The Santa tracker pass gives you the 3D globe, a practice flight you can watch whenever you want, and tracking on any day. On Christmas Eve everyone can follow Santa for free in a simple view.') + '</p>' +
+            '<p>' + (withBack ? 'The Santa tracker pass adds the 3D globe and tracking on any day.' :
+              'The Santa tracker pass gives you the 3D globe and tracking on any day. On Christmas Eve everyone can follow Santa for free in a simple view.') + '</p>' +
             (can ? '<button class="btn primary block" id="tkBuy" type="button">Unlock Santa tracker</button><button class="btn ghost block" id="tkRestore" type="button">I already bought it</button>' +
                    '<p class="sf-foot" data-keep>One time. Paid through your Apple Account. Nothing renews.</p>'
                  : '<p class="tk-web">You can unlock it in the iPhone or iPad app.</p><a class="btn primary block" href="https://apps.apple.com/us/app/under-the-tree-christmas-list/id6836867384" target="_blank" rel="noopener">Open the App Store</a>') +

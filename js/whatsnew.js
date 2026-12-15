@@ -50,7 +50,7 @@
   const CARDS = [
     { k: 'hero', n: 0, badge: 'Major update', lay: 'three', shots: ['globe', 'catch', 'home'], t: 'What\'s new in Under the Tree' },
     { k: 'santa', n: 3, lay: 'one', shots: ['globe'], eye: 'Santa tracker', t: 'Santa tracker in 3D',
-      p: 'A live 3D globe with day and night, a 3D sleigh and a practice flight.', chip: 'Santa tracker pass' },
+      p: 'A live 3D globe with day and night and a 3D sleigh.', chip: 'Santa tracker pass' },
     { k: 'games', n: 2, lay: 'two', shots: ['memory', 'catch'], eye: 'Games', t: 'Memory Match and Present Catch', long: 1,
       p: 'Memory Match has 14 pictures, and every game deals a different eight pairs.', chip: 'Pixel coal and hearts in Present Catch' },
     { k: 'pixel', n: 2, lay: 'three', shots: ['board', 'hub', 'tower'], eye: 'Games', t: 'Games in pixel art',

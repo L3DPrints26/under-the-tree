@@ -526,7 +526,7 @@
         const sCore = new T.Sprite(new T.SpriteMaterial({ map: halo, color: 0xffffff, blending: T.AdditiveBlending, depthWrite: false, depthTest: false, transparent: true, fog: false })); sCore.renderOrder = 8; scene.add(sCore);
         const santa = { g: new T.Group(), model: null, deer: [], fade: 0, bank: 0 };
         santa.g.visible = false; scene.add(santa.g);
-        const keyL = new T.DirectionalLight(0xfff0d8, 1.05), fillL = new T.HemisphereLight(0xb4c8ff, 0x4a3822, 0.7), rimL = new T.DirectionalLight(0xffb868, 0.45);
+        const keyL = new T.DirectionalLight(0xfff0d8, 1.05), fillL = new T.HemisphereLight(0xb4c8ff, 0x4a3822, 0.7), rimL = new T.DirectionalLight(0xffe6cc, 0.4);
         scene.add(keyL, keyL.target, fillL, rimL, rimL.target);
         const sQ = new T.Quaternion(), sQ2 = new T.Quaternion(), sM = new T.Matrix4(), sR = new T.Vector3(), AX = new T.Vector3(1, 0, 0), AZ = new T.Vector3(0, 0, 1);
         /* a plain sleigh and team made from simple shapes (about one unit long, nose along +z, like the real model once it is scaled),
@@ -598,33 +598,43 @@
           santa.g.add(inner); santa.deer = deer; santa.model = inner; ui.setCredit(how);
         }
         const loadScript = ctx.script || (src => new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = () => no(bad('script', 'load failed: ' + src)); document.head.appendChild(sc); }));
+        /* the real sleigh: one small file (santa-sleigh.glb: a sleigh, Santa and a reindeer, by Mint, CC0). The sleigh and Santa are put together
+           here and the one reindeer is copied into a team of three, one unit long, nose along +z. If the file cannot be loaded or is slow, the plain sleigh stands in. */
+        function buildTeam(root) {
+          const part = nm => { const o = root.getObjectByName(nm); if (!o) throw bad('model', 'missing part ' + nm); o.updateMatrixWorld(true); return o; };
+          const fit = (o, h) => { const b = new T.Box3().setFromObject(o), sz = b.getSize(new T.Vector3()), c = b.getCenter(new T.Vector3()); const w = new T.Group(); o.parent && o.parent.remove(o); o.position.sub(c); w.add(o); w.scale.setScalar(h / Math.max(sz.y, 1e-3)); w.userData.sz = sz.multiplyScalar(h / Math.max(sz.y, 1e-3)); return w; };
+          const team = new T.Group(), deer = [];
+          const sl = fit(part('Sleigh'), 0.62), sa = fit(part('Santa'), 0.62), rd = part('Reindeer');
+          sl.position.set(0, sl.userData.sz.y / 2, 0); team.add(sl);
+          sa.position.set(0, 0.36 + sa.userData.sz.y / 2 - 0.1, -0.12); team.add(sa);          /* Santa sits back in the sack, head and shoulders up */
+          const rdW = fit(rd, 0.5), sz = rdW.userData.sz;
+          [[0, 1.42, 0], [-0.21, 0.86, 1], [0.21, 0.86, 2]].forEach((d, k) => {
+            const w = k ? rdW.clone(true) : rdW, hold = new T.Group(); hold.position.set(d[0], 0.02, d[1]); w.position.set(0, sz.y / 2, 0); hold.add(w); team.add(hold);
+            deer.push({ o: hold, y: hold.position.y, ph: d[2] * 1.3, a: 0.012 });
+          });
+          const gold = new T.MeshStandardMaterial({ color: 0xe6b13e, roughness: 0.35, metalness: 0.4 });
+          [[-0.21, 0.32, 0.78], [0.21, 0.32, 0.78], [0, 0.86, 1.32]].forEach(h => { const L = h[2] - h[1], c = new T.Mesh(new T.CylinderGeometry(0.005, 0.005, L, 5), gold); c.rotation.x = Math.PI / 2; c.position.set(h[0], 0.3, h[1] + L / 2); team.add(c); });
+          return { team, deer };
+        }
         function loadSanta() {
           const standIn = why => { if (dead || santa.model) return; console.warn('sleigh model: using the plain sleigh (' + why + ')'); const s = simpleSleigh(); putModel(s.g, s.deer, why); };
-          /* the smooth sleigh is built right here (no file to load); the old voxel file is only used on this computer with ?debug=1&glb=file */
-          if (!(DEBUG && A.qs.get('glb') === 'file')) { const s = simpleSleigh(); putModel(s.g, s.deer, 'built'); return; }
-          if (!ctx.model || A.qs.get('glb') === 'off') return standIn('model');
+          if (A.qs.get('glb') === 'off' || (DEBUG && A.qs.get('glb') === 'plain')) return standIn('model');
           const slow = setTimeout(() => standIn('timeout'), 15000);            /* too slow: the plain one stands in, and the real one still swaps in if it arrives later */
-          const url = ctx.base + ctx.model + ctx.v;
+          const url = ctx.base + 'santa-sleigh.glb' + ctx.v;
           const needLoader = () => T.GLTFLoader ? Promise.resolve() : loadScript(ctx.base + 'GLTFLoader.js' + ctx.v).then(() => { if (!T.GLTFLoader) throw bad('script', 'GLTFLoader missing'); });
           const readOnce = k => new Promise((ok, no) => new T.GLTFLoader().load(k ? addQ(url, k) : url, ok, undefined, () => no(bad('model', 'sleigh file failed'))));
           needLoader().then(() => readOnce(0).catch(() => wait(700).then(() => readOnce(1)))).then(gltf => {
             clearTimeout(slow);
             if (dead) return;
-            const root = gltf.scene, seen = new Set();
+            const root = gltf.scene;
             root.traverse(o => {
               if (!o.isMesh) return;
-              const c = o.geometry.attributes.color;
-              /* the colors in the file are linear; the screen wants them brighter */
-              if (c && !seen.has(o.geometry)) { seen.add(o.geometry); for (let i = 0; i < c.count; i++) c.setXYZ(i, Math.pow(c.getX(i), 1 / 2.2), Math.pow(c.getY(i), 1 / 2.2), Math.pow(c.getZ(i), 1 / 2.2)); c.needsUpdate = true; }
-              const m = o.material; if (m && m.isMeshStandardMaterial) { m.roughness = 0.7; m.metalness = 0; m.emissive.setHex(0x1c0e06); if (m.map) m.map.anisotropy = maxAniso; }
+              const m = o.material; if (m && m.isMeshStandardMaterial) { m.roughness = 0.55; m.metalness = 0; m.emissive.setHex(0x120a06); if (m.map) { m.map.anisotropy = maxAniso; m.map.encoding = T.LinearEncoding; m.map.needsUpdate = true; } }
             });
-            /* the file leaves a long gap between the sleigh and the team: bring the reindeer up to the sleigh and make them a little bigger */
-            ['Reindeer_Rudolph', 'Reindeer_1L', 'Reindeer_1R', 'Reindeer_2L', 'Reindeer_2R'].forEach(nm => { const o = root.getObjectByName(nm); if (o) { o.position.z = o.position.z * 0.86 - 0.35; o.scale.setScalar(1.22); } });
-            const box = new T.Box3().setFromObject(root), size = box.getSize(new T.Vector3()), ctr = box.getCenter(new T.Vector3()), inner = new T.Group();
-            root.position.sub(ctr); inner.add(root); inner.scale.setScalar(1 / Math.max(size.z, 1e-3));          /* one unit long, nose along +z */
-            const deer = [];
-            ['Reindeer_Rudolph', 'Reindeer_1L', 'Reindeer_1R', 'Reindeer_2L', 'Reindeer_2R'].forEach((nm, k) => { const o = root.getObjectByName(nm); if (o) deer.push({ o, y: o.position.y, ph: k * 1.3 }); });
-            putModel(inner, deer, true);
+            const built = buildTeam(root), team = built.team;
+            const box = new T.Box3().setFromObject(team), size = box.getSize(new T.Vector3()), ctr = box.getCenter(new T.Vector3()), inner = new T.Group();
+            team.position.set(-ctr.x, -0.04 - box.min.y, -ctr.z); inner.add(team); inner.scale.setScalar(1 / Math.max(size.z, 1e-3));          /* one unit long, nose along +z */
+            putModel(inner, built.deer, true);
           }).catch(e => { clearTimeout(slow); console.warn('sleigh model:', e && e.message); standIn(e && e.code || 'model'); });
         }
         loadSanta();
@@ -642,8 +652,8 @@
         const poleSeed = Array.from({ length: snow.m }, () => ({ a: Math.random() * TAU, r: Math.random() * 0.05, s: 0.02 + Math.random() * 0.05, ph: Math.random() }));
 
         /* ---------- clock, camera and input state ---------- */
-        const clock = { sim: !ctx.eve, ms: 0, playing: true, speed: 1800 };
-        clock.ms = ctx.eve ? A.now().getTime() : route.tStart - 6 * 6e4;
+        const clock = { sim: false, ms: 0, playing: true, speed: 1800 };       /* always real time: no practice playback */
+        clock.ms = A.now().getTime();
         const tNow = () => clock.ms;
         const cam = { dir: new T.Vector3(0, 0.5, 1).normalize(), dist: 6, look: new T.Vector3(), up: new T.Vector3(0, 1, 0) };
         let mode = 'follow', zoomMul = 1, floorMul = 0.04, selected = -1, lastStopIdx = -2;
@@ -772,13 +782,16 @@
           /* Santa's glow and sleigh, sized by how far away the camera is so they stay readable */
           const surf = tmp3.copy(S).multiplyScalar(1.006), dC = camera.position.distanceTo(surf), px = wpp(dC);
           const farK = smooth(dNear() * 0.7, dFar(), cam.dist), pulse = 0.5 + 0.5 * Math.sin(real * 2.4);
+          /* close to the ground (up near the pole most of all) the soft yellow glows would wash the whole sky and the sleigh: let them fade as the camera comes in */
+          const closeK = 1 - smooth(0.3, 2.0, dC), poleCamD = Math.hypot(camera.position.x, camera.position.y - 1.01, camera.position.z), poleFade = smooth(0.7, 2.4, poleCamD);
+          world.poleGlow.material.opacity = 0.9 * poleFade; pu.uAmt.value *= 0.25 + 0.75 * poleFade;
           sHalo.position.copy(surf); sCore.position.copy(surf);
           /* the glow is a flat picture, not a thing in the world: it never takes part in the depth test (the Earth used to slice it in half when the camera tipped), and it simply fades out if Santa goes round the back */
           const gFront = smooth(0.985, 1.05, surf.dot(camera.position));
           if (santa.model) {
             santa.fade = Math.min(1, santa.fade + dt / 1.2); const fk = smooth(0, 1, santa.fade);
-            sHalo.scale.setScalar(px * (40 + 4 * pulse)); sHalo.material.opacity = (0.26 * fk + 0.8 * (1 - fk)) * gFront; sCore.material.opacity = 0.9 * (1 - fk) * gFront; sCore.scale.setScalar(px * 18);
-            const zoomK = 1 + 2.4 * (1 - smooth(0.3, 2.0, dC));            /* pinch in on him and the sleigh grows with you, so you can see the reindeer */
+            sHalo.scale.setScalar(px * (40 + 4 * pulse)); sHalo.material.opacity = (0.2 * fk * (1 - 0.85 * closeK) + 0.8 * (1 - fk)) * gFront; sCore.material.opacity = 0.9 * (1 - fk) * gFront; sCore.scale.setScalar(px * 18);
+            const zoomK = 1 + 2.4 * closeK;            /* pinch in on him and the sleigh grows with you, so you can see the reindeer */
             const L = px * clamp(layout.W * 0.3, 104, 210) * mix(0.8, 1, farK) * zoomK * (0.5 + 0.5 * fk);
             /* which way he is turning, so the sleigh leans into the bend */
             route.head(Tm + 120e3, tmp2); tmp.crossVectors(H, tmp2);
@@ -1131,17 +1144,6 @@
     .gl-bead.sel::before{box-shadow:0 0 0 2px #050c20,0 0 0 4.5px #fff}
     .gl-mark{position:absolute;top:50%;width:30px;height:30px;margin:-15px 0 0 -15px;pointer-events:none;filter:drop-shadow(0 0 7px rgba(255,214,120,.95))}
     .gl-mark i{display:block;width:100%;height:100%;background:linear-gradient(#fff6c8,#f0c24f);clip-path:polygon(50% 0,61.5% 34%,98% 35%,69% 57%,79.5% 91%,50% 70%,20.5% 91%,31% 57%,2% 35%,38.5% 34%)}
-    .gl-prac{display:flex;align-items:center;gap:12px;margin-top:2px}
-    .gl-prac .gl-b{min-width:44px;height:44px;border-radius:22px}
-    .gl-prac .gl-b svg{width:21px;height:21px}
-    .gl-scrub{position:relative;flex:1;height:34px}
-    .gl-scrub input{position:absolute;inset:0;width:100%;margin:0;background:transparent;-webkit-appearance:none;appearance:none;touch-action:none}
-    .gl-scrub input::-webkit-slider-runnable-track{height:7px;border-radius:4px;background:linear-gradient(90deg,#e6b13e var(--p,0%),rgba(255,255,255,.28) var(--p,0%))}
-    .gl-scrub input::-moz-range-track{height:7px;border-radius:4px;background:rgba(255,255,255,.28)}
-    .gl-scrub input::-moz-range-progress{height:7px;border-radius:4px;background:#e6b13e}
-    .gl-scrub input::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-9.5px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff6c8,#e9c46a 70%);border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.6)}
-    .gl-scrub input::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#e9c46a;border:2px solid #fff}
-    .gl-spd{min-width:50px;height:36px;padding:0 12px;border-radius:18px;font-weight:800;font-size:14px;color:#3a2a06;background:linear-gradient(#ffe8a0,#e6b13e);border:1.5px solid #fff4cf}
     .gl-credit{text-align:center;font-size:10.5px;color:rgba(190,205,230,.55)}
     .gl-say{position:absolute;left:0;top:0;padding:8px 15px;border-radius:16px 16px 16px 4px;font-family:var(--display);font-weight:600;font-size:19px;color:#4a0c16;background:#fff6dc;box-shadow:0 8px 22px rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .25s;white-space:nowrap;z-index:3}
     .gl-say.on{opacity:1}
@@ -1161,7 +1163,6 @@
   `);
 
   const SVG_COMPASS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15.4 8.6l-2 4.8-4.8 2 2-4.8z" fill="currentColor" stroke="none"/></svg>';
-  const SPEEDS = [[600, '½×'], [1800, '1×'], [3600, '2×'], [7200, '4×']];
 
   function buildUI(host, ctx, route, names, homeOff) {
     const root = document.createElement('div'); root.className = 'gl';
@@ -1170,7 +1171,7 @@
       '<canvas aria-label="A globe showing where Santa is" role="img" tabindex="-1"></canvas>' +
       '<div class="gl-lbs"></div><div class="gl-say" id="glSay">Ho ho ho!</div>' +
       '<div class="gl-top"><button class="gl-b red gl-x" id="glX" type="button" aria-label="Close">' + A.icon('x', 22) + '</button>' +
-        '<span class="gl-pill ' + (eve ? 'live' : 'prac') + '">' + (eve ? '<i></i>LIVE' : 'Practice flight<em id="glClock"></em>') + '</span>' +
+        '<span class="gl-pill ' + (eve ? 'live' : 'prac') + '">' + (eve ? '<i></i>LIVE' : '<span id="glPill">At the North Pole</span>') + '</span>' +
         '<span class="gl-ga-gap" aria-hidden="true"></span></div>' +
       '<div class="gl-pick" id="glPick"><b id="glPickT"></b><span id="glPickS"></span><button type="button" id="glPickX" aria-label="Close">' + A.icon('x', 16) + '</button></div>' +
       '<div class="gl-hint" id="glHint"></div>' +
@@ -1182,9 +1183,6 @@
         '<div class="gl-name" id="glHead" aria-live="polite"></div>' +
         '<div class="gl-chips"><span class="gl-chip" id="glNext"><span id="glNextIc"></span><span id="glNextT"></span></span><span class="gl-chip home" id="glYou" hidden><span id="glYouIc"></span><span id="glYouT"></span></span></div>' +
         '<div class="gl-soft" id="glSoft"></div>' +
-        (eve ? '' : '<div class="gl-prac"><button class="gl-b" id="glPlay" type="button" aria-label="Pause">' + A.icon('pause', 21) + '</button>' +
-          '<div class="gl-scrub"><input id="glScrub" type="range" min="0" max="10000" value="0" step="1" aria-label="Practice time"></div>' +
-          '<button class="gl-spd" id="glSpd" type="button" aria-label="Speed">1×</button></div>') +
         '<div class="gl-rib" id="glRib" role="group" aria-label="Santa’s stops" tabindex="0"><div class="gl-track"><div class="gl-done" id="glDone"></div></div>' +
           names.map((s, i) => '<i class="gl-bead' + (i === homeIdx ? ' home' : '') + '" style="left:calc(8px + (100% - 16px) * ' + (i / (n - 1)).toFixed(4) + ')"></i>').join('') +
           '<div class="gl-mark" id="glMark"><i></i></div></div>' +
@@ -1232,21 +1230,6 @@
     ui.setMode = m => { root.classList.toggle('free', m === 'free'); const f = $('#glFollow'); if (f) f.setAttribute('aria-pressed', m === 'follow' ? 'true' : 'false'); };
     let hintT = 0;
     ui.hint = t => { const e = $('#glHint'); e.textContent = t; e.classList.add('on'); clearTimeout(hintT); hintT = setTimeout(() => e.classList.remove('on'), 1300); };
-
-    /* ----- practice flight: play, scrub, speed ----- */
-    let playing = true, wasPlaying = true, scrubbing = false, spdI = 1;
-    const scrub = $('#glScrub');
-    if (!eve) {
-      const setPlay = p => { playing = p; ui.hooks.play(p); const b = $('#glPlay'); b.innerHTML = A.icon(p ? 'pause' : 'play', 21); b.setAttribute('aria-label', p ? 'Pause' : 'Play'); };
-      on($('#glPlay'), 'click', () => { if (ui.clock.ms >= route.tEnd - 60e3) ui.hooks.seek(route.tStart - 6 * 6e4); setPlay(!playing); });
-      on($('#glSpd'), 'click', () => { spdI = (spdI + 1) % SPEEDS.length; $('#glSpd').textContent = SPEEDS[spdI][1]; ui.hooks.speed(SPEEDS[spdI][0]); });
-      const seekTo = () => { ui.hooks.seek(route.tStart + (scrub.value / 10000) * (route.tEnd - route.tStart)); scrub.style.setProperty('--p', (scrub.value / 100) + '%'); };
-      on(scrub, 'pointerdown', () => { scrubbing = true; wasPlaying = playing; ui.hooks.play(false); });
-      on(scrub, 'input', seekTo);
-      const done = () => { if (!scrubbing) return; scrubbing = false; ui.hooks.play(wasPlaying && playing); };
-      on(scrub, 'pointerup', done); on(scrub, 'pointercancel', done); on(scrub, 'change', done);
-      ui.setPlayUI = setPlay;
-    }
 
     /* ----- the ribbon: touch or slide along it to pick a stop ----- */
     const rib = $('#glRib'), beads = Array.from(root.querySelectorAll('.gl-bead'));
@@ -1334,7 +1317,7 @@
       e.classList.add('on'); clearTimeout(sayTimer); sayTimer = setTimeout(() => e.classList.remove('on'), 2400);
     };
     /* true: the real sleigh (credit it); a text: the plain one is standing in, and this is the reason code; false: nothing yet */
-    ui.setCredit = v => { set('glCr2', v === 'built' ? '' : v === true ? ' · Sleigh: Tribus Games (CC0)' : v ? ' · Plain sleigh (code: ' + v + ')' : ''); };
+    ui.setCredit = v => { set('glCr2', v === 'built' ? '' : v === true ? ' · Sleigh: Mint (CC0)' : v ? ' · Plain sleigh (code: ' + v + ')' : ''); };
 
     /* ----- the words, a few times a second: a name, a countdown, your city in a few words ----- */
     ui.words = (Tm, st, idx, clock) => {
@@ -1359,9 +1342,7 @@
       $('#glDone').style.width = (p * 100).toFixed(2) + '%'; $('#glMark').style.left = 'calc(8px + (100% - 16px) * ' + p.toFixed(4) + ')';
       beads.forEach((b, k) => { b.classList.toggle('done', Tm >= f && k <= idx); b.classList.toggle('next', k === (Tm < f ? 0 : idx + 1) && Tm < l + 1); });
       if (!eve) {
-        set('glClock', ' · ' + fmtWhen(Tm));
-        if (!scrubbing) { const q = clamp((Tm - route.tStart) / (route.tEnd - route.tStart), 0, 1) * 10000; scrub.value = q; scrub.style.setProperty('--p', (q / 100) + '%'); }
-        if (clock.ms >= route.tEnd - 1000 && playing) ui.setPlayUI(false);
+        set('glPill', Tm >= l + HOME ? 'All done' : Tm >= f - LAUNCH ? 'On his way' : 'At the North Pole');
       }
     };
 
