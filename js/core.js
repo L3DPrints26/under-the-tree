@@ -57,12 +57,15 @@ window.App = (function () {
   if (SPACE && !(() => { const gs = raw.get('groups', []); return Array.isArray(gs) && gs.some(g => g && g.id === SPACE); })()) SPACE = '';
   const nk = k => (DEVICE[k] || !SPACE ? k : 'g:' + SPACE + ':' + k);
   App.space = () => SPACE;
+  /* the phone refused to save (no room, or private mode): say so, at most once every 20 seconds, instead of looking saved */
+  let fullAt = 0;
+  const full = () => { const n = Date.now(); if (n - fullAt < 2e4) return; fullAt = n; try { if (App.ui && App.ui.toast) App.ui.toast('This phone could not save that. Free up some space and try again.'); } catch (e) {} };
   App.store = {
     raw,
     key: nk,
     get(k, f) { return raw.get(nk(k), f); },
     /* every save announces itself (with what was there before) so the online copy can follow along */
-    set(k, v) { const key = nk(k); let old = null; try { old = localStorage.getItem(PRE + key); } catch (e) {} const ok = raw.set(key, v); if (ok) App.emit('store', { k, old }); return ok; },
+    set(k, v) { const key = nk(k); let old = null; try { old = localStorage.getItem(PRE + key); } catch (e) {} const ok = raw.set(key, v); if (ok) App.emit('store', { k, old }); else full(); return ok; },
     del(k) { raw.del(nk(k)); }
   };
 
@@ -146,7 +149,8 @@ window.App = (function () {
        A photo this device has not downloaded yet is asked for once; the screen redraws when it arrives. */
     src(p) {
       if (!p) return '';
-      const v = (p.url && /^https?:\/\//i.test(p.url) ? p.url : '') || cache.get(p.id);
+      /* a web address in a synced wish is never loaded: it would let any member see who opens the list. Only pictures stored in the group are shown. */
+      const v = cache.get(p.id);
       if (!v && p.id) App.emit('photo:miss', p.id);
       return v || '';
     },

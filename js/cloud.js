@@ -16,6 +16,9 @@
   /* kept on this device only */
   const NOSYNC = { me: 1, adventJokes: 1, adventJokes2: 1, claims: 1, dirty: 1, pup: 1, music: 1, groups: 1, group: 1, seeded: 1, hidden: 1, use: 1, heardDone: 1, heardAsk: 1, heardQ: 1, rate: 1, wnSeen: 1, wnShown: 1 };
   /* saved two levels deep, so two people changing different parts at the same moment both win */
+  /* settings that belong to one phone (not to the group): carried into a new group's local copy, but never uploaded */
+  const DEVONLY_KEYS = { dev: 1, nick: 1, school: 1, eightbit: 1, remind: 1, toured: 1, santaPass: 1, support: 1, newsSeen: 1, msgSeen: 1, bg: 1, big: 1, advMeta: 1, advHint: 1, tkSeen: 1 };
+  const DEVONLY = k => Object.prototype.hasOwnProperty.call(DEVONLY_KEYS, k) || k.indexOf('tip:') === 0;
   const DEEP = { santa: 1, games: 1, history: 1, msgs: 1 };
   const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
@@ -182,7 +185,8 @@
     for (;;) {
       const q = raw.get(pkey(), []) || []; if (!q.length) return;
       const id = q[0], data = A.photos.get(id);
-      if (data && data.length < 1500000) await photoRef.child(enc(id)).set(data);
+      /* only real pictures within the size limit go up (the server refuses anything else, and one refusal would stall everything behind it) */
+      if (data && data.length < 1500000 && /^data:image\/(png|jpe?g|webp|gif);base64,/.test(data)) await photoRef.child(enc(id)).set(data);
       raw.set(pkey(), (raw.get(pkey(), []) || []).filter(x => x !== id));
     }
   }
@@ -272,7 +276,7 @@
       /* joining brings the wishlists and pictures only. Votes, scores and the rest stay as the group has them */
       if (joining && !NOSYNC[k] && k !== 'lists' && k !== 'pics' && k !== 'history') return;
       const v = raw.get(k); raw.set(pre + k, v);
-      if (NOSYNC[k]) return;
+      if (NOSYNC[k] || DEVONLY(k)) return;          /* this phone's own settings never go into the group */
       const f = flat(k, v), subs = Object.keys(f).filter(s => keep(k, s, f));
       if (subs.length) { d[k] = {}; subs.forEach(s => { d[k][s] = 1; }); }
       walk(v);
@@ -304,6 +308,9 @@
   }
   async function leave(id) {
     await within(start(), 15000);
+    /* offline: say so now. A removal queued by the Firebase code would otherwise happen later, behind the app's back. */
+    if (!connected) await new Promise(r => { let n = 0; const t = setInterval(() => { if (connected || ++n > 30) { clearInterval(t); r(); } }, 100); });
+    if (!connected) throw new Error('offline');
     if (id === gid) { try { await within(flush(), 8000); } catch (e) {} if (kvRef) kvRef.off(); attached = false; }
     await within(db.ref('groups/' + id + '/members/' + user.uid).remove(), 12000);
     saveGroups(groups().filter(g => g.id !== id));
@@ -460,7 +467,8 @@
       html: '<div class="pp-rail"></div><div class="pp-grid">' + A.names.map(orn).join('') + '</div>' +
         '<p class="muted pp-note">' + 'Tap someone to pick what you call them, or to add wishes for someone with no phone. ' + (org ? (boss ? 'You run this group, so you can also unlock a name or take someone off.' : esc(org) + ' runs this group and can unlock a name or take someone off.') : 'A green dot means they have the app open.') + '</p>' +
         (A.names.length < A.maxPeople ? '<button class="mu-join" id="gpAdd" style="width:100%;margin-top:10px">' + A.icon('plus', 18) + 'Add a person</button>' : '') +
-        (org && me === org && A.names.length > 1 ? '<button class="btn sm ghost block" id="gpHand" style="margin-top:8px">Let someone else run this group</button>' : ''),
+        (org && me === org && A.names.length > 1 ? '<button class="btn sm ghost block" id="gpHand" style="margin-top:8px">Let someone else run this group</button>' : '') +
+        (org && me && me !== org && A.lock && A.lock.takeOver ? '<button class="btn sm ghost block" id="gpTake" style="margin-top:8px">' + esc(org) + ' is locked out? Take over</button>' : ''),
       onMount(el, close) {
         const again = () => { close(); peopleSheet(); };
         const add = $('#gpAdd', el); if (add) add.onclick = () => addPersonSheet(again, true);
@@ -488,6 +496,16 @@
           };
           person();
         }; });
+        const tk = $('#gpTake', el); if (tk) tk.onclick = () => A.ui.sheet({ title: 'Take over this group?', html: '<div id="tkHost"></div><div id="tkMain" hidden><p class="muted">Only do this if ' + esc(org) + ' lost their phone or forgot their passcode and cannot unlock. You will run the group, and ' + esc(org) + "'s name is unlocked so they can pick it again.</p>" +
+          '<label class="field" style="margin-top:12px"><span>Type <b style="color:#fff">Yes, take over.</b> to go on</span><input class="input" id="tkText" autocomplete="off" autocapitalize="off" spellcheck="false"></label><button class="btn primary block" id="tkGo" disabled>Take over</button></div>',
+          onMount(s2, c2) {
+            A.gate.hold($('#tkHost', s2), 'This is for grown-ups. Hold the button for 3 seconds to go on.', () => {
+              $('#tkHost', s2).hidden = true; $('#tkMain', s2).hidden = false;
+              const inp = $('#tkText', s2), go = $('#tkGo', s2);
+              inp.oninput = () => { go.disabled = inp.value.trim() !== 'Yes, take over.'; };
+              go.onclick = () => { if (A.lock.takeOver(me)) { c2(); close(); A.ui.toast('You run this group now.'); } };
+            });
+          } });
         const ho = $('#gpHand', el); if (ho) ho.onclick = () => A.ui.sheet({ title: 'Who should run this group?', html: '<p class="muted">They will be the one who can unlock names and take people off.</p><div class="gp-kinds" style="margin-top:12px">' + A.names.filter(x => x !== me).map(x => '<button class="btn" data-ho="' + esc(x) + '">' + A.ui.avatar(x, 26) + esc(x) + '</button>').join('') + '</div>',
           onMount(s2, c2) { $$('[data-ho]', s2).forEach(x => { x.onclick = () => { A.lock.handOver(x.dataset.ho); c2(); close(); A.ui.toast(x.dataset.ho + ' runs this group now.'); }; }); } });
       },

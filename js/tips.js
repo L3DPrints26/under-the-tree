@@ -56,7 +56,38 @@
 
   const price = p => esc(p.price);
 
+  /* A grown-up check before anything that costs money or leaves the app (a 3-second hold, like the Santa time setting).
+     hold(host, text, done) draws the hold button inside host; sheet(o) is the same in its own pop-up, then shows a Continue button
+     (a real link when o.href is set, so it opens exactly like any other link). */
+  function hold(host, text, done) {
+    host.innerHTML = '<p class="ga-p">' + esc(text) + '</p><button class="ga-hold" type="button"><i></i><span>Hold for 3 seconds</span></button>';
+    const b = $('.ga-hold', host), label = $('span', b); let t = 0;
+    const down = e => { e.preventDefault(); b.classList.add('hold'); label.textContent = 'Keep holding'; clearTimeout(t); t = setTimeout(() => { b.classList.remove('hold'); done(); }, 3000); };
+    const up = () => { if (!b.classList.contains('hold')) return; clearTimeout(t); b.classList.remove('hold'); label.textContent = 'Hold for 3 seconds'; };
+    b.addEventListener('pointerdown', down);
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(k => b.addEventListener(k, up));
+    b.addEventListener('contextmenu', e => e.preventDefault());
+  }
+  function gateSheet(o) {
+    return A.ui.sheet({
+      title: o.title || 'Ask a grown-up',
+      html: '<div class="ga"><div id="guHost"></div></div>',
+      onMount(el, close) {
+        hold($('#guHost', el), o.text, () => {
+          $('#guHost', el).innerHTML = '<p class="ga-p">Thank you.</p>' + (o.href
+            ? '<a class="btn primary block" id="guGo" href="' + esc(o.href) + '" target="_blank" rel="noopener">' + esc(o.label || 'Continue') + '</a>'
+            : '<button class="btn primary block" id="guGo" type="button">' + esc(o.label || 'Continue') + '</button>');
+          $('#guGo', el).addEventListener('click', () => { close(); if (o.then) setTimeout(o.then, 300); });
+        });
+      }
+    });
+  }
   function sheet() {
+    if (!available()) return;
+    return gateSheet({ title: 'Ask a grown-up', text: 'Tips are real purchases through an Apple Account. A grown-up can hold the button for 3 seconds to go on.', label: 'Continue', then: tipSheet });
+  }
+
+  function tipSheet() {
     if (!available()) return;
     let body, shut = false, busy = false, products = [];
     const api = A.ui.sheet({
@@ -117,5 +148,6 @@
     return api;
   }
 
+  A.gate = { hold: hold, sheet: gateSheet };
   A.tips = { available: available, sheet: sheet };
 })();

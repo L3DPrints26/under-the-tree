@@ -5,7 +5,19 @@
         ".read": "auth != null && data.child('members').child(auth.uid).exists()",
         "meta": {
           ".write": "auth != null && newData.exists() && (!data.exists() || root.child('groups').child($gid).child('members').child(auth.uid).exists())",
-          ".validate": "newData.child('name').isString() && newData.child('name').val().length <= 40"
+          ".validate": "newData.child('name').isString() && newData.child('name').val().length <= 40",
+          "name": {
+          ".validate": "newData.isString() && newData.val().length <= 40"
+        },
+          "at": {
+            ".validate": "newData.isNumber()"
+          },
+          "kind": {
+            ".validate": "newData.isString() && newData.val().length <= 20"
+          },
+          "$other": {
+            ".validate": false
+          }
         },
         "members": {
           "$uid": {
@@ -16,6 +28,7 @@
         "kv": {
           ".write": "auth != null && root.child('groups').child($gid).child('members').child(auth.uid).exists()",
           "$key": {
+            ".validate": "$key.matches(/^[A-Za-z0-9:_-]{1,40}$/) && newData.hasChildren()",
             "$sub": {
               ".validate": "newData.isString() && newData.val().length < 300000"
             }
@@ -24,7 +37,7 @@
         "photos": {
           ".write": "auth != null && root.child('groups').child($gid).child('members').child(auth.uid).exists()",
           "$id": {
-            ".validate": "newData.isString() && newData.val().length < 1500000"
+            ".validate": "newData.isString() && newData.val().length < 1500000 && newData.val().matches(/^data:image\\/(png|jpeg|jpg|webp|gif);base64,/)"
           }
         }
       }

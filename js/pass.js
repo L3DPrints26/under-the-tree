@@ -30,7 +30,7 @@
   /* is any group on this device an included one? */
   async function famCheck() {
     if (mock() === 'family') return (fam = true);
-    const ids = (A.store.raw.get('groups', []) || []).map(g => g.id); const cur = A.space && A.space(); if (cur && ids.indexOf(cur) < 0) ids.push(cur);
+    const gl = A.store.raw.get('groups', []), ids = (Array.isArray(gl) ? gl : []).filter(g => g && typeof g.id === 'string').map(g => g.id); const cur = A.space && A.space(); if (cur && ids.indexOf(cur) < 0) ids.push(cur);
     let ok = false;
     if (INCLUDED.length) for (const id of ids) if (INCLUDED.indexOf(await print(id)) >= 0) { ok = true; break; }
     return (fam = ok);
@@ -52,7 +52,7 @@
     how: () => (own || (mock() === 'owned') || mockOwned) ? 'owned' : fam ? 'included' : '',
     has: () => !!pass.how(),
     /* look again at Apple and the groups; resolves with how() */
-    ready: () => Promise.all([famCheck(), ownCheck()]).then(pass.how),
+    ready: () => Promise.all([famCheck().catch(() => fam), ownCheck().catch(() => own)]).then(pass.how),
     price: () => {
       if (mock()) return later(300, mock() === 'none' ? null : '$1.99');
       const P = getPlugin(); if (!P) return Promise.resolve(null);

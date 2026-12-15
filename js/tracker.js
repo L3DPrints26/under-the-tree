@@ -388,21 +388,29 @@
           if (!buy) return;
           A.pass.price().then(p => { if (!dead && p && buy.isConnected) buy.textContent = 'Unlock for ' + p; });
           const busy = on => { buy.disabled = rest.disabled = on; if (back) back.disabled = on; body.classList.toggle('tk-busy', on); };
-          buy.onclick = () => {
+          /* buying or restoring waits for a grown-up (3-second hold), then stays open for a couple of minutes */
+          let okUntil = 0;
+          const ask = go => {
+            if (Date.now() < okUntil) return go();
+            if ($('#tkGate', el)) return;
+            const row = document.createElement('div'); row.id = 'tkGate'; row.className = 'ga'; (rest || buy).insertAdjacentElement('afterend', row);
+            A.gate.hold(row, 'Buying is for grown-ups. Hold the button for 3 seconds to go on.', () => { okUntil = Date.now() + 12e4; row.remove(); go(); });
+          };
+          buy.onclick = () => ask(() => {
             busy(true);
             A.pass.buy().then(r => {
               if (dead) return; busy(false);
               if (r === 'success') { A.ui.toast('Santa tracker unlocked. Thank you!'); show(); if (A.fx && A.fx.confetti && !A.reduced) setTimeout(() => A.fx.confetti(innerWidth / 2, innerHeight * .4, 80), 200); }
               else if (r === 'pending') A.ui.toast('Waiting for approval. If it goes through, it unlocks by itself.');
             }, () => { if (dead) return; busy(false); A.ui.toast('That did not go through. Try again in a moment.'); });
-          };
-          rest.onclick = () => {
+          });
+          rest.onclick = () => ask(() => {
             busy(true);
             A.pass.restore().then(ok => {
               if (dead) return; busy(false);
               if (ok) { A.ui.toast('Welcome back. Santa tracker unlocked.'); show(); } else A.ui.toast('No purchase found for this Apple Account.');
             }, () => { if (dead) return; busy(false); A.ui.toast('Could not check right now. Try again in a moment.'); });
-          };
+          });
         }
         /* from the simple view: the offer by itself, no sky picture */
         function offer() {

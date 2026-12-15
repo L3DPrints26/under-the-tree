@@ -212,7 +212,7 @@
       const org = organizer(), me = org === name;
       A.ui.sheet({
         title: 'Forgot passcode?',
-        html: '<p class="muted">' + (me ? 'You run this group, so nobody else can unlock your name.' : 'No recovery email was added for ' + esc(name) + '. ' + helper(name)) + '</p>' +
+        html: '<p class="muted">' + (me ? 'You run this group. If you are ever locked out, someone else in the group can take over from the menu, under People, and your name is unlocked so you can pick it again.' : 'No recovery email was added for ' + esc(name) + '. ' + helper(name)) + '</p>' +
           (me ? '' : '<p class="muted" style="margin-top:8px">After it is unlocked, pick your name again and make a new PIN or password.</p>') +
           '<div class="lk-stack"><button class="btn primary block" data-close>OK</button></div>',
         onClose() { res(null); }
@@ -380,6 +380,8 @@
     summary() { const me = A.me(); if (!me) return ''; const on = [hasKind(me, 'pin') ? 'PIN' : '', hasKind(me, 'pw') ? 'password' : '', faceOn(me) ? 'Face ID' : ''].filter(Boolean); return on.length ? on.join(', ') + ' on' : 'PIN, password, Face ID'; },
     /* whoever runs the group lets a name go: its PIN and password are cleared and the next person to pick it gets it */
     reset(name) { const p = pins(), o = owners(); delete p[name]; o[name] = 'free:' + Date.now(); A.store.set('pins', p); A.store.set('owners', o); },
+    /* the person who runs the group is locked out (new phone, forgotten passcode): someone else in the group takes over, and the old name is unlocked so its owner can pick it again */
+    takeOver(me) { const org = organizer(); if (!org || org === me || A.names.indexOf(me) < 0) return false; const p = pins(), o = owners(); delete p[org]; o[org] = 'free:' + Date.now(); A.store.set('pins', p); A.store.set('owners', o); A.store.set('organizer', me); return true; },
     handOver(name) { if (A.names.indexOf(name) >= 0) A.store.set('organizer', name); },
     changePin() { optionsSheet(); }
   };

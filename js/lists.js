@@ -82,7 +82,7 @@
     remove(n, id) {
       if (!own(n)) return;
       lists[n].items = A.data.items(n).filter(x => x.id !== id);
-      Object.keys(plans).forEach(g => { if (plans[g]) plans[g][id] = undefined; });
+      { const mp = plans[A.me()]; if (mp && mp[id] !== undefined) mp[id] = undefined; }   /* only my own claim: other people's claims are theirs to change */
       A.data.save();
     }
   };
@@ -478,7 +478,7 @@
         if (del) del.onclick = () => A.ui.confirm('Take "' + it.name + '" off your list?', 'Take it off', true).then(ok => {
           if (!ok) return;
           lists[who].items = A.data.items(who).filter(x => x.id !== id);
-          Object.keys(plans).forEach(g => { if (plans[g]) plans[g][id] = undefined; });
+          { const mp = plans[A.me()]; if (mp && mp[id] !== undefined) mp[id] = undefined; }   /* only my own claim: other people's claims are theirs to change */
           A.data.save(); close(); A.refresh(); A.ui.toast('Taken off your list.');
         });
         if (!editing && A.canHover) setTimeout(() => { const f = $('#fName', el); if (f) f.focus(); }, 120);

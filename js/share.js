@@ -78,19 +78,20 @@
       html: '<div data-keep><p class="sp-lead">The holidays are all about helping others. You can help the creator of this app this season by doing any of the following.</p>' +
         '<div class="sp-grid">' + tiles.map(t => {
           const inner = '<span class="sp-i">' + t.icon + '</span><b>' + esc(t.label) + '</b><small>' + esc(t.sub) + '</small>', st = ' style="--c:' + t.c + ';--t:' + rgba(t.c, .2) + ';--b:' + rgba(t.c, .6) + '"';
-          return t.href ? '<a class="sp-t" data-sp="' + t.id + '" href="' + esc(t.href) + '" target="_blank" rel="noopener"' + st + '>' + inner + '</a>' : '<button class="sp-t" data-sp="' + t.id + '" type="button"' + st + '>' + inner + '</button>';
+          return '<button class="sp-t" data-sp="' + t.id + '"' + (t.href ? ' data-href="' + esc(t.href) + '"' : '') + ' type="button"' + st + '>' + inner + '</button>';
         }).join('') + '</div></div>',
       onMount(el, close) {
         $$('[data-sp]', el).forEach(b => b.addEventListener('click', () => {
           tapped();
           if (b.dataset.sp === 'share') shareApp();
           else if (b.dataset.sp === 'tip') { close(); setTimeout(() => A.tips.sheet(), 250); }
+          else if (b.dataset.href) { const href = b.dataset.href; close(); setTimeout(() => A.gate.sheet({ title: 'Ask a grown-up', text: 'This opens a website outside the app. A grown-up can hold the button for 3 seconds to go on.', label: 'Open the link', href: href }), 250); }
         }));
       }
     });
   }
 
-  /* On its own: from the second visit, about every time the app is opened (at least 3 hours apart), every other day after someone taps a tile.
+  /* On its own: from the second visit, at most once every 3 days, and once a week after someone taps a tile.
      "What's new", the one-time question and the rating nudge go first. Never over another pop-up or the tutorial, only on the home page. */
   function visit() {
     const s = state(), now = Date.now();
@@ -99,7 +100,7 @@
   }
   function maybe(tries) {
     const s = state();
-    const wait = s.tapped && s.tapped > (s.shownAt || 0) ? 2 * 864e5 : 3 * 36e5;
+    const wait = s.tapped && s.tapped > (s.shownAt || 0) ? 7 * 864e5 : 3 * 864e5;
     if ((s.visits || 0) < 2 || (s.shownAt && Date.now() - s.shownAt < wait) || tries > 25) return;
     const ago = t => t && Date.now() - t < 20 * 6e4;
     if (ago(raw.get('wnShown', 0)) || ago((raw.get('heardAsk', null) || {}).shownAt) || ago((raw.get('rate', null) || {}).at)) return;
