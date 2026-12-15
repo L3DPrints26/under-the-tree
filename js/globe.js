@@ -387,7 +387,7 @@
       let pr = Math.min(window.devicePixelRatio || 1, 2);
       /* the 3D drawing context: the usual settings first, then plainer ones (some phones refuse "high performance" or smoothing) */
       let lastErr = null;
-      [{ antialias: pr < 1.9, powerPreference: 'high-performance' }, { antialias: false }, { antialias: false, powerPreference: 'low-power' }].some(o => {
+      [{ antialias: true, powerPreference: 'high-performance' }, { antialias: false }, { antialias: false, powerPreference: 'low-power' }].some(o => {
         try { renderer = new T.WebGLRenderer(Object.assign({ canvas, alpha: false }, o)); return true; } catch (e) { lastErr = e; return false; }
       });
       if (!renderer) { ui.destroy(); return reject(bad('webgl', lastErr && lastErr.message)); }
@@ -522,12 +522,12 @@
         burstRings.forEach(r => { r.userData.age = 9; r.visible = false; });
 
         /* Santa: a soft glow and a bright spark (the stand-in), and the real 3D sleigh once its file has loaded */
-        const sHalo = new T.Sprite(new T.SpriteMaterial({ map: halo, color: 0xffcf70, blending: T.AdditiveBlending, depthWrite: false, transparent: true })); sHalo.renderOrder = 7; scene.add(sHalo);
-        const sCore = new T.Sprite(new T.SpriteMaterial({ map: halo, color: 0xffffff, blending: T.AdditiveBlending, depthWrite: false, transparent: true })); sCore.renderOrder = 8; scene.add(sCore);
+        const sHalo = new T.Sprite(new T.SpriteMaterial({ map: halo, color: 0xffcf70, blending: T.AdditiveBlending, depthWrite: false, depthTest: false, transparent: true, fog: false })); sHalo.renderOrder = 7; scene.add(sHalo);
+        const sCore = new T.Sprite(new T.SpriteMaterial({ map: halo, color: 0xffffff, blending: T.AdditiveBlending, depthWrite: false, depthTest: false, transparent: true, fog: false })); sCore.renderOrder = 8; scene.add(sCore);
         const santa = { g: new T.Group(), model: null, deer: [], fade: 0, bank: 0 };
         santa.g.visible = false; scene.add(santa.g);
-        const keyL = new T.DirectionalLight(0xfff0d8, 0.85), fillL = new T.HemisphereLight(0xb4c8ff, 0x4a3822, 0.6);
-        scene.add(keyL, keyL.target, fillL);
+        const keyL = new T.DirectionalLight(0xfff0d8, 1.05), fillL = new T.HemisphereLight(0xb4c8ff, 0x4a3822, 0.7), rimL = new T.DirectionalLight(0xffb868, 0.45);
+        scene.add(keyL, keyL.target, fillL, rimL, rimL.target);
         const sQ = new T.Quaternion(), sQ2 = new T.Quaternion(), sM = new T.Matrix4(), sR = new T.Vector3(), AX = new T.Vector3(1, 0, 0), AZ = new T.Vector3(0, 0, 1);
         /* a plain sleigh and team made from simple shapes (about one unit long, nose along +z, like the real model once it is scaled),
            for when the real file cannot be loaded or is slow to arrive */
@@ -594,7 +594,7 @@
               const c = o.geometry.attributes.color;
               /* the colors in the file are linear; the screen wants them brighter */
               if (c && !seen.has(o.geometry)) { seen.add(o.geometry); for (let i = 0; i < c.count; i++) c.setXYZ(i, Math.pow(c.getX(i), 1 / 2.2), Math.pow(c.getY(i), 1 / 2.2), Math.pow(c.getZ(i), 1 / 2.2)); c.needsUpdate = true; }
-              const m = o.material; if (m && m.isMeshStandardMaterial) { m.roughness = 0.82; m.metalness = 0; m.emissive.setHex(0x140a04); }
+              const m = o.material; if (m && m.isMeshStandardMaterial) { m.roughness = 0.7; m.metalness = 0; m.emissive.setHex(0x1c0e06); if (m.map) m.map.anisotropy = maxAniso; }
             });
             /* the file leaves a long gap between the sleigh and the team: bring the reindeer up to the sleigh and make them a little bigger */
             ['Reindeer_Rudolph', 'Reindeer_1L', 'Reindeer_1R', 'Reindeer_2L', 'Reindeer_2R'].forEach(nm => { const o = root.getObjectByName(nm); if (o) { o.position.z = o.position.z * 0.86 - 0.35; o.scale.setScalar(1.22); } });
@@ -624,7 +624,7 @@
         clock.ms = ctx.eve ? A.now().getTime() : route.tStart - 6 * 6e4;
         const tNow = () => clock.ms;
         const cam = { dir: new T.Vector3(0, 0.5, 1).normalize(), dist: 6, look: new T.Vector3(), up: new T.Vector3(0, 1, 0) };
-        let mode = 'follow', zoomMul = 1, selected = -1, lastStopIdx = -2;
+        let mode = 'follow', zoomMul = 1, floorMul = 0.04, selected = -1, lastStopIdx = -2;
         const layout = { fit: 3.4, rect: { x0: 0, y0: 0, x1: 100, y1: 100 }, W: 100, H: 100 };
         const S = new T.Vector3(), H = new T.Vector3(), tmp = new T.Vector3(), tmp2 = new T.Vector3(), tmpP = [0, 0, 0];
         let poleLon = COORDS[0][1];
@@ -649,9 +649,11 @@
         const rig = (st, prox, nearAmt, Sv, Hv, out) => {
           const away = T.MathUtils.clamp(Sv.dot(tmp.set(0, 1, 0)), -1, 1), atPole = away > 0.985;
           let near = nearAmt, dist, tilt, lead, az = 0;
+          const floorMulOf = d => 1.1 / Math.max(d, 1e-3);
           if (atPole) { dist = dPole(); tilt = 30; lead = 12; near = 0.7; }
           else { dist = mix(dFar(), dNear(), near); tilt = mix(10, 28, near); lead = mix(15, 7, near); }
           near = Math.max(near, 1 - smooth(0.25, 0.7, zoomMul));       /* zoomed in close: look at the ground, not the middle of the Earth */
+          floorMul = floorMulOf(dist);          /* the closest the camera may go is 1.1, so zoomMul below this changes nothing: pinch must never get stuck down there */
           dist = Math.max(dist * zoomMul, 1.1);
           /* a point a little ahead of Santa, turned by az around him */
           tmp.copy(Hv); if (az) { tmp2.copy(Sv).cross(Hv); tmp.multiplyScalar(Math.cos(az)).addScaledVector(tmp2, Math.sin(az)); }
@@ -749,11 +751,13 @@
           const surf = tmp3.copy(S).multiplyScalar(1.006), dC = camera.position.distanceTo(surf), px = wpp(dC);
           const farK = smooth(dNear() * 0.7, dFar(), cam.dist), pulse = 0.5 + 0.5 * Math.sin(real * 2.4);
           sHalo.position.copy(surf); sCore.position.copy(surf);
+          /* the glow is a flat picture, not a thing in the world: it never takes part in the depth test (the Earth used to slice it in half when the camera tipped), and it simply fades out if Santa goes round the back */
+          const gFront = smooth(0.985, 1.05, surf.dot(camera.position));
           if (santa.model) {
             santa.fade = Math.min(1, santa.fade + dt / 1.2); const fk = smooth(0, 1, santa.fade);
-            sHalo.scale.setScalar(px * (50 + 6 * pulse)); sHalo.material.opacity = 0.42 * fk + 0.8 * (1 - fk); sCore.material.opacity = 0.9 * (1 - fk); sCore.scale.setScalar(px * 18);
-            const zoomK = 1 + 2.4 * (1 - smooth(0.12, 0.5, dC));            /* pinch in on him and the sleigh grows with you, so you can see the reindeer */
-            const L = px * clamp(layout.W * 0.24, 84, 176) * mix(0.6, 1, farK) * zoomK * (0.5 + 0.5 * fk);
+            sHalo.scale.setScalar(px * (40 + 4 * pulse)); sHalo.material.opacity = (0.26 * fk + 0.8 * (1 - fk)) * gFront; sCore.material.opacity = 0.9 * (1 - fk) * gFront; sCore.scale.setScalar(px * 18);
+            const zoomK = 1 + 2.4 * (1 - smooth(0.3, 2.0, dC));            /* pinch in on him and the sleigh grows with you, so you can see the reindeer */
+            const L = px * clamp(layout.W * 0.3, 104, 210) * mix(0.8, 1, farK) * zoomK * (0.5 + 0.5 * fk);
             /* which way he is turning, so the sleigh leans into the bend */
             route.head(Tm + 120e3, tmp2); tmp.crossVectors(H, tmp2);
             const turn = Math.atan2(tmp.dot(S), clamp(H.dot(tmp2), -1, 1));
@@ -765,8 +769,11 @@
             santa.g.visible = true;
             santa.deer.forEach(d => { d.o.position.y = d.y + Math.sin(real * 7 + d.ph) * (d.a || 0.05); });
             tmp.set(-0.7, 0.9, 0.55).applyQuaternion(camera.quaternion).multiplyScalar(4); keyL.position.copy(santa.g.position).add(tmp); keyL.target.position.copy(santa.g.position);
+            /* "up" for the sky light is away from the Earth where he is (it used to stay pointing at the North Pole, so the sleigh's lighting turned over as he flew south) */
+            fillL.position.copy(S);
+            tmp.set(0.8, 0.25, -0.9).applyQuaternion(camera.quaternion).multiplyScalar(4); rimL.position.copy(santa.g.position).add(tmp); rimL.target.position.copy(santa.g.position);
           } else {
-            sHalo.scale.setScalar(px * (58 + 6 * pulse)); sHalo.material.opacity = 0.8; sCore.material.opacity = 0.95; sCore.scale.setScalar(px * 20);
+            sHalo.scale.setScalar(px * (58 + 6 * pulse)); sHalo.material.opacity = 0.8 * gFront; sCore.material.opacity = 0.95 * gFront; sCore.scale.setScalar(px * 20);
           }
           project(surf, santaScr);
           placeFlat(ringSanta, S, px * 46, 1.004); ringSanta.userData.u.uAlpha.value = 0.9;
@@ -871,7 +878,7 @@
            ground, twisting turns t around n, two fingers up or down tips it, pinching changes D. All of it is plain vectors,
            so there is no pole to get stuck at and nothing can flip over. */
         const fr = { n: new T.Vector3(1, 0, 0), t: new T.Vector3(0, 1, 0), tilt: 0, D: 4, vx: 0, vy: 0, fly: 0 };
-        const MIN_D = 0.07, TILT_MAX = 78 * D2R, maxD = () => Math.max(layout.fit - 1, 1.2) * 1.35;
+        const MIN_D = 0.16, TILT_MAX = 78 * D2R, maxD = () => Math.max(layout.fit - 1, 1.2) * 1.35;
         const pq = new T.Quaternion(), pv = new T.Vector3(), pa = new T.Vector3(), pRg = new T.Vector3(), pc = new T.Vector3(), pd = new T.Vector3();
         const northTan = (nv, out) => { out.set(0, 1, 0).addScaledVector(nv, -nv.y); if (out.lengthSq() < 1e-8) out.set(0, 0, -1); return out.normalize(); };
         function frOrtho() { fr.t.addScaledVector(fr.n, -fr.t.dot(fr.n)); if (fr.t.lengthSq() < 1e-10) northTan(fr.n, fr.t); fr.t.normalize(); }
@@ -916,7 +923,7 @@
             if (dtms > 0) { const a = 0.4, sec = Math.max(dtms, 16) / 1000; fr.vx = clamp(fr.vx * (1 - a) + (ax / sec) * a, -2.2, 2.2); fr.vy = clamp(fr.vy * (1 - a) + (ay / sec) * a, -2.2, 2.2); }
           },
           /* pinch or wheel: following Santa stays following (just closer or farther); on your own it goes from the whole Earth to a city */
-          zoom(f) { if (mode === 'follow') zoomMul = clamp(zoomMul * f, 0.04, 1.5); else fr.D = clamp(fr.D * f, MIN_D, maxD()); },
+          zoom(f) { if (mode === 'follow') zoomMul = clamp(Math.max(zoomMul, floorMul) * f, Math.max(0.04, floorMul), 1.5); else fr.D = clamp(fr.D * f, MIN_D, maxD()); },
           /* two fingers: pinch (f), twist (rot, radians, clockwise is positive), up or down (dTilt, radians) */
           multi(f, rot, dTilt) {
             if ((rot || dTilt) && mode !== 'free') grab();
@@ -935,6 +942,7 @@
           },
           /* double tap a spot on the Earth: fly there and come closer */
           dtap(x, y) {
+            if (Math.hypot(x - santaScr.x, y - (santaScr.y - 14)) < 64) { toFollow(); ui.hint('Following Santa'); return; }          /* double tap on him: back to following */
             pv.set((x / layout.W) * 2 - 1, -(y / layout.H) * 2 + 1, 0.5).unproject(camera).sub(camera.position).normalize();
             const C = camera.position, b = C.dot(pv), disc = b * b - (C.lengthSq() - 1); if (disc < 0) return;
             const s0 = -b - Math.sqrt(disc); if (s0 <= 0) return;
@@ -974,7 +982,7 @@
           /* if the phone cannot keep up, draw fewer pixels */
           if (forcedDt == null && document.visibilityState === 'visible') {
             perfSum += dt; perfN++;
-            if (perfN >= 90) { const avg = perfSum / perfN; perfSum = perfN = 0; if (avg > 0.028 && pr > 1 && shrinks < 3) { pr = Math.max(1, pr * 0.78); shrinks++; resize(); } }
+            if (perfN >= 90) { const avg = perfSum / perfN; perfSum = perfN = 0; if (avg > 0.045 && pr > 1.25 && shrinks < 3) { pr = Math.max(1.25, pr * 0.85); shrinks++; resize(); } }
           }
           ui.frameMs = performance.now() - t0;
         }
@@ -1030,7 +1038,7 @@
     .sheet.tkg .sheet-head{display:none}
     .sheet.tkg .sheet-body{padding:0;overflow:hidden;flex:1 1 auto;min-height:0;position:relative}
     @media (min-width:700px) and (min-height:520px){.sheet.tkg{border-radius:0;transform:none!important}}
-    .gl{position:absolute;inset:0;overflow:hidden;background:#02050f;color:#fff;font-family:var(--font);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;opacity:0;pointer-events:none;transition:opacity .7s ease}
+    .gl{position:absolute;inset:0;overflow:hidden;background:#02050f;color:#fff;font-family:var(--font);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none;overscroll-behavior:none;opacity:0;pointer-events:none;transition:opacity .7s ease}
     .gl.on{opacity:1;pointer-events:auto}
     .gl canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none;cursor:grab}
     .gl canvas:active{cursor:grabbing}
@@ -1240,7 +1248,11 @@
     canvas.addEventListener('pointermove', e => {
       const p = ptrs.get(e.pointerId); if (!p) return;
       if (ptrs.size === 1) {
-        const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; moved += Math.abs(dx) + Math.abs(dy);
+        /* a finger wobbles a few pixels even when it is just tapping: only start dragging after a real move (and then carry on from where the finger first landed, so nothing is lost) */
+        if (p.sx == null) { p.sx = p.x; p.sy = p.y; }
+        const slop = e.pointerType === 'mouse' ? 3 : 9;
+        if (!p.go) { if (Math.abs(e.clientX - p.sx) + Math.abs(e.clientY - p.sy) <= slop) { moved = Math.max(moved, Math.abs(e.clientX - p.sx) + Math.abs(e.clientY - p.sy)); return; } p.go = true; moved = 99; }
+        const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
         if (moved > 3) {
           ui.dragging = true; const now = performance.now();
           if (btnMode === 2) ui.hooks.multi(1, dx * 0.011, -dy * 0.008); else ui.hooks.drag(dx, dy, now - last.t);
