@@ -282,7 +282,8 @@
 .adv-thing{position:absolute;inset:15%;display:grid;place-items:center;border-radius:50%;
   background:radial-gradient(circle at 50% 36%,#fffdf0 0,#ffeab0 44%,#f6cd6e 76%,#d49a30 100%);
   box-shadow:0 0 0 3px rgba(255,236,170,.6),0 0 34px 6px rgba(255,200,80,.5),0 12px 26px rgba(0,0,0,.4);animation:adv-breathe 3.6s ease-in-out infinite}
-.adv-thing img.adv-gif{width:100%;height:100%;object-fit:cover;border-radius:50%;box-shadow:0 6px 16px rgba(30,10,0,.4);animation:adv-pop .65s cubic-bezier(.2,1.6,.4,1) .08s both}
+.adv-thing.gifb{inset:6%;border-radius:20%;overflow:hidden;background:#0b1530;animation:none;box-shadow:0 0 0 3px rgba(255,236,170,.75),0 0 30px 4px rgba(255,200,80,.45),0 12px 26px rgba(0,0,0,.4)}
+.adv-thing img.adv-gif{width:100%;height:100%;object-fit:cover;animation:adv-pop .65s cubic-bezier(.2,1.6,.4,1) .08s both}
 .adv-thing svg{width:76%;height:76%;filter:drop-shadow(0 6px 8px rgba(70,30,0,.4));animation:adv-pop .65s cubic-bezier(.2,1.6,.4,1) .08s both}
 .adv-thing svg:not(.illus){color:#7c2a12;stroke-width:1.5}
 .adv-kept{position:absolute;z-index:1;right:12%;bottom:12%;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;color:#fff;
@@ -677,12 +678,12 @@
     if (App.prizes) App.prizes.collect(s.year, day);
     const still = App.illus ? App.illus(t[0], 150) : App.icon(t[0], 110);
     /* each door has its own short animation; the 8-bit look and reduced motion keep the drawn picture */
-    const useGif = !App.reduced && !document.documentElement.classList.contains('eightbit');
-    const art = useGif ? '<img class="adv-gif" alt="" decoding="async" src="assets/advent/door-' + ('0' + day).slice(-2) + '.gif">' : still;
+    const useGif = !App.reduced, eb = document.documentElement.classList.contains('eightbit');
+    const art = useGif ? '<img class="adv-gif" alt="" decoding="async" src="assets/advent/door-' + ('0' + day).slice(-2) + (eb ? '-8bit' : '') + '.gif">' : still;
     App.ui.sheet({
       title: 'December ' + day, cls: 'adv-day-sheet',
       onClose() { if (App.rate) App.rate.maybe(); },          /* a door was opened and enjoyed: a good moment for Apple's review prompt (iPhone app only) */
-      html: '<div class="adv-day"><div class="adv-day-stage"><i class="adv-rays"></i><div class="adv-thing">' + art + '</div>' +
+      html: '<div class="adv-day"><div class="adv-day-stage"><i class="adv-rays"></i><div class="adv-thing' + (useGif ? ' gifb' : '') + '">' + art + '</div>' +
         '<span class="adv-kept" title="Saved in My things">' + App.icon('check', 17) + '</span></div>' +
         '<div class="adv-day-main"><h3 class="adv-name">' + esc(t[1]) + '</h3><p class="adv-line">' + esc(LINES[day] || '') + '</p>' +
         '<div class="adv-acts"><button type="button" class="adv-act" data-a="fact">' + App.icon('bulb', 18) + 'Fun fact</button>' +
